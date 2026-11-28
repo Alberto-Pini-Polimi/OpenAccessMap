@@ -72,7 +72,7 @@ def callToORS(inizio, fine, elementi_da_evitare=None, waypoints=None, preferenza
     # Faccio la call a ORS
     try:
         # faccio la chiamata
-        call = requests.post('https://api.openrouteservice.org/v2/directions/foot-walking/json', json=body, headers=headers)
+        call = requests.post('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/json', json=body, headers=headers)
         call.raise_for_status()
         route_data = json.loads(call.text) # e parso la risposta JSON
         
