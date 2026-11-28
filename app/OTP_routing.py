@@ -65,7 +65,6 @@ query trip(
         pointsOnLink {
           points
           length
-          distance
         }
       }
     }
