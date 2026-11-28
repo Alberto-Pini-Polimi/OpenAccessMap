@@ -227,7 +227,8 @@ def generateOutputDataForThePathSummary(patterns, wheelchair):
             tp = leg.get("toPlace") or {}
             nome_partenza = fp.get("name") or "?"
             nome_arrivo = tp.get("name") or "?"
-            distance = leg.get("pointsOnLink").get("distance")
+            raw_distance = leg.get("distance")
+            distance = round(raw_distance) if isinstance(raw_distance, (int, float)) else 0
             #length = leg.get("pointsOnLink").get("length")
 
             # covert 2026-03-13T10:04:38+01:00 into 10:04 with propper fromisoformat function
