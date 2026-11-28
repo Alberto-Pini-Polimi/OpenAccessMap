@@ -18,7 +18,7 @@ services:
       - default
 
   otp:
-    image: opentripplanner/opentripplanner:latest
+    image: opentripplanner/opentripplanner:2.7.0
     container_name: openaccessmap-otp
     restart: unless-stopped
     command: ["--load"]
@@ -30,7 +30,7 @@ services:
       - default
 
   otp-builder:
-    image: opentripplanner/opentripplanner:latest
+    image: opentripplanner/opentripplanner:2.7.0
     container_name: openaccessmap-builder
     restart: "no"
     command: ["--build", "--save"]
