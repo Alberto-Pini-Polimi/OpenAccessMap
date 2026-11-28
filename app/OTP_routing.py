@@ -42,6 +42,7 @@ query trip(
         expectedStartTime
         expectedEndTime
         duration
+        distance
         fromPlace {
             name
             latitude
