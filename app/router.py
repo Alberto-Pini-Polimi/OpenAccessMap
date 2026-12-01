@@ -309,7 +309,9 @@ def generateOutputDataForThePathSummary(patterns, wheelchair):
                     "line_name": linea_completa,
                     "start_time": start_time,
                     "end_time": end_time,
-                    "duration": duration
+                    "duration": duration,
+                    # passaggio stimato con la frequenza della linea (il primo previsto si perde)
+                    "estimated": bool(leg.get("estimatedDeparture")),
                 })
     
     # print output string
