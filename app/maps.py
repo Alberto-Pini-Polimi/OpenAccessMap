@@ -15,6 +15,8 @@ class Map:
             control_scale=True,
             tiles=None # per non caricare la mappa di default 
         )
+        # Copia geografica di ciò che si disegna, per l'interfaccia React (GeoJSON in getGeoData()).
+        self.geo = {"walk": [], "transit": [], "elements": []}
 
         # Aggiungi vari strati per far scegliere l'utente.
         # OSM resta il default, così all'apertura si vedono subito le vie.
@@ -78,6 +80,11 @@ class Map:
         ).add_to(self.mappa)
     
     def aggiungiPercorso(self, percorso, descrizione="Percorso a piedi"):
+        self.geo["walk"].append({
+            "coordinates": [[round(lon, 6), round(lat, 6)] for lat, lon in percorso.coordinate_della_polyline],
+            "distanceM": round(getattr(percorso, "distanza", 0) or 0),
+            "durationS": round(getattr(percorso, "durata", 0) or 0),
+        })
 
         self.aggiungiPolyline(
             coordinate=percorso.coordinate_della_polyline,
@@ -151,6 +158,13 @@ class Map:
 
     # per aggiungere un elemento OSM con tanto di popup nella mappa e link a street view!
     def aggiungiElemento(self, elemento, colore="red", icona="warning-sign", svg=None):
+        kind = {"barriera": "obstacle", "facilitatore": "facilitator", "infrastruttura": "service"}.get(svg or "", "obstacle")
+        c = elemento.coordinate_centroide
+        self.geo["elements"].append({
+            "id": str(elemento.id), "kind": kind, "name": str(elemento.nome or ""),
+            "description": str(elemento.descrizione or ""),
+            "lat": c.get("latitudine"), "lon": c.get("longitudine"),
+        })
         """
         Aggiunge un ElementoOSM (Barriera o Facilitatore) alla mappa.
 
@@ -221,6 +235,13 @@ class Map:
             "treno": {"color": "#15181C", "dash_array": "10,8", "weight": 6},
         }
         s = stile.get(mezzo, {"color": "#4A525B", "dash_array": "6,6", "weight": 5})
+        transit_geo = {
+            "mode": str(tipologia_mezzo).upper(), "line": linea,
+            "coordinates": [[round(lon, 6), round(lat, 6)] for lat, lon in polyline.decode(traccia)],
+            "board": {"name": str(nome_inizio), "lat": start[0], "lon": start[1], "accessible": None},
+            "alight": {"name": str(nome_fine), "lat": end[0], "lon": end[1], "accessible": None},
+        }
+        self.geo["transit"].append(transit_geo)
 
         # aggiungo la polyline col percorso che inizia e finisce in due punti diversi
         self.aggiungiPolyline(
@@ -264,6 +285,8 @@ class Map:
 
             # e ora devo capire se le stazioni che sto considerando sono incluse tra quelle diventate inaccessibili
             # per farlo mi serve sapere il nome della stazione!
+            transit_geo["board"]["accessible"] = str(nome_inizio) not in stationsBecomeUnaccessible
+            transit_geo["alight"]["accessible"] = str(nome_fine) not in stationsBecomeUnaccessible
             if str(nome_inizio) in stationsBecomeUnaccessible:
                 messaggioSalita += f'<br>ATTENZIONE! In questa stazione non si garantisce completa accessibilità'
             else:
@@ -342,6 +365,10 @@ class Map:
         self.mappa.fit_bounds([south_west, north_east], padding=(40, 40))
 
     # al posto di salvare la mappa la estraggo in html così da poterla mettere nell'iframe della pagina dei risultati per gli utenti
+    def getGeoData(self):
+        """Percorsi a piedi, tratte dei mezzi e elementi OSM in coordinate [lon, lat]."""
+        return self.geo
+
     def getMappaInHTML(self):
         """Restituisce il codice HTML della mappa come stringa"""
         self.mappa.render()
