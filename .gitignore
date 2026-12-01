@@ -8,6 +8,8 @@ data/**/graph.obj
 data/**/tmp_gtfs_unzip
 data/database.db
 app/DB/database.db
-web/node_modules/
-web/dist/
-web/tsconfig.tsbuildinfo
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+data/OTP_data/gtfs_watch.json
+.impeccable/hook.cache.json

@@ -3,6 +3,7 @@ from typing import Dict
 import OTP_routing
 import ORS_routing
 import maps
+from ORS_utility import passi_da_otp
 import gtfs_coverage
 
 
@@ -91,6 +92,7 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
             coordinateInizio=leg.get("start_coordinates"), # Coordinate di inizio del segmento pedonale
             coordinateFine=leg.get("end_coordinates"),     # Coordinate di fine del segmento pedonale
             percorsoPolyline=leg.get("track"),
+            passiOTP=leg.get("steps"),
             mappaSuCuiAggiungereLaWalkLegDaCalcolare=map,  # Oggetto mappa da aggiornare
             wheelchair=wheelchair
         )
@@ -154,6 +156,8 @@ def extractWalkLegData(leg) -> Dict:
     start_name  = start.get("name") or "?"
     end_name    = end.get("name") or "?"
     foot_polyline = leg.get("pointsOnLink").get("points")
+    # indicazioni di OTP (via, svolta, piazza, ascensore...) nel formato comune di ORS_utility
+    passi = passi_da_otp(leg.get("steps") or [])
 
     return {
         "start_coordinates": start_coord,
@@ -163,7 +167,8 @@ def extractWalkLegData(leg) -> Dict:
         "duration": duration,
         "start_name": start_name,
         "end_name": end_name,
-        "track": foot_polyline
+        "track": foot_polyline,
+        "steps": passi,
     }
 
 def extractTransitLegData(leg) -> Dict:

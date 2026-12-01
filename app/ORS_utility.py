@@ -127,6 +127,8 @@ class Percorso():
 
         # prendo i dati del summary
         self.distanza = percorso["summary"]["distance"]
+        # indicazioni svolta per svolta (solo se ORS le ha restituite)
+        self.passi = passi_da_ors(percorso.get("segments") or [], percorso.get("geometry"))
         self.durata = percorso["summary"]["duration"]
         # prendo il bbox (bounding box per acere un rang in cui cercare)
         self.bbox = percorso["bbox"] # lo userò per cercare barriere e facilitatori nel DB
@@ -285,3 +287,68 @@ def caricaElementiDaJSON(directoryDatiORS, bbox, wheelchair=False):
     #print(f"{len(elementi)} in totale trovati!")
 
     return elementi # Ritorna quindi tutti gli elementi parsati
+
+
+
+# =========================
+# Indicazioni per il navigatore
+# =========================
+# Formato comune per OTP e ORS:
+# {"dir": depart|continue|left|right|slightlyLeft|slightlyRight|hardLeft|hardRight|uturn|
+#         keepLeft|keepRight|roundabout|exitRoundabout|elevator|enterStation|exitStation|
+#         followSigns|arrive,
+#  "name": nome della via o None, "area": True se piazza o area pedonale, "exit": uscita della
+#  rotonda, "distance": metri fino al passo successivo, "lat", "lon"}
+
+_ORS_TIPI = {0: "left", 1: "right", 2: "hardLeft", 3: "hardRight", 4: "slightlyLeft", 5: "slightlyRight",
+             6: "continue", 7: "roundabout", 8: "exitRoundabout", 9: "uturn", 10: "arrive", 11: "depart",
+             12: "keepLeft", 13: "keepRight"}
+_OTP_DIR = {"uturnLeft": "uturn", "uturnRight": "uturn", "circleClockwise": "roundabout",
+            "circleCounterclockwise": "roundabout"}
+
+
+def _nome(n):
+    n = (n or "").strip()
+    return None if n in ("", "-") else n
+
+
+def passi_da_ors(segmenti, geometria):
+    try:
+        coords = polyline.decode(geometria) if geometria else []
+    except Exception:
+        coords = []
+    out = []
+    for seg in segmenti:
+        for st in seg.get("steps") or []:
+            wp = (st.get("way_points") or [0])[0]
+            if not coords or wp >= len(coords):
+                continue
+            lat, lon = coords[wp]
+            out.append({
+                "dir": _ORS_TIPI.get(st.get("type"), "continue"),
+                "name": _nome(st.get("name")),
+                "area": False,
+                "exit": str(st["exit_number"]) if st.get("exit_number") else None,
+                "distance": round(st.get("distance") or 0),
+                "lat": round(lat, 6), "lon": round(lon, 6),
+            })
+    return out
+
+
+def passi_da_otp(steps):
+    out = []
+    for st in steps:
+        if st.get("latitude") is None or st.get("longitude") is None:
+            continue
+        d = st.get("relativeDirection") or "continue"
+        out.append({
+            "dir": _OTP_DIR.get(d, d),
+            "name": None if st.get("bogusName") else _nome(st.get("streetName")),
+            # tratti senza nome: OTP indica il tipo (sidewalk, crosswalk, path, steps...)
+            "generic": (st.get("streetName") or "").strip().lower() if st.get("bogusName") else None,
+            "area": bool(st.get("area")),
+            "exit": st.get("exit"),
+            "distance": round(st.get("distance") or 0),
+            "lat": round(st["latitude"], 6), "lon": round(st["longitude"], 6),
+        })
+    return out

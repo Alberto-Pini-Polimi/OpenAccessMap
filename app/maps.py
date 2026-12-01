@@ -84,6 +84,7 @@ class Map:
             "coordinates": [[round(lon, 6), round(lat, 6)] for lat, lon in percorso.coordinate_della_polyline],
             "distanceM": round(getattr(percorso, "distanza", 0) or 0),
             "durationS": round(getattr(percorso, "durata", 0) or 0),
+            "steps": getattr(percorso, "passi", None) or [],
         })
 
         self.aggiungiPolyline(
