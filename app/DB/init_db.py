@@ -180,7 +180,12 @@ SCHEMA_PG = [
 
 
 def create_tables_pg(conn) -> None:
-    """Crea o completa lo schema su PostgreSQL (conn: DB.database.PgConnection)."""
+    """Crea o completa lo schema su PostgreSQL (conn: DB.database.PgConnection).
+    Se le tabelle esistono già (create con una migrazione su Supabase) non tocca nulla: il server
+    può collegarsi con un ruolo che legge e scrive i dati ma non modifica lo schema."""
+    row = conn.execute("SELECT to_regclass('public.recent_routes') IS NOT NULL AS ok").fetchone()
+    if row and row["ok"]:
+        return
     for stmt in SCHEMA_PG:
         conn.execute(stmt)
     conn.commit()
