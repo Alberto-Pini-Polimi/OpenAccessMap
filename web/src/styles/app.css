@@ -344,3 +344,29 @@
   .saved__name { flex: 1 1 calc(100% - 48px); }
   .saved__item .chip { flex: 1; justify-content: center; }
 }
+
+/* Posizione dal vivo: pallino blu come nelle app di mappe, cono della direzione, cerchio di precisione */
+.me { position: relative; width: 22px; height: 22px; pointer-events: none; }
+.me__dot { position: absolute; inset: 0; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+.me.is-rough .me__dot { background: #8ab4f8; }
+.me__cone {
+  position: absolute; left: 50%; bottom: 50%; width: 64px; height: 58px; margin-left: -32px;
+  background: radial-gradient(ellipse at 50% 100%, rgb(26 115 232 / 0.45), rgb(26 115 232 / 0) 72%);
+  clip-path: polygon(50% 100%, 12% 0, 88% 0);
+  opacity: 0; transition: opacity var(--t-fast);
+}
+.me.has-heading .me__cone { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .me__dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid #1a73e8; animation: me-pulse 2s ease-out infinite; }
+}
+@keyframes me-pulse { from { transform: scale(1); opacity: 0.7; } to { transform: scale(2.6); opacity: 0; } }
+
+.maptools__locate { position: relative; }
+.maptools__locate.is-follow { background: var(--asfalto); color: var(--giallo); border-color: var(--asfalto); }
+.maptools__locate.is-on { color: #1a73e8; }
+.maptools__acc {
+  position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 0.8rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}

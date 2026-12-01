@@ -14,6 +14,7 @@ import { useNoPageZoom } from "../lib/useNoPageZoom";
 import { signKey } from "../map/signImages";
 import { START_SIGN, END_SIGN } from "../signs/registry";
 import { decodePoint, encodePoint } from "../lib/points";
+import { subscribeLive } from "../lib/liveLocation";
 import { myPosition } from "../lib/myPosition";
 import { useRecent } from "../lib/useRecent";
 import { RecentRoutes } from "../components/RecentRoutes";
@@ -62,15 +63,27 @@ export default function Planner() {
     setSpeed(user.prefs.speed);
   }, [user]);
 
-  // Punti sulla mappa e inquadratura.
+  // Con la posizione dal vivo accesa il pallino blu è già la partenza "La tua posizione":
+  // niente secondo segnaposto sopra.
+  const [liveOn, setLiveOn] = useState(false);
+  useEffect(() => subscribeLive((s) => setLiveOn(s.status === "on")), []);
+  const fromIsMe = !!from && from.label === t("my_position");
+
+  // Punti sulla mappa.
+  useEffect(() => {
+    const src = mapRef.current?.getSource("pts") as GeoJSONSource | undefined;
+    if (!src) return;
+    const feats: GeoJSON.Feature[] = [];
+    if (from && !(fromIsMe && liveOn)) feats.push({ type: "Feature", properties: { icon: signKey(START_SIGN) }, geometry: { type: "Point", coordinates: [from.lon, from.lat] } });
+    if (to) feats.push({ type: "Feature", properties: { icon: signKey(END_SIGN) }, geometry: { type: "Point", coordinates: [to.lon, to.lat] } });
+    src.setData({ type: "FeatureCollection", features: feats });
+  }, [from, to, fromIsMe, liveOn]);
+
+  // Inquadratura.
   useEffect(() => {
     const map = mapRef.current;
     const src = map?.getSource("pts") as GeoJSONSource | undefined;
     if (!map || !src) return;
-    const feats: GeoJSON.Feature[] = [];
-    if (from) feats.push({ type: "Feature", properties: { icon: signKey(START_SIGN) }, geometry: { type: "Point", coordinates: [from.lon, from.lat] } });
-    if (to) feats.push({ type: "Feature", properties: { icon: signKey(END_SIGN) }, geometry: { type: "Point", coordinates: [to.lon, to.lat] } });
-    src.setData({ type: "FeatureCollection", features: feats });
     if (from && to) {
       map.fitBounds(
         [

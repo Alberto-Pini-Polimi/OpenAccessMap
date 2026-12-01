@@ -3,6 +3,8 @@ import type { Map as MLMap } from "maplibre-gl";
 import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n";
 import { setStopsVisible, stopsPref, saveStopsPref } from "./stopLayers";
+import { showUser } from "./userLayer";
+import { liveState, startLive, stopLive, subscribeLive, type LiveState } from "../lib/liveLocation";
 
 /**
  * Comandi della mappa, ridotti all'essenziale.
@@ -18,7 +20,9 @@ export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
   const hasStops = !!map.getLayer("stops-metro");
   const [showStops, setShowStops] = useState(stopsPref);
   const [open, setOpen] = useState(false);
-  const [locating, setLocating] = useState(false);
+  const [live, setLive] = useState<LiveState>(liveState);
+  // segui: la mappa resta centrata su di te finché non la sposti a mano
+  const [follow, setFollow] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -57,18 +61,51 @@ export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
     };
   }, [open]);
 
+  useEffect(() => subscribeLive(setLive), []);
+  useEffect(() => showUser(map), [map]);
+
+  // Centra la mappa a ogni nuova posizione quando "segui" è attivo.
+  const firstFix = useRef(true);
+  useEffect(() => {
+    if (!follow || live.status !== "on" || live.lat == null || live.lon == null) return;
+    const center: [number, number] = [live.lon, live.lat];
+    if (firstFix.current) {
+      firstFix.current = false;
+      map.flyTo({ center, zoom: Math.max(map.getZoom(), 17.5), duration: 1200 });
+    } else map.easeTo({ center, duration: 800 });
+  }, [follow, live.lat, live.lon, live.status, map]);
+
+  // Trascinare la mappa smette di seguire (la posizione resta visibile).
+  useEffect(() => {
+    if (!follow) return;
+    const off = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) setFollow(false);
+    };
+    map.on("dragstart", off);
+    return () => {
+      map.off("dragstart", off);
+    };
+  }, [follow, map]);
+
+  const tracking = live.status === "on" || live.status === "searching";
   const locate = () => {
-    if (!navigator.geolocation) return;
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        map.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 17, duration: 1200 });
-      },
-      () => setLocating(false),
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
+    if (follow) {
+      // secondo tocco: spegne GPS e bussola
+      setFollow(false);
+      stopLive();
+      return;
+    }
+    firstFix.current = true;
+    setFollow(true);
+    startLive();
   };
+  const locateLabel =
+    live.status === "denied" ? t("map_locate_denied")
+    : live.status === "searching" ? t("map_locate_searching")
+    : follow ? t("map_locate_follow")
+    : tracking ? t("map_locate_recenter")
+    : t("map_locate");
+  const acc = live.status === "on" && live.acc != null ? Math.max(1, Math.round(live.acc)) : null;
 
   return (
     <div className="maptools" ref={box}>
@@ -80,8 +117,21 @@ export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
           <Icon name="minus" />
         </button>
       </div>
-      <button type="button" className="maptools__single" onClick={locate} aria-label={t("map_locate")} title={t("map_locate")} aria-busy={locating}>
-        {locating ? <span className="spinner" aria-hidden="true" /> : <Icon name="locate" />}
+      <button
+        type="button"
+        className={`maptools__single maptools__locate${follow ? " is-follow" : tracking ? " is-on" : ""}`}
+        onClick={locate}
+        aria-label={locateLabel}
+        title={locateLabel}
+        aria-pressed={follow}
+        aria-busy={live.status === "searching"}
+      >
+        {live.status === "searching" ? <span className="spinner" aria-hidden="true" /> : <Icon name="locate" />}
+        {acc != null && (
+          <span className="maptools__acc" aria-live="polite">
+            {t("map_locate_acc", { m: acc })}
+          </span>
+        )}
       </button>
       <Compass map={map} bearing={bearing} />
       <button type="button" className={`maptools__single maptools__view${open ? " is-open" : ""}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="map-view-panel">
