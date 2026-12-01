@@ -8,3 +8,5 @@ data/**/graph.obj
 data/**/tmp_gtfs_unzip
 data/database.db
 app/DB/database.db
+web/node_modules/
+web/dist/

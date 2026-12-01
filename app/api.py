@@ -1,0 +1,447 @@
+"""API JSON `/api/v2` per l'interfaccia React.
+
+Regole:
+- ogni risposta è JSON; un errore è sempre `{"error": {"code": str, "field"?: str}}` con un codice
+  stabile che l'interfaccia traduce (mai testo del backend verso il browser);
+- protezione CSRF: le richieste che modificano dati devono portare `X-OAM-Client: 1` (un modulo
+  di un altro sito non può aggiungere intestazioni senza un preflight CORS, che qui non è
+  permesso) e, se presente, un `Origin` uguale all'host;
+- la sessione è il cookie firmato di Flask (HttpOnly, SameSite=Lax), come prima.
+
+Il modulo riceve `M`, il modulo `main` già caricato (funziona anche quando main è `__main__`).
+"""
+from __future__ import annotations
+
+import math
+import os
+import sqlite3
+import time
+import traceback
+from urllib.parse import urlsplit
+
+from flask import Blueprint, jsonify, request, session
+
+from DB.database import (
+    add_favourite,
+    create_user,
+    delete_favourite_by_id,
+    delete_user,
+    get_connection,
+    get_user_by_email,
+    get_user_by_id,
+    get_user_by_username,
+    get_user_favourites,
+    rename_favourite_by_id,
+    update_user_password,
+    update_user_profile,
+)
+
+MILAN_BOX = (45.39, 9.04, 45.54, 9.28)  # s, w, n, e: stessa area del geocoding
+PUBLIC_ORIGINS = frozenset(
+    h.strip().lower() for h in os.environ.get("OAM_PUBLIC_ORIGINS", "").split(",") if h.strip()
+)
+
+
+class ApiError(Exception):
+    def __init__(self, code: str, status: int = 400, field: str | None = None):
+        super().__init__(code)
+        self.code, self.status, self.field = code, status, field
+
+
+def _in_milan(lat, lon) -> bool:
+    return (
+        isinstance(lat, (int, float)) and isinstance(lon, (int, float))
+        and math.isfinite(lat) and math.isfinite(lon)
+        and MILAN_BOX[0] <= lat <= MILAN_BOX[2] and MILAN_BOX[1] <= lon <= MILAN_BOX[3]
+    )
+
+
+def _body() -> dict:
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
+def _str(data: dict, key: str, limit: int = 200) -> str:
+    v = data.get(key, "")
+    return str(v).strip()[:limit] if v is not None else ""
+
+
+def _prefs(row) -> dict:
+    keys = row.keys() if row is not None else []
+    return {
+        "wheelchair": bool(row["pref_wheelchair"]) if "pref_wheelchair" in keys else True,
+        "onFoot": bool(row["pref_on_foot"]) if "pref_on_foot" in keys else False,
+        "speed": float(row["pref_speed"]) if "pref_speed" in keys and row["pref_speed"] is not None else 4.0,
+    }
+
+
+def _user_json(row) -> dict:
+    keys = row.keys()
+    return {
+        "id": int(row["id"]),
+        "username": row["username"],
+        "email": row["email"],
+        "mobilityProblem": (row["mobility_problem"] if "mobility_problem" in keys else None) or "",
+        "prefs": _prefs(row),
+    }
+
+
+def _place_json(f) -> dict:
+    return {"id": int(f["id"]), "label": f["label"], "lat": float(f["latitude"]), "lon": float(f["longitude"])}
+
+
+def create_api(M) -> Blueprint:
+    bp = Blueprint("api_v2", __name__, url_prefix="/api/v2")
+
+    # ------------------------------------------------------------------ guardie
+
+    @bp.before_request
+    def _guard():
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            return None
+        if request.headers.get("X-OAM-Client") != "1":
+            return jsonify({"error": {"code": "client_header_required"}}), 403
+        origin = request.headers.get("Origin")
+        if origin:
+            netloc = urlsplit(origin).netloc.lower()
+            if netloc != request.host.lower() and netloc not in PUBLIC_ORIGINS:
+                return jsonify({"error": {"code": "cross_origin"}}), 403
+        return None
+
+    @bp.errorhandler(ApiError)
+    def _api_error(e: ApiError):
+        body = {"code": e.code}
+        if e.field:
+            body["field"] = e.field
+        return jsonify({"error": body}), e.status
+
+    @bp.errorhandler(Exception)
+    def _unexpected(e):
+        from werkzeug.exceptions import HTTPException
+
+        if isinstance(e, HTTPException):
+            return jsonify({"error": {"code": "http_%d" % (e.code or 500)}}), e.code or 500
+        print("=== API ERROR ===\n" + traceback.format_exc())
+        return jsonify({"error": {"code": "unknown"}}), 500
+
+    @bp.after_request
+    def _no_store(resp):
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    def _require_user(conn):
+        uid = session.get("user_id")
+        row = get_user_by_id(conn, uid) if uid else None
+        if row is None:
+            session.pop("user_id", None)
+            session.pop("username", None)
+            raise ApiError("auth_required", 401)
+        return row
+
+    # ------------------------------------------------------------------ stato pubblico
+
+    @bp.get("/health")
+    def health():
+        return jsonify({"api": 2, "ok": True})
+
+    @bp.get("/stats")
+    def stats():
+        closed, total = M.load_station_baseline()
+        return jsonify({
+            "osm": M.OSM_STATS, "story": M.FILM_STATS,
+            "stations": {"total": total, "closed": closed},
+            "examples": M.EXAMPLES,
+        })
+
+    # ------------------------------------------------------------------ sessione e account
+
+    @bp.get("/session")
+    def get_session():
+        uid = session.get("user_id")
+        if not uid:
+            return jsonify({"user": None})
+        conn = get_connection()
+        try:
+            row = get_user_by_id(conn, uid)
+        finally:
+            conn.close()
+        if row is None:
+            session.clear()
+            return jsonify({"user": None})
+        return jsonify({"user": _user_json(row)})
+
+    @bp.post("/login")
+    def login():
+        data = _body()
+        username, password = _str(data, "username", 80), str(data.get("password") or "")
+        if not username:
+            raise ApiError("required", 400, "username")
+        if not password:
+            raise ApiError("required", 400, "password")
+        conn = get_connection()
+        try:
+            row = get_user_by_username(conn, username)
+        finally:
+            conn.close()
+        if not row:
+            raise ApiError("user_not_found", 401, "username")
+        ok = M.verify_password(password, row["password_hash"]) or (
+            password != password.strip() and M.verify_password(password.strip(), row["password_hash"]))
+        if not ok:
+            raise ApiError("wrong_password", 401, "password")
+        session.clear()
+        session["user_id"], session["username"] = row["id"], row["username"]
+        return jsonify({"user": _user_json(row)})
+
+    @bp.post("/signup")
+    def signup():
+        data = _body()
+        username, email = _str(data, "username", 40), _str(data, "email", 120).lower()
+        password = str(data.get("password") or "")
+        mobility = _str(data, "mobilityProblem", 300) or None
+        for field, value in (("username", username), ("email", email), ("password", password)):
+            if not value:
+                raise ApiError("required", 400, field)
+        if "@" not in email or "." not in email.split("@")[-1]:
+            raise ApiError("email_invalid", 400, "email")
+        if len(password) < 8:
+            raise ApiError("password_short", 400, "password")
+        if len(password.encode("utf-8")) > 72:
+            raise ApiError("password_long", 400, "password")
+        conn = get_connection()
+        try:
+            if get_user_by_username(conn, username):
+                raise ApiError("username_taken", 409, "username")
+            if get_user_by_email(conn, email):
+                raise ApiError("email_taken", 409, "email")
+            create_user(conn=conn, username=username, email=email,
+                        password_hash=M.hash_password(password), mobility_problem=mobility)
+            row = get_user_by_username(conn, username)
+        except sqlite3.IntegrityError:
+            raise ApiError("username_taken", 409, "username")
+        finally:
+            conn.close()
+        session.clear()
+        session["user_id"], session["username"] = row["id"], row["username"]
+        return jsonify({"user": _user_json(row)}), 201
+
+    @bp.post("/logout")
+    def logout():
+        session.clear()
+        return jsonify({"user": None})
+
+    # ------------------------------------------------------------------ profilo
+
+    @bp.patch("/me")
+    def update_me():
+        data = _body()
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            username = _str(data, "username", 40) or row["username"]
+            email = (_str(data, "email", 120) or row["email"]).lower()
+            prefs = data.get("prefs") if isinstance(data.get("prefs"), dict) else {}
+            current = _prefs(row)
+            speed = M.parse_speed(prefs.get("speed"), current["speed"])
+            if speed is None:
+                raise ApiError("speed_range", 400, "speed")
+            if "@" not in email:
+                raise ApiError("email_invalid", 400, "email")
+            other = get_user_by_username(conn, username)
+            if other and other["id"] != row["id"]:
+                raise ApiError("username_taken", 409, "username")
+            other = get_user_by_email(conn, email)
+            if other and other["id"] != row["id"]:
+                raise ApiError("email_taken", 409, "email")
+            mobility = data.get("mobilityProblem", row["mobility_problem"] if "mobility_problem" in row.keys() else None)
+            mobility = (str(mobility).strip()[:300] or None) if mobility is not None else None
+            update_user_profile(
+                conn, row["id"], username, email, mobility,
+                bool(prefs.get("wheelchair", current["wheelchair"])),
+                bool(prefs.get("onFoot", current["onFoot"])), speed,
+            )
+            session["username"] = username
+            return jsonify({"user": _user_json(get_user_by_id(conn, row["id"]))})
+        except sqlite3.IntegrityError:
+            raise ApiError("username_taken", 409, "username")
+        finally:
+            conn.close()
+
+    @bp.post("/me/password")
+    def change_password():
+        data = _body()
+        current, new = str(data.get("current") or ""), str(data.get("new") or "")
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            if not M.verify_password(current, row["password_hash"]):
+                raise ApiError("current_wrong", 400, "current")
+            if len(new) < 8:
+                raise ApiError("password_short", 400, "new")
+            if len(new.encode("utf-8")) > 72:
+                raise ApiError("password_long", 400, "new")
+            update_user_password(conn, row["id"], M.hash_password(new))
+        finally:
+            conn.close()
+        return jsonify({"ok": True})
+
+    @bp.delete("/me")
+    def delete_me():
+        data = _body()
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            if _str(data, "confirmUsername", 40) != row["username"]:
+                raise ApiError("confirm_username", 400, "confirmUsername")
+            delete_user(conn, row["id"])
+        finally:
+            conn.close()
+        session.clear()
+        return jsonify({"user": None})
+
+    # ------------------------------------------------------------------ luoghi salvati
+
+    @bp.get("/places")
+    def list_places():
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            return jsonify({"places": [_place_json(f) for f in get_user_favourites(conn, row["id"])]})
+        finally:
+            conn.close()
+
+    @bp.post("/places")
+    def add_place():
+        data = _body()
+        label = _str(data, "label", 60)
+        lat, lon = data.get("lat"), data.get("lon")
+        if not label:
+            raise ApiError("required", 400, "label")
+        if not _in_milan(lat, lon):
+            raise ApiError("outside_area", 400, "place")
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            try:
+                add_favourite(conn, row["id"], label, float(lat), float(lon))
+            except sqlite3.IntegrityError:
+                raise ApiError("label_exists", 409, "label")
+            places = [_place_json(f) for f in get_user_favourites(conn, row["id"])]
+        finally:
+            conn.close()
+        return jsonify({"places": places}), 201
+
+    @bp.patch("/places/<int:place_id>")
+    def rename_place(place_id: int):
+        label = _str(_body(), "label", 60)
+        if not label:
+            raise ApiError("required", 400, "label")
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            try:
+                if not rename_favourite_by_id(conn, row["id"], place_id, label):
+                    raise ApiError("not_found", 404)
+            except sqlite3.IntegrityError:
+                raise ApiError("label_exists", 409, "label")
+            places = [_place_json(f) for f in get_user_favourites(conn, row["id"])]
+        finally:
+            conn.close()
+        return jsonify({"places": places})
+
+    @bp.delete("/places/<int:place_id>")
+    def remove_place(place_id: int):
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            if not delete_favourite_by_id(conn, row["id"], place_id):
+                raise ApiError("not_found", 404)
+            places = [_place_json(f) for f in get_user_favourites(conn, row["id"])]
+        finally:
+            conn.close()
+        return jsonify({"places": places})
+
+    # ------------------------------------------------------------------ percorsi
+
+    def _compute(a, b, on_foot: bool, wheelchair: bool, speed_kmh: float):
+        if not M.attendi_otp(M.OTP_URL, timeout_minuti=3):
+            raise ApiError("otp_unavailable", 503)
+        from_obj = {"coordinates": {"latitude": a[0], "longitude": a[1]}}
+        to_obj = {"coordinates": {"latitude": b[0], "longitude": b[1]}}
+        try:
+            result_map, legs = M.router.route(
+                from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
+                walkSpeed=speed_kmh / 3.6,
+            )
+        except RuntimeError:
+            raise ApiError("no_route", 422)
+        except Exception:
+            print("=== ROUTE ERROR ===\n" + traceback.format_exc())
+            raise ApiError("route_failed", 500)
+        geo = result_map.getGeoData()
+        return {
+            "query": {
+                "from": {"lat": a[0], "lon": a[1]}, "to": {"lat": b[0], "lon": b[1]},
+                "wheelchair": wheelchair, "publicTransport": not on_foot, "speed": speed_kmh,
+                "computedAt": M.OTP_routing.get_now_local_iso(),
+            },
+            "legs": [
+                {
+                    "mode": str(l.get("mode", "")).upper(),
+                    "line": l.get("line_name") or l.get("line") or None,
+                    "from": l.get("start_name"), "to": l.get("end_name"),
+                    "start": l.get("start_time"), "end": l.get("end_time"),
+                    "durationS": l.get("duration"), "distanceM": l.get("distance"),
+                }
+                for l in (legs or [])
+            ],
+            "walk": geo["walk"], "transit": geo["transit"], "elements": geo["elements"],
+        }
+
+    def _point(data: dict, key: str):
+        p = data.get(key)
+        if not isinstance(p, dict):
+            raise ApiError("pick_" + key, 400, key)
+        try:
+            lat, lon = float(p.get("lat")), float(p.get("lon"))
+        except (TypeError, ValueError):
+            raise ApiError("pick_" + key, 400, key)
+        if not _in_milan(lat, lon):
+            raise ApiError("outside_area", 400, key)
+        return lat, lon
+
+    @bp.post("/route")
+    def route():
+        data = _body()
+        conn = get_connection()
+        try:
+            _require_user(conn)
+        finally:
+            conn.close()
+        a, b = _point(data, "from"), _point(data, "to")
+        speed = M.parse_speed(data.get("speed"), 4.0)
+        if speed is None:
+            raise ApiError("speed_range", 400, "speed")
+        result = _compute(a, b, bool(data.get("onFoot")), bool(data.get("wheelchair", True)), speed)
+        result["query"]["from"]["label"] = _str(data["from"], "label", 200)
+        result["query"]["to"]["label"] = _str(data["to"], "label", 200)
+        return jsonify(result)
+
+    _cache: dict = {}
+
+    @bp.get("/examples/<int:ex_id>")
+    def example(ex_id: int):
+        """Percorsi d'esempio, senza account; un calcolo all'ora per esempio."""
+        if ex_id not in M.DEBUG_INPUTS:
+            raise ApiError("not_found", 404)
+        a, b, on_foot, speed = M.DEBUG_INPUTS[ex_id]
+        key = (ex_id, time.strftime("%Y%m%d%H"))
+        if key not in _cache:
+            if len(_cache) > 24:
+                _cache.clear()
+            _cache[key] = _compute(a, b, on_foot, True, float(speed))
+        out = dict(_cache[key])
+        out["example"] = next((e for e in M.EXAMPLES if e["id"] == ex_id), None)
+        return jsonify(out)
+
+    return bp
