@@ -27,6 +27,13 @@ app.config.update(
     SESSION_COOKIE_SECURE=os.getenv("OAM_SECURE_COOKIES", "0") == "1",
 )
 
+# Dietro un proxy (Render): l'indirizzo vero del visitatore arriva in X-Forwarded-For. Serve ai
+# limiti per indirizzo (tentativi di accesso, percorsi senza account). Numero di proxy fidati.
+_hops = int(os.getenv("OAM_PROXY_HOPS", "0") or 0)
+if _hops > 0:
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=_hops, x_proto=_hops)
+
 # Interfaccia React compilata (web/dist). In sviluppo Vite serve la stessa app su :5173 e
 # inoltra /api a questo server.
 WEB_DIST = Path(os.getenv("OAM_WEB_DIST", Path(__file__).resolve().parent.parent / "web" / "dist"))

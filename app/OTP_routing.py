@@ -74,7 +74,8 @@ query trip(
 """
 
 # helper function for construct_variables()
-def get_now_local_iso():
+def get_now_local():
+    """Adesso, ora di Milano (o OAM_ROUTING_TIME per le prove)."""
     milan_tz = ZoneInfo("Europe/Rome")
     now = datetime.now(milan_tz)
     # Solo per prove: OAM_ROUTING_TIME="2026-11-27T09:30" (ora di Milano) calcola come in quel
@@ -82,6 +83,11 @@ def get_now_local_iso():
     fixed = os.getenv("OAM_ROUTING_TIME", "").strip()
     if fixed:
         now = datetime.fromisoformat(fixed).replace(tzinfo=milan_tz)
+    return now
+
+
+def get_now_local_iso(at=None):
+    now = at or get_now_local()
 
     # Formatta in ISO 8601 UTC (OTP richiede UTC)
     # Converti a UTC per evitare problemi di interpretazione del timezone
@@ -90,11 +96,11 @@ def get_now_local_iso():
     return now_utc.replace(microsecond=0, tzinfo=timezone.utc).isoformat()
 
 # constructing variable to pass along query to OTPv2 local server instance
-def construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
+def construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed, when=None):
     vars = {
         "from": from_obj, # queste sono solo coordinate di default, verranno sovrascritte da main.py
         "to": to_obj,
-        "dateTime": get_now_local_iso(), # ora di partenza (in formato ISO locale) viene presa al momento della richiesta
+        "dateTime": get_now_local_iso(when), # ora di partenza (in formato ISO locale) viene presa al momento della richiesta
         "timetableView": False,
         "arriveBy": False, # alla destinazione ci arrivo quando voglio ma il trip parte da "dateTime"
         "searchWindow": 40, # finestra del tempo di partenza
@@ -118,10 +124,10 @@ def construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
 
     return vars
 
-def route_OTP(from_obj, to_obj, on_foot, wheelchair, walkSpeed, numberOfPatterns=2):
+def route_OTP(from_obj, to_obj, on_foot, wheelchair, walkSpeed, numberOfPatterns=2, when=None):
 
     # construct variables to pass to OTP
-    variables = construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed)
+    variables = construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed, when)
 
     # request to OTP
     otp_request = requests.post(

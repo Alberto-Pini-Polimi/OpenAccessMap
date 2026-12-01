@@ -15,7 +15,7 @@ export function Sign({ sign, size = 32 }: { sign: SignSpec; size?: number }) {
       {sign.pictogram && (
         <svg
           x={ob ? 13 : 10}
-          y={ob ? 18 : 10}
+          y={ob ? 19.5 : 10}
           width={ob ? 22 : 28}
           height={ob ? 22 : 28}
           viewBox="0 0 24 24"
@@ -24,6 +24,8 @@ export function Sign({ sign, size = 32 }: { sign: SignSpec; size?: number }) {
           <use href={`#${sign.pictogram}`} />
         </svg>
       )}
+      {/* ostacolo: bollino rosso di divieto, "qui non si passa" */}
+      {ob && sign.pictogram && <use href="#x-blocked" />}
     </svg>
   );
 }

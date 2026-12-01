@@ -11,12 +11,15 @@ import { More } from "../components/More";
 import { MapView } from "../map/MapView";
 import { END_SIGN } from "../signs/registry";
 import { encodePoint } from "../lib/points";
+import { useRecent } from "../lib/useRecent";
+import { RecentRoutes } from "../components/RecentRoutes";
 
 export default function Home() {
   const { t, n } = useI18n();
   const { user, places, stats } = useSession();
   const nav = useNavigate();
   const [to, setTo] = useState<GeoPoint | null>(null);
+  const recent = useRecent();
   if (!user) return null;
   const closed = stats?.stations.closed ?? [];
   const go = (role: "from" | "to", p: GeoPoint) => nav(`/plan?${role}=${encodeURIComponent(encodePoint(p))}`);
@@ -141,11 +144,17 @@ export default function Home() {
       <section className="sect sect--examples" aria-labelledby="he">
         <div className="sect__head">
           <h2 id="he" className="sect__title">
-            <span className="hicon" aria-hidden="true"><Icon name="route" /></span>
-            {t("home_examples")}
+            <span className="hicon" aria-hidden="true"><Icon name={recent.routes.length ? "clock" : "route"} /></span>
+            {recent.routes.length ? t("recent_h") : t("home_examples")}
           </h2>
         </div>
-        <ExampleCards limit={3} />
+        {recent.routes.length ? (
+          <div className="home__recent">
+            <RecentRoutes routes={recent.routes} onRemove={recent.remove} limit={6} />
+          </div>
+        ) : (
+          recent.ready && <ExampleCards limit={3} />
+        )}
       </section>
     </div>
   );

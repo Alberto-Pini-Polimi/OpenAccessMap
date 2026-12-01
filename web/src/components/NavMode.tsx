@@ -1,32 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MLMap } from "maplibre-gl";
-import type { RouteResult } from "../api/client";
+import type { RouteElement, RouteResult } from "../api/client";
 import { useI18n } from "../i18n";
 import { Icon } from "./Icon";
 import { Sign, Pict } from "./Sign";
-import { buildSteps, bearing, stepForPosition, type Step } from "../lib/steps";
+import { buildGuide, bearing, progressAt, stepAt, type Step, type TurnDir } from "../lib/steps";
 import { signFor, START_SIGN, END_SIGN } from "../signs/registry";
-import { streetViewUrl } from "../lib/points";
 
 /**
- * Navigatore passo-passo: la camera segue il percorso a 60° dietro la direzione di marcia.
- * Con la posizione attiva il passo si aggiorna da solo; senza, si avanza con i pulsanti.
+ * Navigatore passo-passo, come un navigatore stradale: "Gira a destra", "Alla rotonda esci a
+ * sinistra", "Sali sul tram 9". La camera segue il percorso a 60° nella direzione di marcia.
+ * Con la posizione attiva il passo si aggiorna da solo; senza, si avanza con le frecce.
+ * Ostacoli e aiuti restano cartelli sulla mappa (si toccano per i dettagli); in basso un
+ * pulsante alterna la distanza all'arrivo e quella dal prossimo ostacolo.
  */
-export function NavMode({ map, r, onExit }: { map: MLMap; r: RouteResult; onExit: () => void }) {
+export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteResult; onExit: () => void; onElement: (el: RouteElement) => void }) {
   const { t, n } = useI18n();
-  const steps = useMemo(() => buildSteps(r), [r]);
+  const guide = useMemo(() => buildGuide(r), [r]);
+  const { steps, total, along } = guide;
   const [i, setI] = useState(0);
   const [follow, setFollow] = useState(false);
   const [geoErr, setGeoErr] = useState<string | null>(null);
   const [off, setOff] = useState(0);
+  const [gpsAt, setGpsAt] = useState<number | null>(null);
+  const [metric, setMetric] = useState<"end" | "next">("end");
   const marker = useRef<maplibregl.Marker | null>(null);
   const step = steps[i];
-  const total = steps[steps.length - 1].distFromStart;
+  // avanzamento: dalla posizione vera se c'è, altrimenti dal passo mostrato
+  const progress = follow && gpsAt != null ? gpsAt : step.distFromStart;
 
   useEffect(() => {
     const next = steps[Math.min(i + 1, steps.length - 1)];
-    map.easeTo({ center: step.at, zoom: 18.2, pitch: 62, bearing: bearing(step.at, i < steps.length - 1 ? next.at : step.toward), duration: 1300 });
+    map.easeTo({ center: step.at, zoom: 18.2, pitch: 62, bearing: bearing(step.at, i < steps.length - 1 && step.kind !== "turn" && step.kind !== "roundabout" ? next.at : step.toward), duration: 1300 });
   }, [i, map, step, steps]);
 
   useEffect(() => {
@@ -43,9 +49,10 @@ export function NavMode({ map, r, onExit }: { map: MLMap; r: RouteResult; onExit
       (pos) => {
         const p: [number, number] = [pos.coords.longitude, pos.coords.latitude];
         marker.current?.setLngLat(p);
-        const s = stepForPosition(steps, p);
+        const s = progressAt(guide.track, p);
         setOff(s.offRouteM);
-        setI(s.index);
+        setGpsAt(s.d);
+        setI(stepAt(steps, s.d) - (s.d < 8 ? 1 : 0));
       },
       () => {
         setGeoErr(t("nav_geo_denied"));
@@ -57,9 +64,10 @@ export function NavMode({ map, r, onExit }: { map: MLMap; r: RouteResult; onExit
       navigator.geolocation.clearWatch(id);
       marker.current?.remove();
       marker.current = null;
+      setGpsAt(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [follow, map, steps]);
+  }, [follow, map, guide]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -71,24 +79,27 @@ export function NavMode({ map, r, onExit }: { map: MLMap; r: RouteResult; onExit
     return () => window.removeEventListener("keydown", onKey);
   }, [steps.length, onExit]);
 
-  const vars = Object.fromEntries(
-    Object.entries(step.vars).map(([k, v]) => [k, v === "Origin" ? r.query.from.label || t("res_start") : v === "Destination" ? r.query.to.label || t("res_arrival") : v]),
+  const vars: Record<string, string | number> = Object.fromEntries(
+    Object.entries(step.vars).map(([k, v]) => [k, k === "dir" ? t(String(v)) : v === "Origin" ? r.query.from.label || t("res_start") : v === "Destination" ? r.query.to.label || t("res_arrival") : v]),
   );
-  const left = Math.max(0, total - step.distFromStart);
+  const toStep = Math.max(0, Math.round(step.distFromStart - progress));
+  const left = Math.max(0, total - progress);
+  const nextEl = along.find((w) => w.d > progress + 3);
+  const last = i === steps.length - 1;
+  const then = !last && step.vars.m ? t(step.kind === "board" ? "nav_then_ride" : "nav_then", { m: fmtDist(Number(step.vars.m), n) }) : "";
 
   return (
     <div className="nav" role="region" aria-label={t("nav_title")}>
       <div className="nav__card" aria-live="polite">
         <StepIcon s={step} />
         <div className="nav__text">
-          <p className="nav__count">{t("nav_count", { i: i + 1, n: steps.length })}</p>
-          <p className="nav__instr">{t(step.key, vars)}</p>
-          {step.element && (
-            <a className="nav__sv" href={streetViewUrl(step.element.lat, step.element.lon)} target="_blank" rel="noopener noreferrer">
-              <Icon name="eye" size={18} />
-              {t("res_streetview")}
-            </a>
+          {follow && gpsAt != null && toStep > 10 && step.kind !== "start" ? (
+            <p className="nav__in">{t("nav_in", { m: fmtDist(toStep, n) })}</p>
+          ) : (
+            <p className="nav__count">{t("nav_count", { i: i + 1, n: steps.length })}</p>
           )}
+          <p className="nav__instr">{t(step.key, vars)}</p>
+          {then && <p className="nav__then">{then}</p>}
           {follow && off > 80 && (
             <p className="nav__warn">
               <Icon name="alert" size={16} />
@@ -99,46 +110,140 @@ export function NavMode({ map, r, onExit }: { map: MLMap; r: RouteResult; onExit
         </div>
       </div>
       <div className="nav__bar">
-        <button type="button" className="btn btn--paper nav__exit" onClick={onExit}>
-          <Icon name="close" />
-          {t("nav_exit")}
-        </button>
-        <span className="nav__left">
-          <strong>{n(Math.round(left))}</strong> m
-        </span>
+        <div className="nav__info">
         <button
           type="button"
-          className={`btn ${follow ? "btn--ink" : "btn--paper"} nav__follow`}
+          className="nav__metric"
+          onClick={() => setMetric((m) => (m === "end" ? "next" : "end"))}
+          aria-label={t("nav_metric_swap")}
+          title={t("nav_metric_swap")}
+        >
+          {metric === "end" || !nextEl ? (
+            <>
+              <span className="nav__metric-icon nav__metric-icon--end">
+                <Sign sign={END_SIGN} size={26} />
+              </span>
+              <span className="nav__metric-text">
+                <strong>{fmtDist(left, n)}</strong>
+                <small>{metric === "next" ? t("nav_no_more") : t("nav_to_end")}</small>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="nav__metric-icon">
+                <Sign sign={signFor(nextEl.el.kind, nextEl.el.name)} size={26} />
+              </span>
+              <span className="nav__metric-text">
+                <strong>{fmtDist(nextEl.d - progress, n)}</strong>
+                <small>{nextEl.el.name}</small>
+              </span>
+            </>
+          )}
+          <Icon name="swap" size={18} className="nav__metric-swap" />
+        </button>
+        {metric === "next" && nextEl && (
+          <button type="button" className="nav__btn" onClick={() => onElement(nextEl.el)} aria-label={t("nav_show_next", { name: nextEl.el.name })}>
+            <Icon name="eye" />
+          </button>
+        )}
+        </div>
+        <div className="nav__ctrl">
+        <button type="button" className="nav__btn nav__exit" onClick={onExit} aria-label={t("nav_exit")}>
+          <Icon name="close" />
+          <span className="nav__btn-txt">{t("nav_exit")}</span>
+        </button>
+        <button
+          type="button"
+          className={`nav__btn nav__follow${follow ? " is-on" : ""}`}
           aria-pressed={follow}
           onClick={() => {
             setGeoErr(null);
             setFollow((f) => !f);
           }}
+          aria-label={t("nav_follow")}
         >
           <Icon name="locate" />
-          <span className="nav__follow-txt">{t("nav_follow")}</span>
+          <span className="nav__btn-txt">{t("nav_follow")}</span>
         </button>
         <div className="nav__step">
-          <button type="button" className="btn btn--paper" onClick={() => setI((x) => Math.max(x - 1, 0))} disabled={i === 0} aria-label={t("nav_prev")}>
+          <button type="button" className="nav__btn" onClick={() => setI((x) => Math.max(x - 1, 0))} disabled={i === 0} aria-label={t("nav_prev")}>
             <Icon name="back" />
           </button>
-          <button type="button" className="btn btn--primary" onClick={() => setI((x) => Math.min(x + 1, steps.length - 1))} disabled={i === steps.length - 1} aria-label={t("nav_next")}>
+          <button type="button" className="nav__btn nav__btn--primary" onClick={() => setI((x) => Math.min(x + 1, steps.length - 1))} disabled={last} aria-label={t("nav_next")}>
             <Icon name="arrow" />
           </button>
+        </div>
         </div>
       </div>
     </div>
   );
 }
 
+export function fmtDist(m: number, n: (v: number) => string): string {
+  if (m >= 1000) return `${n(Math.round(m / 100) / 10)} km`;
+  if (m >= 100) return `${n(Math.round(m / 10) * 10)} m`;
+  return `${n(Math.max(0, Math.round(m)))} m`;
+}
+
 function StepIcon({ s }: { s: Step }) {
-  if (s.kind === "start") return <Sign sign={START_SIGN} size={52} />;
-  if (s.kind === "arrive") return <Sign sign={END_SIGN} size={52} />;
-  if (s.element) return <Sign sign={signFor(s.element.kind, s.element.name)} size={52} />;
-  const p = s.kind === "board" || s.kind === "alight" ? "p-metro" : s.key === "nav_roll" ? "p-wheelchair" : "p-walk";
+  if (s.kind === "start") return <Sign sign={START_SIGN} size={56} />;
+  if (s.kind === "arrive") return <Sign sign={END_SIGN} size={56} />;
+  if (s.kind === "board" || s.kind === "alight")
+    return (
+      <span className="nav__pict">
+        <Pict id="p-metro" size={32} />
+      </span>
+    );
   return (
-    <span className="nav__pict">
-      <Pict id={p} size={30} />
+    <span className="nav__turn" aria-hidden="true">
+      <TurnArrow dir={s.dir ?? "straight"} round={s.kind === "roundabout"} />
     </span>
+  );
+}
+
+/** Freccia di svolta disegnata come sui cartelli: tratto spesso, punta piena. */
+const ROT: Record<TurnDir, number> = { straight: 0, slight_right: 45, right: 90, sharp_right: 135, uturn: 180, slight_left: -45, left: -90, sharp_left: -135 };
+export function TurnArrow({ dir, round = false }: { dir: TurnDir; round?: boolean }) {
+  const a = ROT[dir];
+  const rad = (a * Math.PI) / 180;
+  if (round) {
+    // rotonda: anello e uscita nella direzione indicata
+    const ex = 24 + Math.sin(rad) * 18;
+    const ey = 26 - Math.cos(rad) * 18;
+    return (
+      <svg viewBox="0 0 48 48" width="40" height="40">
+        <circle cx="24" cy="26" r="8.5" fill="none" stroke="currentColor" strokeWidth="4" />
+        <path d="M24 46v-11.5" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+        <path d={`M${24 + Math.sin(rad) * 8.5} ${26 - Math.cos(rad) * 8.5}L${ex} ${ey}`} stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+        <circle cx={ex} cy={ey} r="4.5" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (dir === "uturn")
+    return (
+      <svg viewBox="0 0 48 48" width="40" height="40">
+        <path d="M30 42V20a8 8 0 0 0-16 0v4" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M6 22l8 10 8-10Z" fill="currentColor" />
+      </svg>
+    );
+  // tratto che sale dal basso e piega dell'angolo della svolta
+  const bx = 24;
+  const by = 26;
+  const len = 16;
+  const tx = bx + Math.sin(rad) * len;
+  const ty = by - Math.cos(rad) * len;
+  const head = (ang: number) => {
+    const r2 = (ang * Math.PI) / 180;
+    const ux = Math.sin(r2);
+    const uy = -Math.cos(r2);
+    const px = -uy;
+    const py = ux;
+    return `M${tx + ux * 6} ${ty + uy * 6}L${tx + px * 7} ${ty + py * 7}L${tx - px * 7} ${ty - py * 7}Z`;
+  };
+  return (
+    <svg viewBox="0 0 48 48" width="40" height="40">
+      <path d={`M${bx} 46V${by}${a === 0 ? "" : ` L${tx} ${ty}`}${a === 0 ? `V${ty}` : ""}`} fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={head(a)} fill="currentColor" />
+    </svg>
   );
 }

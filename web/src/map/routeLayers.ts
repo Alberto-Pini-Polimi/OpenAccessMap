@@ -29,7 +29,7 @@ export async function drawRoute(map: MLMap, r: RouteResult, onElement?: (el: Rou
   const elFeatures: GeoJSON.Feature[] = [];
   for (const el of r.elements) {
     const sign = signFor(el.kind, el.name);
-    await ensureSign(map, sign, el.kind === "obstacle" ? 40 : 32);
+    await ensureSign(map, sign, el.kind === "obstacle" ? 44 : 32);
     elFeatures.push({
       type: "Feature",
       id: elFeatures.length,

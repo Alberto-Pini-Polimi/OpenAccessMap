@@ -41,23 +41,27 @@
 .map-busy { position: absolute; inset: 0; background: var(--hatch); opacity: 0.18; animation: busy 1.2s linear infinite; pointer-events: none; }
 @keyframes busy { to { background-position: 28px 0; } }
 
-.planner, .placespage, .result { display: grid; gap: var(--s5); padding: var(--s5); }
+.planner, .placespage, .result { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding: var(--s5); }
 .planner__head { display: grid; gap: var(--s2); }
 .planner__title { font-size: clamp(2rem, 3.4vw, 2.8rem); }
 .planner__sub { color: var(--ink-soft); font-size: var(--fs-18); }
-.planner__points { position: relative; display: grid; gap: var(--s3); }
+/* partenza e arrivo a sinistra, scambio in una colonna sua: niente pulsanti sopra i campi */
+.planner__points { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2); }
+.planner__fields { display: grid; gap: var(--s4); min-width: 0; }
 .planner__swap {
-  position: absolute;
-  right: -6px;
-  top: calc(50% - 6px);
-  z-index: 3;
-  width: 40px;
-  height: 40px;
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  margin-top: 26px;
   border: var(--frame-line) solid var(--line);
   border-radius: 50%;
   background: var(--surface);
+  color: var(--ink);
 }
-.planner__points .place__box { padding-right: 40px; }
+@media (hover: hover) { .planner__swap:hover { background: var(--carta-scura); } }
+.planner__swap:active { background: var(--giallo); }
+.planner__guest { margin-top: calc(-1 * var(--s3)); }
 .planner__h2, .result__h2 { font-size: var(--fs-22); font-weight: 700; font-family: var(--font-text); letter-spacing: 0; line-height: 1.2; }
 .planner__examples { display: grid; gap: var(--s3); }
 .planner__examples .examples { grid-template-columns: 1fr; }
@@ -92,10 +96,12 @@
 }
 .maptools__btn { border: 0; border-bottom: 1px solid var(--line-soft); background: none; }
 .maptools__btn:last-child { border-bottom: 0; }
-.maptools__btn:hover, .maptools__single:hover { background: var(--carta-scura); }
+@media (hover: hover) { .maptools__btn:hover, .maptools__single:hover { background: var(--carta-scura); } }
 .maptools__needle { display: grid; transition: transform var(--t-fast) linear; }
 .maptools__needle { position: relative; place-items: center; }
-.maptools__needle b { position: absolute; top: -7px; font-size: 10px; line-height: 1; }
+.maptools__compass { width: var(--hit); padding: 0; touch-action: none; cursor: grab; }
+.maptools__compass:active { cursor: grabbing; }
+
 .maptools__view { padding: 0 var(--s3) 0 10px; }
 .maptools__view.is-open { background: var(--asfalto); color: var(--lastra); }
 .mapview-panel {
@@ -127,7 +133,7 @@
   background: none;
   text-align: left;
 }
-.mapview-panel__row:hover { background: var(--carta-scura); }
+@media (hover: hover) { .mapview-panel__row:hover { background: var(--carta-scura); } }
 .mapview-panel__row strong { display: block; font-size: var(--fs-16); }
 .mapview-panel__row small { display: block; font-size: var(--fs-14); color: var(--ink-soft); line-height: 1.3; }
 .mini-switch { position: relative; width: 38px; height: 22px; border: var(--frame-line) solid var(--line); border-radius: 11px; background: var(--carta-scura); }
@@ -296,3 +302,31 @@
 .hicon .icon { width: 58%; height: 58%; }
 .result__h2, .fieldset__legend { display: flex; align-items: center; gap: 0; }
 .result__h2 .hicon, .fieldset__legend .hicon { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
+
+/* errore inatteso in una pagina: mai schermo bianco */
+.broken { flex: 1 0 auto; display: grid; align-content: center; justify-items: start; gap: var(--s3); padding: clamp(32px, 6vw, 96px) clamp(16px, 4vw, 56px); }
+.broken__title { font-size: clamp(2rem, 5vw, 3rem); }
+.broken__acts { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s2); }
+
+/* percorsi recenti */
+.recent { display: grid; margin: 0; padding: 0; list-style: none; border: var(--frame-line) solid var(--line); border-radius: var(--r-control); background: var(--surface); overflow: hidden; }
+.recent__item { display: flex; align-items: center; border-bottom: 1px solid var(--line-soft); }
+.recent__item:last-child { border-bottom: 0; }
+.recent__link { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s2) var(--s3) var(--s4); text-decoration: none; }
+@media (hover: hover) { .recent__link:hover { background: var(--carta-scura); } }
+.recent__line { display: grid; justify-items: center; gap: 2px; flex: none; }
+.recent__line i { width: 3px; height: 14px; border-radius: 2px; background: var(--giallo); box-shadow: 0 0 0 1px var(--asfalto); }
+.recent__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.recent__to { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent__from { font-size: var(--fs-14); color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent__meta { display: flex; align-items: center; gap: 6px; font-size: var(--fs-14); color: var(--ink-soft); }
+.recent__go { flex: none; color: var(--ink-soft); }
+.recent__del { flex: none; margin-right: var(--s1); color: var(--ink-soft); }
+.home__recent { max-width: 760px; }
+
+/* orari stimati e avvisi per chi non ha l'account */
+.notice--schedule { border-color: var(--asfalto); background: var(--giallo-chiaro); }
+.notice--schedule strong { font-weight: 700; }
+.result__guest { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--fs-14); color: var(--ink-soft); }
+.result__guest .icon { margin-top: 2px; }
+.result__guest a { font-weight: 700; color: var(--ink); }

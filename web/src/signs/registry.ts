@@ -23,7 +23,9 @@ export type Pictogram =
   | "p-cane"
   | "p-wheelchair"
   | "p-start"
-  | "p-arrive";
+  | "p-arrive"
+  | "p-steps"
+  | "p-barrier";
 
 export interface Sign {
   readonly container: Container;
@@ -49,6 +51,7 @@ const KIND_LABEL: Record<ElementKind, string> = {
 
 type Rule = readonly [RegExp, Partial<Record<ElementKind, Pictogram>>];
 const RULES: readonly Rule[] = [
+  [/gradin|scalin|scal[ae]\b|stair|step/i, { obstacle: "p-steps" }],
   [/marciapiede/i, { obstacle: "p-curb", facilitator: "p-ramp" }],
   [/attraversamento/i, { obstacle: "p-crossing-silent", facilitator: "p-crossing-sound" }],
   [/ascensore/i, { facilitator: "p-elevator", obstacle: "p-elevator" }],
@@ -62,7 +65,8 @@ export function signFor(kind: ElementKind, category: string): Sign {
   const rule = RULES.find(([rx]) => rx.test(category));
   return {
     container: CONTAINER[kind],
-    pictogram: rule?.[1][kind] ?? null,
+    // ostacolo senza categoria nota: sedia a rotelle davanti a un muro, mai un triangolo vuoto
+    pictogram: rule?.[1][kind] ?? (kind === "obstacle" ? "p-barrier" : null),
     priority: PRIORITY[kind],
     kindLabel: KIND_LABEL[kind],
   };

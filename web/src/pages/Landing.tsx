@@ -103,10 +103,16 @@ export default function Landing() {
               </a>
             </div>
             {!still && (
-              <p className="hero__scroll" aria-hidden="true">
-                <span className="hero__mouse" />
+              <button
+                type="button"
+                className="hero__scroll"
+                onClick={() => window.scrollBy({ top: Math.round(window.innerHeight * 0.8), behavior: "smooth" })}
+              >
+                <span className="hero__scroll-icon" aria-hidden="true">
+                  <Icon name="down" size={18} />
+                </span>
                 {t("hero_scroll")}
-              </p>
+              </button>
             )}
           </div>
 

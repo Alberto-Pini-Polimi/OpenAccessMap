@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <!-- Pittogrammi e contenitori dei segnali di OpenAccessMap. Colori dai token (--sign-*), pittogrammi in currentColor. -->
 <defs>
-    <symbol id="c-obstacle" viewBox="0 0 48 48"><path d="M24 3.5 45.5 43H2.5Z" fill="var(--sign-halo, #FFFFFF)" stroke="var(--sign-halo, #FFFFFF)" stroke-width="7" stroke-linejoin="round"/><path d="M24 3.5 45.5 43H2.5Z" fill="var(--sign-obstacle-fill, #FFFFFF)" stroke="var(--sign-obstacle-border, #B8312F)" stroke-width="4" stroke-linejoin="round"/></symbol>
+    <symbol id="c-obstacle" viewBox="0 0 48 48"><path d="M24 3.5 45.5 43H2.5Z" fill="var(--sign-halo, #FFFFFF)" stroke="var(--sign-halo, #FFFFFF)" stroke-width="7" stroke-linejoin="round"/><path d="M24 3.5 45.5 43H2.5Z" fill="var(--sign-obstacle-fill, #FFFFFF)" stroke="var(--sign-obstacle-border, #B8312F)" stroke-width="5" stroke-linejoin="round"/></symbol>
     <symbol id="c-facilitator" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="var(--sign-facilitator, #1E7A4E)" stroke="var(--sign-halo, #FFFFFF)" stroke-width="3"/></symbol>
     <symbol id="c-service" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="5" fill="var(--sign-service, #2D5BA8)" stroke="var(--sign-halo, #FFFFFF)" stroke-width="3"/></symbol>
     <symbol id="c-transit" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="5" fill="var(--sign-terminal-fill, #1C2125)" stroke="var(--sign-halo, #FFFFFF)" stroke-width="3"/></symbol>
@@ -23,5 +23,8 @@
     <symbol id="p-wheelchair" viewBox="0 0 24 24"><circle cx="13.5" cy="3.6" r="2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 7l-1 6h5.5l2 5.5"/><path d="M11.8 9.5l4.2-.5 1.8-2.5"/><path d="M8.6 11.2A5.5 5.5 0 1 0 15 18"/></g></symbol>
     <symbol id="p-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></symbol>
     <symbol id="p-arrive" viewBox="0 0 24 24"><path d="M6.5 21.5V3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.5 3.5h11l-2.5 3.5 2.5 3.5h-11Z" fill="currentColor"/></symbol>
-  </defs>
+      <symbol id="p-steps" viewBox="0 0 24 24"><path d="M1.5 22.5h21v-17h-5.5v5.5h-5v5.5h-5v6" fill="currentColor"/></symbol>
+    <symbol id="p-barrier" viewBox="0 0 24 24"><circle cx="8.6" cy="3.6" r="2" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 7l-1 6h5.5l2 5.5"/><path d="M6.9 9.5l4.2-.5"/><path d="M3.7 11.2A5.5 5.5 0 1 0 10.1 18"/></g><rect x="17.5" y="9" width="5" height="14" fill="currentColor"/></symbol>
+    <symbol id="x-blocked" viewBox="0 0 48 48"><circle cx="38.6" cy="10.4" r="7.4" fill="#B8312F" stroke="#FFFFFF" stroke-width="2.2"/><rect x="34.1" y="8.8" width="9" height="3.2" rx="0.8" fill="#FFFFFF"/></symbol>
+</defs>
 </svg>
