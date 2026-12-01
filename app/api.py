@@ -46,6 +46,7 @@ PUBLIC_ORIGINS = frozenset(
 
 EMAIL_RX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 LOGIN_WINDOW_S, LOGIN_MAX_FAILS = 300, 8
+MAX_PLACES = 100
 
 
 def _valid_email(email: str) -> bool:
@@ -365,6 +366,8 @@ def create_api(M) -> Blueprint:
         conn = get_connection()
         try:
             row = _require_user(conn)
+            if len(get_user_favourites(conn, row["id"])) >= MAX_PLACES:
+                raise ApiError("too_many_places", 409)
             try:
                 add_favourite(conn, row["id"], label, float(lat), float(lon))
             except sqlite3.IntegrityError:

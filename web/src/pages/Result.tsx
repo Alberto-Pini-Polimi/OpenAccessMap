@@ -9,6 +9,8 @@ import { drawRoute } from "../map/routeLayers";
 import { decodePoint, encodePoint } from "../lib/points";
 import { ElementCard } from "../components/RouteParts";
 import { Summary } from "../components/RouteSummary";
+import { Sheet, type SheetState } from "../components/Sheet";
+import { NavMode } from "../components/NavMode";
 
 type State = { status: "loading" } | { status: "error"; key: string } | { status: "done"; r: RouteResult };
 
@@ -19,10 +21,11 @@ export default function Result() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<RouteElement | null>(null);
-  const [flat, setFlat] = useState(false);
   const mapRef = useRef<MLMap | null>(null);
   const bounds = useRef<LngLatBounds | null>(null);
   const exampleId = id ? Number(id) : null;
+  const [sheet, setSheet] = useState<SheetState>("half");
+  const [nav, setNav] = useState(false);
 
   const req = useMemo(() => {
     const from = decodePoint(params.get("from"));
@@ -54,7 +57,7 @@ export default function Result() {
       .then((b) => {
         if (!alive || !map.style) return;
         bounds.current = b;
-        map.fitBounds(b, { padding: { top: 80, bottom: 80, left: 80, right: 80 }, pitch: 52, bearing: -14, duration: 1600, maxZoom: 17 });
+        map.fitBounds(b, { padding: routePadding(map), pitch: 52, bearing: -14, duration: 1600, maxZoom: 17 });
       })
       .catch((e) => console.error(e));
     return () => {
@@ -62,21 +65,15 @@ export default function Result() {
     };
   }, [mapReady, state]);
 
-  const fit = () => bounds.current && mapRef.current?.fitBounds(bounds.current, { padding: 80, pitch: flat ? 0 : 52, duration: 900, maxZoom: 17 });
-  const toggle3d = () => {
-    setFlat((f) => {
-      mapRef.current?.easeTo({ pitch: f ? 52 : 0, bearing: f ? -14 : 0, duration: 800 });
-      return !f;
-    });
-  };
+  const fit = () => bounds.current && mapRef.current && mapRef.current.fitBounds(bounds.current, { padding: routePadding(mapRef.current), pitch: mapRef.current?.getPitch() ?? 52, duration: 900, maxZoom: 17 });
   const focus = (el: RouteElement) => {
     setPicked(el);
-    mapRef.current?.flyTo({ center: [el.lon, el.lat], zoom: 18, pitch: flat ? 0 : 60, duration: 1100 });
+    mapRef.current?.flyTo({ center: [el.lon, el.lat], zoom: 18, pitch: Math.max(mapRef.current?.getPitch() ?? 0, 45), duration: 1100 });
   };
 
   return (
-    <div className="split split--result">
-      <section className="split__panel">
+    <div className={`split split--result${nav ? " is-nav" : ""}`}>
+      <Sheet state={nav ? "peek" : sheet} onState={setSheet} label={t("res_h1")}>
         <div className="result">
           <div className="result__top">
             <Link to={exampleId ? "/#examples" : `/plan${req ? `?from=${encodeURIComponent(encodePoint(req.from))}&to=${encodeURIComponent(encodePoint(req.to))}` : ""}`} className="btn btn--ghost btn--sm">
@@ -103,30 +100,39 @@ export default function Result() {
               </button>
             </div>
           )}
-          {state.status === "done" && <Summary r={state.r} onFocus={focus} exampleId={exampleId} />}
+          {state.status === "done" && (
+            <>
+              <button type="button" className="btn btn--primary btn--lg btn--block result__go" onClick={() => setNav(true)} disabled={!mapReady}>
+                <Icon name="arrow" />
+                {t("nav_go")}
+              </button>
+              <Summary r={state.r} onFocus={focus} exampleId={exampleId} />
+            </>
+          )}
         </div>
-      </section>
+      </Sheet>
       <section className="split__map" aria-label={t("res_map")}>
         <MapView
           camera={{ center: [9.19, 45.4642], zoom: 13, pitch: 40 }}
           label={t("res_map")}
+          onFit={fit}
           onReady={(map) => {
             mapRef.current = map;
             setMapReady(true);
           }}
           fallback={<div className="map-missing">{t("no_webgl")}</div>}
         >
-          <div className="maptools">
-            <button type="button" className="maptools__btn" onClick={toggle3d} aria-pressed={!flat}>
-              <Icon name={flat ? "cube" : "layers"} />
-              <span>{flat ? t("res_view_3d") : t("res_view_2d")}</span>
-            </button>
-            <button type="button" className="maptools__btn" onClick={fit}>
-              <Icon name="fit" />
-              <span>{t("res_fit")}</span>
-            </button>
-          </div>
-          {picked && <ElementCard el={picked} onClose={() => setPicked(null)} />}
+          {picked && !nav && <ElementCard el={picked} onClose={() => setPicked(null)} />}
+          {nav && state.status === "done" && mapRef.current && (
+            <NavMode
+              map={mapRef.current}
+              r={state.r}
+              onExit={() => {
+                setNav(false);
+                fit();
+              }}
+            />
+          )}
           {state.status === "loading" && <div className="map-busy" aria-hidden="true" />}
         </MapView>
       </section>
@@ -134,3 +140,11 @@ export default function Result() {
   );
 }
 
+
+/** Margini per inquadrare il percorso: su telefono si toglie lo spazio coperto dal foglio. */
+function routePadding(map: MLMap) {
+  const h = map.getContainer().clientHeight;
+  const sheet = document.querySelector<HTMLElement>(".sheet");
+  const covered = window.matchMedia("(max-width: 900px)").matches && sheet ? Math.min(sheet.offsetHeight, h * 0.6) : 0;
+  return { top: 60, left: 50, right: 70, bottom: 50 + covered };
+}

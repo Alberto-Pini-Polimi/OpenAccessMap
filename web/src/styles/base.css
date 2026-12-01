@@ -20,7 +20,7 @@ body {
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--blu);
+  caret-color: var(--asfalto);
 }
 
 ::selection {
@@ -65,7 +65,8 @@ a {
 }
 
 a:hover {
-  text-decoration-color: var(--blu);
+  text-decoration-color: var(--giallo);
+  text-decoration-thickness: 3px;
 }
 
 img,
@@ -89,6 +90,7 @@ button {
 
 :focus-visible {
   outline: 3px solid var(--focus);
+  box-shadow: 0 0 0 6px var(--giallo);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -137,4 +139,10 @@ textarea::placeholder {
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Testi degli utenti e dei dati aperti: possono essere lunghissimi e senza spazi. */
+h1, h2, h3, p, li, dd, dt, label, legend, figcaption, td, th, .tag, .chip {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }

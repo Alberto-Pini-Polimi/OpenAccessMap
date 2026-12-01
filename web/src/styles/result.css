@@ -17,11 +17,11 @@
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .legs { position: relative; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-.legs::before { content: ""; position: absolute; left: 14px; top: 16px; bottom: 16px; width: 5px; border-radius: 3px; background: var(--blu); }
+.legs::before { content: ""; position: absolute; left: 14px; top: 16px; bottom: 16px; width: 5px; border-radius: 3px; background: var(--giallo); box-shadow: 0 0 0 var(--frame-line) var(--asfalto); }
 .legs > li { position: relative; display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s2) 0; }
 .legs__end { align-items: center !important; font-weight: 700; }
-.legs__icon { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; margin-left: -1px; border: 3px solid var(--surface); border-radius: 50%; background: var(--blu); color: var(--lastra); flex: none; }
-.legs__leg--transit .legs__icon { background: var(--asfalto); border-radius: 8px; }
+.legs__icon { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; margin-left: -1px; border: 3px solid var(--surface); border-radius: 50%; background: var(--giallo); color: var(--asfalto); box-shadow: 0 0 0 var(--frame-line) var(--asfalto); flex: none; }
+.legs__leg--transit .legs__icon { background: var(--asfalto); color: var(--lastra); border-radius: 8px; }
 .legs__body { flex: 1; min-width: 0; padding-top: 4px; }
 .legs__what { font-weight: 700; }
 .legs__stop { color: var(--ink-soft); }
@@ -39,5 +39,6 @@
 .elist__btn > span { flex: 1; min-width: 0; }
 .elist__name { display: block; font-weight: 700; }
 .elist__desc { display: block; font-size: var(--fs-14); color: var(--ink-soft); }
-.elist__sv { display: grid; place-items: center; width: 56px; border-left: 1px solid var(--line-soft); color: var(--blu); }
+.elist__sv { display: grid; place-items: center; width: 56px; border-left: 1px solid var(--line-soft); color: var(--ink); }
 .empty-ok { display: flex; gap: var(--s2); align-items: center; padding: var(--s3) var(--s4); border: var(--frame-line) solid var(--verde); background: var(--verde-chiaro); font-weight: 700; }
+.legs__what, .legs__stop, .legs__end span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

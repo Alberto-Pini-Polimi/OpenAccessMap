@@ -56,7 +56,9 @@ export function CommandSearch({ open, onClose }: { open: boolean; onClose: () =>
     for (const [title, icon, href] of pages) if (needle && match(title)) out.push({ id: href, group: "pages", icon, title, href });
     for (const [i, r] of geo.results.entries())
       out.push({ id: `a${i}`, group: "addresses", icon: "pin", title: shortLabel(r.label), detail: r.label, point: { ...r, label: shortLabel(r.label) } });
-    return out;
+    // al massimo 6 per gruppo, così l'elenco non scorre all'infinito
+    const per: Record<string, number> = {};
+    return out.filter((i) => (per[i.group] = (per[i.group] ?? 0) + 1) <= 6);
   }, [q, places, stats, geo.results, user, t]);
 
   useEffect(() => setActive((a) => Math.min(a, Math.max(items.length - 1, 0))), [items.length]);
@@ -107,7 +109,7 @@ export function CommandSearch({ open, onClose }: { open: boolean; onClose: () =>
         </label>
         <div id={listId} role="listbox" aria-label={t("bar_search")} className="palette__list">
           {groups.map((g) => {
-            const rows = items.filter((i) => i.group === g);
+            const rows = items.filter((i) => i.group === g).slice(0, 6);
             if (!rows.length) return null;
             return (
               <div key={g} role="group" aria-label={groupTitle[g]} className="palette__group">

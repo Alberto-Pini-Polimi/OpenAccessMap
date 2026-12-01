@@ -38,7 +38,8 @@ export default function Landing() {
       const [{ gsap }, { ScrollTrigger }, { default: Lenis }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger"), import("lenis")]);
       if (!alive || !story.current) return;
       gsap.registerPlugin(ScrollTrigger);
-      const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 0.9 });
+      // Ctrl+rotella e pizzico restano al browser: lo zoom della pagina non si blocca mai.
+      const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 0.9, virtualScroll: (d) => !(d.event as WheelEvent).ctrlKey });
       lenis.on("scroll", ScrollTrigger.update);
       const raf = (time: number) => lenis.raf(time * 1000);
       gsap.ticker.add(raf);
@@ -187,7 +188,7 @@ export default function Landing() {
             <Icon name="user" />
             {t("create_account")}
           </Link>
-          <Link to="/login" className="btn btn--line-light btn--lg">
+          <Link to="/login" className="btn btn--ghost btn--lg">
             <Icon name="login" />
             {t("nav_login")}
           </Link>
