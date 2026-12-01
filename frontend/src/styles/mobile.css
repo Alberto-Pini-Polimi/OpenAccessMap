@@ -12,8 +12,11 @@
   .bar__search { display: none; }
   .bar__lang { margin-left: auto; }
 
-  /* barra senza fondo: restano solo i due quadrati, logo a sinistra e lingua a destra */
+  /* barra senza fondo: restano solo i due quadrati, logo a sinistra e lingua a destra.
+     Restano fermi solo sopra la mappa; nelle pagine che scorrono vanno via col contenuto. */
   .bar {
+    position: relative;
+    top: auto;
     background: transparent;
     border-bottom: 0;
     padding: var(--s2) var(--s3);
@@ -33,7 +36,7 @@
   }
   .bar__mark svg { width: 26px; height: 26px; }
   /* sulle pagine con la mappa i quadrati galleggiano sopra la mappa */
-  .window:has(.split) .bar { margin-bottom: calc(-1 * var(--bar-h)); }
+  .window:has(.split) .bar { position: sticky; top: var(--frame-gap); margin-bottom: calc(-1 * var(--bar-h)); }
   .window:has(.split) .maptools { top: calc(var(--bar-h) + var(--s2)); }
   /* tendina tirata su del tutto: in primo piano, i quadrati in alto si fanno da parte */
   .window .bar { transition: opacity var(--t-fast) var(--ease-out); }

@@ -97,8 +97,10 @@
 /* ---------------------------------------------------------------- campi */
 .field { display: grid; gap: 6px; }
 .field__label, .place__label { font-weight: 700; }
+.place { min-width: 0; }
 .field__box, .place__box {
   position: relative;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--s2);
@@ -113,6 +115,7 @@
 .field__box input, .place__box input {
   flex: 1;
   min-width: 0;
+  width: 100%; /* senza, l'input tiene la sua larghezza predefinita e il campo esce dalla colonna */
   height: 48px;
   border: 0;
   background: none;
