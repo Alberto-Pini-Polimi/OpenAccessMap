@@ -5,7 +5,7 @@ import { useSession } from "../app/state";
 
 /**
  * Schede in basso su telefono (come le app di mappe): home, percorso, luoghi, profilo.
- * La ricerca vive solo nella barra in alto: un solo punto da cui cercare.
+ * Su telefono non c'è la ricerca in alto: si cerca dalla tendina del percorso.
  * La scheda attiva si decide dal percorso della pagina (non dal link), così "Luoghi" e "Profilo"
  * non si accendono insieme sulla pagina di accesso.
  */

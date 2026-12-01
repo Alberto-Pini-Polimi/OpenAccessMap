@@ -141,9 +141,26 @@
 [aria-checked="true"] > .mini-switch { background: var(--asfalto); }
 [aria-checked="true"] > .mini-switch::after { transform: translateX(16px); background: var(--giallo); }
 @media (max-width: 900px) {
-  .maptools { z-index: 8; }
+  /* la tendina sta sopra i pulsanti della mappa; il pannello della vista, quando è aperto, sta sopra tutto */
+  .maptools { z-index: 5; }
+  .maptools:has(.mapview-panel) { z-index: 9; }
+  /* pannello della vista: si apre a sinistra della colonna dei pulsanti, dall'alto verso il basso,
+     e scorre se lo spazio non basta, così non finisce sotto le schede in basso */
+  .maptools .mapview-panel {
+    position: absolute;
+    top: 0;
+    right: calc(100% + var(--s2));
+    max-height: calc(100svh - 2 * var(--frame-gap) - var(--tabs-total) - var(--bar-h) - var(--s5));
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  /* la colonna dei pulsanti resta sopra il bordo della tendina, a ogni altezza */
+  .split:has(.sheet--min) .maptools { top: auto; bottom: calc(44px + var(--s2)); }
+  .split:has(.sheet--peek) .maptools { top: auto; bottom: calc(132px + var(--s2)); }
+  .split:has(.sheet--half) .maptools { top: auto; bottom: calc(52% + var(--s2)); }
+  /* con la tendina bassa il pannello cresce verso l'alto, con la tendina a metà verso il basso */
+  .split:has(.sheet--min, .sheet--peek) .maptools .mapview-panel { top: auto; bottom: 0; }
   .split:has(.sheet--full) .maptools { display: none; }
-  .mapview-panel { max-height: calc(100svh - 260px); overflow: auto; }
   .maptools__view span { display: none; }
   .maptools__view { padding: 0 10px; }
   .mapview-panel { width: min(268px, calc(100vw - 48px)); }
@@ -302,6 +319,28 @@
 .hicon .icon { width: 58%; height: 58%; }
 .result__h2, .fieldset__legend { display: flex; align-items: center; gap: 0; }
 .result__h2 .hicon, .fieldset__legend .hicon { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
+/* titoli delle sezioni del planner: stessa colonna per le icone, così i testi partono tutti alla stessa x */
+.planner :is(.planner__title, .fieldset__legend, .planner__h2) { display: flex; align-items: center; margin: 0; font-family: var(--font-display); font-size: var(--fs-22); font-weight: 800; letter-spacing: 0; line-height: 1.2; }
+.planner .fieldset__legend { margin-bottom: var(--s4); }
+.planner .fieldset { margin-top: var(--s2); }
+/* Un solo asse per tutte le icone del modulo: titoli, campi e righe delle opzioni.
+   --ico-col è la colonna delle icone, --ico-pad il margine interno delle scatole, --ico-gap lo spazio prima del testo. */
+.planner { --ico-col: 44px; --ico-pad: var(--s4); --ico-gap: 12px; --ico-head: 34px; }
+/* i titoli sporgono un poco a sinistra rispetto all'asse delle icone: si leggono come intestazioni */
+.planner :is(.planner__title, .fieldset__legend, .planner__h2) { padding-left: 4px; }
+.planner :is(.planner__title, .fieldset__legend, .planner__h2) .hicon {
+  width: var(--ico-head); height: var(--ico-head); min-width: var(--ico-head); min-height: var(--ico-head);
+  margin-left: calc((var(--ico-col) - var(--ico-head)) / 2);
+  margin-right: calc((var(--ico-col) - var(--ico-head)) / 2 + var(--ico-gap));
+}
+.planner .place__box { padding-left: var(--ico-pad); gap: var(--ico-gap); }
+.planner .place__icon { width: var(--ico-col); flex: none; }
+.planner .optgroup > .toggle { padding-left: var(--ico-pad); gap: var(--ico-gap); }
+.planner .optgroup .toggle__pict { width: var(--ico-col); height: var(--ico-col); }
+.planner .optgroup > .speed { padding-left: var(--ico-pad); }
+.planner .optgroup .speed__head { gap: var(--ico-gap); }
+.planner .optgroup .speed__head > svg { width: var(--ico-col); }
+.planner :is(.planner__sub, .place__label, .planner__guest) { padding-left: calc(var(--frame-line) + var(--ico-pad) + var(--ico-col) + var(--ico-gap)); }
 
 /* errore inatteso in una pagina: mai schermo bianco */
 .broken { flex: 1 0 auto; display: grid; align-content: center; justify-items: start; gap: var(--s3); padding: clamp(32px, 6vw, 96px) clamp(16px, 4vw, 56px); }

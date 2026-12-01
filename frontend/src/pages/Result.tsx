@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import type { Map as MLMap, LngLatBounds } from "maplibre-gl";
 import { useI18n } from "../i18n";
-import { api, errorKey, type RouteElement, type RouteResult } from "../api/client";
+import { api, ApiError, errorKey, type RouteElement, type RouteResult } from "../api/client";
 import { Icon } from "../components/Icon";
 import { MapView } from "../features/map/MapView";
 import { useNoPageZoom } from "../lib/useNoPageZoom";
@@ -12,6 +12,9 @@ import { ElementCard } from "../features/route/RouteParts";
 import { Summary } from "../features/route/RouteSummary";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { NavMode } from "../features/navigation/NavMode";
+
+const WAKE_MAX_MS = 9 * 60_000;
+const WAKE_RETRY_MS = 10_000;
 
 type State = { status: "loading" } | { status: "error"; key: string } | { status: "done"; r: RouteResult };
 
@@ -36,15 +39,33 @@ export default function Result() {
     return { from, to, wheelchair: params.get("wheel") !== "0", onFoot: params.get("foot") === "1", speed: Number(params.get("speed") ?? 4) || 4 };
   }, [params]);
 
+  // Sul piano gratuito il server dei percorsi (OTP) si spegne dopo 15 minuti senza visite e per
+  // ripartire impiega circa 6 minuti: finché risponde "otp_unavailable" si riprova da soli.
+  const [waking, setWaking] = useState(false);
   useEffect(() => {
     let alive = true;
+    let timer = 0;
+    const deadline = Date.now() + WAKE_MAX_MS;
     setState({ status: "loading" });
-    const call = exampleId ? api.example(exampleId) : req ? api.route(req) : Promise.reject(new Error("none"));
-    call
-      .then((r) => alive && setState({ status: "done", r }))
-      .catch((e) => alive && setState({ status: "error", key: e instanceof Error && e.message === "none" ? "res_none" : errorKey(e) }));
+    setWaking(false);
+    const run = () => {
+      const call = exampleId ? api.example(exampleId) : req ? api.route(req) : Promise.reject(new Error("none"));
+      call
+        .then((r) => alive && setState({ status: "done", r }))
+        .catch((e) => {
+          if (!alive) return;
+          if (e instanceof ApiError && e.code === "otp_unavailable" && Date.now() < deadline) {
+            setWaking(true);
+            timer = window.setTimeout(run, WAKE_RETRY_MS);
+            return;
+          }
+          setState({ status: "error", key: e instanceof Error && e.message === "none" ? "res_none" : errorKey(e) });
+        });
+    };
+    run();
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
   }, [exampleId, req, attempt]);
 
@@ -87,8 +108,8 @@ export default function Result() {
           {state.status === "loading" && (
             <div className="result__state" role="status">
               <span className="spinner spinner--lg" aria-hidden="true" />
-              <h1 className="result__title">{t("res_loading_h")}</h1>
-              <p>{t("res_loading_p")}</p>
+              <h1 className="result__title">{t(waking ? "res_waking_h" : "res_loading_h")}</h1>
+              <p>{t(waking ? "res_waking_p" : "res_loading_p")}</p>
               <LoadingClock />
             </div>
           )}

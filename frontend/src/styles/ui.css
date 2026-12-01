@@ -197,6 +197,26 @@ textarea.textarea {
 .toggle.is-on .toggle__track { background: var(--asfalto); border-color: var(--asfalto); }
 .toggle.is-on .toggle__knob { transform: translateX(22px); background: var(--giallo); }
 
+/* gruppo di opzioni: una sola scheda, righe separate da un filetto (come le impostazioni di un telefono) */
+.optgroup {
+  display: grid;
+  border: var(--frame-line) solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  overflow: hidden;
+}
+.optgroup > .toggle,
+.optgroup > .speed { border: 0; border-radius: 0; background: transparent; }
+.optgroup > .toggle { padding: var(--s4); }
+.optgroup > .speed { padding: var(--s4) var(--s4) var(--s3); }
+.optgroup > :is(.toggle, .speed) + :is(.toggle, .speed) { border-top: 1px solid var(--line-soft); }
+.optgroup .speed__head > svg { width: 44px; flex: none; }
+.optgroup > .toggle.is-on { background: transparent; }
+.optgroup > .toggle:has(input:focus-visible) { outline-offset: -3px; }
+.optgroup .toggle__pict { background: var(--carta-scura); color: var(--ink-soft); transition: background var(--t-fast), color var(--t-fast); }
+.optgroup .toggle.is-on .toggle__pict { background: var(--giallo); color: var(--asfalto); box-shadow: inset 0 0 0 1.5px var(--asfalto); }
+.optgroup .toggle__hint { line-height: 1.3; }
+
 /* ---------------------------------------------------------------- velocità */
 .speed {
   padding: var(--s3) var(--s4) var(--s2);

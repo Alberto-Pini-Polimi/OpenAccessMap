@@ -170,7 +170,7 @@ main > * { flex: none; }
   .bar__account-btn .avatar { width: 24px; height: 24px; font-size: var(--fs-14); }
 }
 @media (max-width: 900px) {
-  /* ricerca come campo: un solo punto per cercare, ben riconoscibile */
+  /* ricerca come campo (su telefono è nascosta da mobile.css) */
   .bar__search { flex-direction: row; justify-content: flex-start; gap: var(--s2); padding: 0 var(--s3); color: var(--ink-soft); font-size: var(--fs-16); }
   .bar__search-text { min-width: 0; white-space: nowrap; }
   .bar__search-text--long { display: none; }

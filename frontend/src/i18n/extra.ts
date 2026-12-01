@@ -89,6 +89,8 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   res_walk: ["{mode} {m} m", "{mode} {m} m"],
   res_loading_h: ["Working out the route", "Calcolo il percorso"],
   res_loading_p: ["We are checking timetables, sidewalks and lifts. It can take up to a minute.", "Stiamo controllando orari, marciapiedi e ascensori. Può servire fino a un minuto."],
+  res_waking_h: ["Waking up the route server", "Risveglio il server dei percorsi"],
+  res_waking_p: ["It was asleep after a while without visits and needs a few minutes to start (up to about 6). Keep this page open: the route appears by itself.", "Era fermo dopo un po' senza visite e gli servono alcuni minuti per ripartire (fino a circa 6). Tieni aperta la pagina: il percorso compare da solo."],
   res_loading_slow: ["Still working: the route server runs on a free plan and needs a little longer. {s} s so far.", "Ancora un momento: il server dei percorsi è su un piano gratuito e ci mette un po' di più. {s} s finora."],
   res_retry: ["Try again", "Riprova"],
   res_edit: ["Change the route", "Modifica il percorso"],
