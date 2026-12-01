@@ -120,7 +120,7 @@ def construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed, when=N
         "dateTime": get_now_local_iso(when), # ora di partenza (in formato ISO locale) viene presa al momento della richiesta
         "timetableView": False,
         "arriveBy": False, # alla destinazione ci arrivo quando voglio ma il trip parte da "dateTime"
-        "searchWindow": 40, # finestra del tempo di partenza
+        "searchWindow": 20, # minuti di partenze considerate: se ne mostra una sola, e sul piano gratuito ogni minuto in più costa secondi
         "modes": {
             "transportModes": [
                 {"transportMode": "bus"},
@@ -151,7 +151,7 @@ def route_OTP(from_obj, to_obj, on_foot, wheelchair, walkSpeed, numberOfPatterns
         url=URL,  # URL del server OTP
         json={"query": QUERY, "variables": variables},  # Payload GraphQL con query e variabili
         headers=HEADERS,  # Headers con Content-Type application/json
-        timeout=float(os.getenv("OAM_OTP_TIMEOUT", "90"))  # con le cache pronte all'avvio bastano pochi secondi
+        timeout=float(os.getenv("OAM_OTP_TIMEOUT", "150"))  # con le cache pronte all'avvio bastano pochi secondi
     )
     otp_request.raise_for_status()  # If there is any error, raise it
     responce_data = otp_request.json() # parsing the data

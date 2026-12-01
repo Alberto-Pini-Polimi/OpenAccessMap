@@ -77,3 +77,4 @@
 .line--sm { min-width: 24px; height: 22px; border-radius: 5px; font-size: 12px; box-shadow: none; }
 .line--lg { min-width: 60px; height: 60px; border-radius: 14px; font-size: 24px; box-shadow: none; }
 .line--tram, .line--bus { border-radius: 999px; }
+.result__slow { margin-top: var(--s2); font-size: var(--fs-14); color: var(--ink-soft); }

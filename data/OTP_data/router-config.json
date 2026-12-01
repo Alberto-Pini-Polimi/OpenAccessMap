@@ -20,6 +20,9 @@
         "unknownCost": 1,
         "inaccessibleCost": 60000
       }
+    },
+    "accessEgress": {
+      "maxDuration": "25m"
     }
   },
   "transit": {
