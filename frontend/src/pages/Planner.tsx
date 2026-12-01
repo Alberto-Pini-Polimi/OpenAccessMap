@@ -33,8 +33,9 @@ export default function Planner() {
   const [errors, setErrors] = useState<{ from?: string; to?: string }>({});
   const mapRef = useRef<MLMap | null>(null);
   useNoPageZoom();
-  // senza arrivo si apre il modulo intero; con l'arrivo già scelto si vede anche la mappa
-  const [sheet, setSheet] = useState<SheetState>(() => (params.get("to") ? "half" : "full"));
+  // senza arrivo la tendina parte chiusa (si vede la mappa, la maniglia la apre);
+  // con l'arrivo già scelto si apre a metà per mostrare il modulo e la mappa
+  const [sheet, setSheet] = useState<SheetState>(() => (params.get("to") ? "half" : "min"));
   const recent = useRecent();
   const [locating, setLocating] = useState(false);
 

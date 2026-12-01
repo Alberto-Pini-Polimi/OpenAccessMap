@@ -8,7 +8,9 @@
   :root { --tabs-h: 56px; --tabs-total: calc(var(--tabs-h) + 13.5px + env(safe-area-inset-bottom)); }
   .window { padding-bottom: var(--tabs-total); }
   .bar__nav, .bar__account { display: none; }
-  .bar__search { flex: 1; }
+  /* su telefono la ricerca vive nella tendina: il pulsante in alto sarebbe un doppione */
+  .bar__search { display: none; }
+  .bar__lang { margin-left: auto; }
 
   .tabs {
     position: fixed;
