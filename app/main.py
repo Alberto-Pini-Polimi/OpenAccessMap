@@ -139,7 +139,8 @@ def _geocode_photon(q: str, lang: str) -> list:
     # Photon accetta solo queste lingue; senza, restituisce i nomi locali (italiano a Milano).
     if lang in ("en", "de", "fr"):
         params["lang"] = lang
-    r = _GEO_HTTP.get("https://photon.komoot.io/api/", params=params, timeout=5)
+    # Un solo tentativo e attesa breve: se Photon non risponde si passa subito alla fonte dopo.
+    r = requests.get("https://photon.komoot.io/api/", params=params, headers={"User-Agent": GEO_UA}, timeout=2.5)
     r.raise_for_status()
     out = []
     for f in r.json().get("features", []):
@@ -190,7 +191,7 @@ def _geocode_ors(q: str, lang: str) -> list:
 
 
 # Photon pubblico a volte rifiuta gli IP condivisi dei server: dopo un errore lo si salta per
-# 10 minuti, così ogni ricerca non aspetta il suo timeout.
+# 30 minuti (per ogni processo del server), così le ricerche non aspettano il suo timeout.
 _PHOTON_DOWN_UNTIL = [0.0]
 
 
@@ -277,7 +278,7 @@ def api_geocode():
         except Exception as e:
             failures += 1
             if fn is _geocode_photon:
-                _PHOTON_DOWN_UNTIL[0] = time.monotonic() + 600
+                _PHOTON_DOWN_UNTIL[0] = time.monotonic() + 1800
             print(f"Geocoding {name} non riuscito: {type(e).__name__}: {str(e)[:200]}")
             continue
         if found:

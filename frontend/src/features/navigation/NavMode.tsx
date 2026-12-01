@@ -5,7 +5,7 @@ import { useI18n } from "../../i18n";
 import { Icon } from "../../components/Icon";
 import { Sign, Pict } from "../../components/Sign";
 import { buildGuide, bearing, snapToTrack, stepAt, type Step, type TurnDir } from "./steps";
-import { startLive, subscribeLive } from "./liveLocation";
+import { setStepMode, startLive, subscribeLive } from "./liveLocation";
 import { setSnap, showUser } from "../map/userLayer";
 import { signFor, START_SIGN, END_SIGN } from "../signs/registry";
 import { LineBadge } from "../route/LineBadge";
@@ -56,6 +56,8 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
       const s = snapToTrack(guide.track, p);
       return s.off <= snapLimit(acc) ? s.c : p;
     });
+    // in carrozzina i passi non esistono: i sensori servono solo a capire se si è fermi
+    setStepMode(!r.query.wheelchair);
     startLive();
     const unsub = subscribeLive((st) => {
       if (st.status === "denied") {
@@ -90,6 +92,7 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
     });
     return () => {
       unsub();
+      setStepMode(true);
       setSnap(map, null);
       setGpsAt(null);
     };
