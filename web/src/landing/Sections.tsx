@@ -24,24 +24,32 @@ export function Collage({ closed }: { closed: number }) {
       </div>
       <div className="collage">
         <figure className="cell cell--barriers">
-          <Sign sign={signFor("obstacle", "")} size={64} />
-          <strong className="cell__num">{o ? n(o.barriers) : "…"}</strong>
+          <span className="cell__row">
+            <Sign sign={signFor("obstacle", "")} size={64} />
+            <strong className="cell__num">{o ? n(o.barriers) : "…"}</strong>
+          </span>
           <figcaption className="cell__cap">{o ? t("data_barriers", { motor: o.motor, visual: o.visual }) : ""}</figcaption>
           <span className="tag tag--red">{t("tag_osm")}</span>
         </figure>
         <figure className="cell cell--kerbs">
-          <Sign sign={signFor("obstacle", "Bordo Marciapiede")} size={52} />
-          <strong className="cell__num">{o ? n(o.kerbs) : "…"}</strong>
+          <span className="cell__row">
+            <Sign sign={signFor("obstacle", "Bordo Marciapiede")} size={52} />
+            <strong className="cell__num">{o ? n(o.kerbs) : "…"}</strong>
+          </span>
           <figcaption className="cell__cap">{t("col_kerbs")}</figcaption>
         </figure>
         <figure className="cell cell--lifts">
-          <Sign sign={signFor("facilitator", "Ascensore")} size={52} />
-          <strong className="cell__num">{o ? n(o.lifts) : "…"}</strong>
+          <span className="cell__row">
+            <Sign sign={signFor("facilitator", "Ascensore")} size={52} />
+            <strong className="cell__num">{o ? n(o.lifts) : "…"}</strong>
+          </span>
           <figcaption className="cell__cap">{t("col_lifts")}</figcaption>
         </figure>
         <figure className="cell cell--stations">
-          <Sign sign={{ container: "c-transit", pictogram: "p-metro", priority: 3, kindLabel: "" }} size={52} />
-          <strong className="cell__num">{stats ? n(stats.stations.total) : "…"}</strong>
+          <span className="cell__row">
+            <Sign sign={{ container: "c-transit", pictogram: "p-metro", priority: 3, kindLabel: "" }} size={52} />
+            <strong className="cell__num">{stats ? n(stats.stations.total) : "…"}</strong>
+          </span>
           <figcaption className="cell__cap">{t("col_stations")}</figcaption>
           <span className="tag tag--yellow">
             <Icon name="clock" size={16} />
@@ -57,8 +65,10 @@ export function Collage({ closed }: { closed: number }) {
           </button>
         </figure>
         <figure className="cell cell--crossings">
-          <Sign sign={signFor("facilitator", "Attraversamento")} size={52} />
-          <strong className="cell__num">{o ? n(o.crossings) : "…"}</strong>
+          <span className="cell__row">
+            <Sign sign={signFor("facilitator", "Attraversamento")} size={52} />
+            <strong className="cell__num">{o ? n(o.crossings) : "…"}</strong>
+          </span>
           <figcaption className="cell__cap">{t("col_crossings")}</figcaption>
         </figure>
         <figure className="cell cell--points">

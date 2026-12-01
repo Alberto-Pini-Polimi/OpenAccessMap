@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import type { Map as MLMap, GeoJSONSource } from "maplibre-gl";
 import { useI18n } from "../i18n";
 import { useSession } from "../state";
@@ -8,20 +8,23 @@ import { PlaceField, SpeedField, Toggle } from "../components/Form";
 import { Icon } from "../components/Icon";
 import { Sign } from "../components/Sign";
 import { ExampleCards } from "../components/ExampleCards";
-import { TimetableNotice } from "../components/TimetableNotice";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { MapView } from "../map/MapView";
 import { useNoPageZoom } from "../lib/useNoPageZoom";
 import { signKey } from "../map/signImages";
 import { START_SIGN, END_SIGN } from "../signs/registry";
 import { decodePoint, encodePoint } from "../lib/points";
+import { myPosition } from "../lib/myPosition";
+import { useRecent } from "../lib/useRecent";
+import { RecentRoutes } from "../components/RecentRoutes";
 
 export default function Planner() {
   const { t } = useI18n();
   const { user, places } = useSession();
   const [params] = useSearchParams();
   const nav = useNavigate();
-  const [from, setFrom] = useState<GeoPoint | null>(() => decodePoint(params.get("from")));
+  const fromParam = params.get("from");
+  const [from, setFrom] = useState<GeoPoint | null>(() => (fromParam === "me" ? null : decodePoint(fromParam)));
   const [to, setTo] = useState<GeoPoint | null>(() => decodePoint(params.get("to")));
   const [wheel, setWheel] = useState(user?.prefs.wheelchair ?? true);
   const [foot, setFoot] = useState(user?.prefs.onFoot ?? false);
@@ -29,7 +32,28 @@ export default function Planner() {
   const [errors, setErrors] = useState<{ from?: string; to?: string }>({});
   const mapRef = useRef<MLMap | null>(null);
   useNoPageZoom();
-  const [sheet, setSheet] = useState<SheetState>("half");
+  // senza arrivo si apre il modulo intero; con l'arrivo già scelto si vede anche la mappa
+  const [sheet, setSheet] = useState<SheetState>(() => (params.get("to") ? "half" : "full"));
+  const recent = useRecent();
+  const [locating, setLocating] = useState(false);
+
+  // Partenza = posizione attuale, chiesta subito: chi cerca un posto di solito parte da dove si trova.
+  // Se il permesso manca o si è fuori Milano il campo resta vuoto (con "La tua posizione" in cima).
+  useEffect(() => {
+    if (from) return;
+    let alive = true;
+    setLocating(true);
+    myPosition(t("my_position"))
+      .then((p) => alive && setFrom((f) => f ?? p))
+      .catch((k: string) => {
+        if (alive && fromParam === "me") setErrors((e) => ({ ...e, from: t(k) }));
+      })
+      .finally(() => alive && setLocating(false));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -67,10 +91,6 @@ export default function Planner() {
     setErrors(errs);
     if (!from || !to) return;
     const q = new URLSearchParams({ from: encodePoint(from), to: encodePoint(to), wheel: wheel ? "1" : "0", foot: foot ? "1" : "0", speed: String(speed) });
-    if (!user) {
-      nav(`/signup?next=${encodeURIComponent(`/route?${q}`)}`);
-      return;
-    }
     nav(`/route?${q}`);
   };
 
@@ -82,29 +102,49 @@ export default function Planner() {
             <h1 className="planner__title"><span className="hicon" aria-hidden="true"><Icon name="route" /></span>{t("plan_h1")}</h1>
             <p className="planner__sub">{t("plan_sub")}</p>
           </header>
-          <TimetableNotice />
-          {!user && (
-            <p className="notice">
-              <Icon name="info" />
-              <span>
-                {t("plan_login")} <Link to="/login?next=/plan">{t("nav_login")}</Link>
-              </span>
-            </p>
-          )}
           <div className="planner__points">
-            <PlaceField label={t("f_from")} placeholder={t("plan_from_ph")} value={from} onChange={setFrom} places={places} icon={<Sign sign={START_SIGN} size={30} />} error={errors.from} />
+            <div className="planner__fields">
+              <PlaceField
+                label={t("f_from")}
+                placeholder={locating ? t("geo_locating") : t("plan_from_ph")}
+                value={from}
+                onChange={(p) => {
+                  setFrom(p);
+                  setErrors((e) => ({ ...e, from: undefined }));
+                }}
+                places={places}
+                icon={<Sign sign={START_SIGN} size={30} />}
+                error={errors.from}
+                withMyPosition={to?.label !== t("my_position")}
+                onFocus={() => setSheet("full")}
+              />
+              <PlaceField
+                label={t("f_to")}
+                placeholder={t("plan_to_ph")}
+                value={to}
+                onChange={(p) => {
+                  setTo(p);
+                  setErrors((e) => ({ ...e, to: undefined }));
+                }}
+                places={places}
+                icon={<Sign sign={END_SIGN} size={30} />}
+                error={errors.to}
+                withMyPosition={from?.label !== t("my_position")}
+                onFocus={() => setSheet("full")}
+              />
+            </div>
             <button
               type="button"
-              className="planner__swap iconbtn"
+              className="planner__swap"
               onClick={() => {
                 setFrom(to);
                 setTo(from);
               }}
               aria-label={t("swap")}
+              title={t("swap")}
             >
               <Icon name="swap" />
             </button>
-            <PlaceField label={t("f_to")} placeholder={t("plan_to_ph")} value={to} onChange={setTo} places={places} icon={<Sign sign={END_SIGN} size={30} />} error={errors.to} />
           </div>
           <fieldset className="fieldset">
             <legend className="fieldset__legend"><span className="hicon" aria-hidden="true"><Icon name="speed" /></span>{t("opts_h")}</legend>
@@ -116,12 +156,19 @@ export default function Planner() {
             <Icon name="route" />
             {t("find_route")}
           </button>
-          {!user && <p className="field__hint">{t("plan_need_account")}</p>}
-          {!user && (
+          {!user && <p className="field__hint planner__guest">{t("plan_guest_hint")}</p>}
+          {user && recent.routes.length > 0 ? (
             <div className="planner__examples">
-              <h2 className="planner__h2">{t("home_examples")}</h2>
-              <ExampleCards limit={3} />
+              <h2 className="planner__h2">{t("recent_h")}</h2>
+              <RecentRoutes routes={recent.routes} onRemove={recent.remove} limit={5} />
             </div>
+          ) : (
+            recent.ready && (
+              <div className="planner__examples">
+                <h2 className="planner__h2">{t("home_examples")}</h2>
+                <ExampleCards limit={3} />
+              </div>
+            )
           )}
         </form>
       </Sheet>

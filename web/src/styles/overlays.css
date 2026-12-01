@@ -90,6 +90,10 @@
 @media (max-width: 640px) {
   .palette__acts { display: none; }
 }
+/* scorciatoie da tastiera: inutili sul telefono */
+@media (pointer: coarse) {
+  .palette__hint { display: none; }
+}
 
 /* ---------------------------------------------------------------- avvisi */
 .toasts {
@@ -122,7 +126,7 @@
 .toast--error .toast__icon { color: var(--rosso); }
 .toast--info .toast__icon { color: var(--asfalto); }
 .toast__close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; }
-.toast__close:hover { background: var(--carta-scura); }
+@media (hover: hover) { .toast__close:hover { background: var(--carta-scura); } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
 
 /* ---------------------------------------------------------------- segnali */

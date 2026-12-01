@@ -23,18 +23,32 @@ OTP_URL=http://127.0.0.1:8080/otp/transmodel/v3 ../.venv/bin/python main.py
 Il sito risponde su http://127.0.0.1:5000. Per lavorare sull'interfaccia con il ricaricamento
 automatico: `cd web && npm run dev` (porta 5173, inoltra `/api` a Flask).
 
-## Orari dei mezzi (GTFS): aggiornamento automatico
-- `app/gtfs_fetch.py` scarica il GTFS ufficiale (`https://dati.comune.milano.it/gtfs.zip`) e lo usa
-  se copre almeno quanto quello presente. Se gli orari finiscono entro 14 giorni, ripete le ultime
-  4 settimane (stesso giorno della settimana) fino a 60 giorni da oggi: sono **orari stimati** e il
-  sito mostra un avviso finché il Comune non pubblica i nuovi. Lo stato va in
-  `data/OTP_data/gtfs_status.json` (letto da `/api/v2/stats`).
-- Lo script gira: nella build di OTP su Render (`deploy/render/Dockerfile.otp`), nella build del
-  sito (`--status-only`, per l'avviso), e nella routine dello stack Docker (`serverRoutine.sh`,
-  ogni 4 ore).
-- `.github/workflows/aggiorna-orari.yml` ogni giorno alle 04:17 UTC controlla se il file del
-  Comune è cambiato (ETag) o se l'ultimo aggiornamento ha più di 7 giorni: in quel caso fa un
-  commit di `data/OTP_data/gtfs_source.json` su `main`, e Render ricostruisce i servizi collegati
-  a `main`. Si può lanciare a mano da GitHub, scheda Actions, "Aggiorna orari dei mezzi".
+## Orari dei mezzi (GTFS) e giorni scoperti
+Il Comune di Milano pubblica gli orari a blocchi di qualche settimana. `app/dailyGTFSzipUpdater.py`
+(serverRoutine ogni 4 ore, build di OTP su Render) cerca sul portale Open Data del Comune il GTFS
+più recente e sostituisce `data/OTP_data/staging/Milano-gtfs.zip` solo se copre giorni più avanti;
+poi scrive il periodo coperto in `data/OTP_data/gtfs_coverage.json`. Con `OAM_GTFS_URL` si indica
+direttamente lo ZIP da scaricare.
 
-Per provare in locale con un orario fisso: `OAM_ROUTING_TIME=2026-11-27T09:30` (solo prove).
+Nei giorni dopo la fine del file (es. dal 1/12/2026 con il file che finisce il 30/11) i percorsi
+usano gli **orari stimati**: se OTP non trova mezzi, si ricalcola con lo stesso giorno della
+settimana e la stessa ora dell'ultima settimana coperta, e l'interfaccia lo dice con un avviso
+(`schedule.estimated` nella risposta di `/api/v2/route`). Il grafo di OTP va comunque ricostruito
+quando arriva il file nuovo.
+
+`OAM_ROUTING_TIME=2026-11-27T09:30` (ora di Milano) resta per le prove: calcola come in quel momento.
+
+## Account: SQLite o Supabase
+Senza `DATABASE_URL` gli account stanno in SQLite (`DATABASE_PATH`). Con `DATABASE_URL` (stringa di
+connessione PostgreSQL di Supabase, "Transaction pooler") stanno su Supabase; le tabelle si creano
+da sole. Per provare in locale con PostgreSQL:
+`DATABASE_URL=postgresql://postgres@localhost:5432/postgres python main.py`.
+
+## Aggiornamento automatico su Render
+`.github/workflows/aggiorna-orari.yml` ogni giorno alle 04:17 UTC controlla il GTFS del Comune
+(`https://dati.comune.milano.it/gtfs.zip`). Se è cambiato aggiorna `data/OTP_data/gtfs_coverage.json`
+e `data/OTP_data/gtfs_source.json`; se non è cambiato ma sono passati 7 giorni aggiorna solo il
+secondo. Il commit su `main` fa ricostruire a Render i servizi collegati a `main` (OTP scarica il
+GTFS e ricostruisce il grafo, il sito rilegge il periodo coperto). Si lancia anche a mano da GitHub,
+scheda Actions, "Aggiorna orari dei mezzi". Requisito: su Render i servizi `openaccessmap` e
+`openaccessmap-otp` devono essere collegati al branch `main`.

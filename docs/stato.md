@@ -33,15 +33,30 @@ v2 (2026-12-01): fasi 4-7 riaperte su richiesta della persona e chiuse; 8 Verifi
   cookie Secure, OTP non bloccante, geocoding con cache e limite, effetti React).
 
 ## Prossima azione
-1. Orari dei mezzi: aggiornamento automatico attivo (vedi `docs/sviluppo-locale.md`). Il Comune
-   non ha ancora pubblicato gli orari dopo il 30/11/2026: fino ad allora il sito usa orari stimati
-   con un avviso.
+1. **GTFS**: il Comune non ha ancora pubblicato gli orari di dicembre. Nel frattempo i percorsi
+   usano gli orari stimati (stesso giorno della settimana, ultima settimana coperta) con avviso;
+   il download automatico sostituisce il file appena esce. Verificare su Render che il portale
+   del Comune risponda (dal container di sviluppo non è raggiungibile) o impostare `OAM_GTFS_URL`.
+1. **Supabase**: impostare `DATABASE_URL` sul servizio Render `openaccessmap` (vedi
+   `deploy/render/LEGGIMI.md`).
 2. Render: `openaccessmap` pubblica dal branch `claude/laughing-galileo-xqxec3` e
-   `openaccessmap-otp` da `claude/lucid-noether-4r7ok9`. **Impostare entrambi i servizi su `main`**
-   nel pannello Render (Settings, Branch): serve all'aggiornamento automatico degli orari e prima
-   di cancellare quei branch.
+   `openaccessmap-otp` da `claude/lucid-noether-4r7ok9`. Prima di cancellare quei branch,
+   nel pannello Render (Settings, Branch) impostare entrambi i servizi su `main`.
 3. Pulizia dei branch (comandi nel registro v2.2).
 4. Stack Docker su Portainer: impostare `FLASK_SECRET_KEY` (su Render è impostata).
+
+## Registro v2.3 (2026-12-01): revisione mobile e UX
+- Percorsi senza account (limite 20 ogni 10 minuti per indirizzo); l'account salva luoghi e
+  percorsi recenti (ultimi 12), che sostituiscono gli esempi per chi ha l'account.
+- Account su Supabase (PostgreSQL) con `DATABASE_URL`, SQLite altrimenti; provati entrambi.
+- Orari stimati nei giorni non coperti dal GTFS + download automatico del GTFS nuovo.
+- "La tua posizione" come partenza, chiesta subito sul planner; "Vai lì da dove sei" sugli esempi.
+- Navigatore a svolte (destra, sinistra, leggermente, rotonda, inversione) calcolate dalla
+  geometria; ostacoli come cartelli sulla mappa; pulsante che alterna distanza all'arrivo e al
+  prossimo ostacolo. Cartello ostacolo con bollino rosso di divieto e pittogrammi gradini/barriera.
+- Telefono: foglio trascinabile fino in fondo, planner in una schermata, schede in basso senza
+  doppia ricerca, hover solo con il mouse, anelli di fuoco solo da tastiera, footer compatto,
+  bussola trascinabile, pagina d'errore al posto dello schermo bianco, copertina sopra le schede.
 
 ## Registro v2.2 (2026-12-01)
 - PR #4 e #5 unite a `main`.

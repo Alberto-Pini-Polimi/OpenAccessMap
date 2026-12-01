@@ -1,7 +1,7 @@
 ---
 version: 1
-slug: "app-templates-pages-landing-html"
-primary_target: "app/templates/pages/landing.html"
+slug: "web-src-pages-landing-tsx"
+primary_target: "web/src/pages/Landing.tsx"
 related_targets: []
 ---
 

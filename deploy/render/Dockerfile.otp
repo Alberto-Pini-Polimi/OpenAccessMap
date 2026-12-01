@@ -9,10 +9,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY app/ app/
 COPY data/OTP_data/ data/OTP_data/
 # Stesso passo della serverRoutine del team; se la fonte non risponde si usano i dati del repository.
-# 1) orari ufficiali più recenti del Comune (prolungati con orari stimati se scaduti)
-# 2) stazioni non accessibili dallo script del team
-RUN cd /w && (python app/gtfs_fetch.py || echo "[otp] download GTFS non riuscito: uso i dati del repository") \
- && (python app/dailyGTFSzipUpdater.py || echo "[otp] aggiornamento GTFS non riuscito: uso i dati del repository")
+RUN cd /w && (python app/dailyGTFSzipUpdater.py || echo "[otp] aggiornamento GTFS non riuscito: uso i dati del repository")
 
 FROM opentripplanner/opentripplanner:2.7.0
 COPY --from=gtfs /w/data/OTP_data/staging/MyMilan.osm.pbf /w/data/OTP_data/staging/Milano-gtfs.zip /var/opentripplanner/

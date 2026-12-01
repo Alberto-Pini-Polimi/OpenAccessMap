@@ -4,6 +4,7 @@ import { Pict } from "./Sign";
 import { useI18n } from "../i18n";
 import { useGeocode } from "../lib/useGeocode";
 import { shortLabel } from "../lib/points";
+import { myPosition } from "../lib/myPosition";
 import type { GeoPoint, Place } from "../api/client";
 import type { Pictogram } from "../signs/registry";
 
@@ -124,6 +125,8 @@ export function PlaceField({
   icon,
   error,
   trailing,
+  withMyPosition = false,
+  onFocus,
 }: {
   label: string;
   placeholder: string;
@@ -133,9 +136,15 @@ export function PlaceField({
   icon: ReactNode;
   error?: string;
   trailing?: ReactNode;
+  /** prima voce dell'elenco: "La tua posizione" */
+  withMyPosition?: boolean;
+  onFocus?: () => void;
 }) {
   const { t, lang } = useI18n();
   const [text, setText] = useState(value?.label ?? "");
+  const [locating, setLocating] = useState(false);
+  const [geoErr, setGeoErr] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const typed = open && text !== (value?.label ?? "") ? text : "";
@@ -153,44 +162,68 @@ export function PlaceField({
   }, []);
 
   const needle = text.trim().toLowerCase();
-  type Opt = { lat: number; lon: number; label: string; full?: string; saved: boolean };
+  type Opt = { lat: number; lon: number; label: string; full?: string; saved: boolean; me?: boolean };
+  const me: Opt[] = withMyPosition && !typed ? [{ lat: 0, lon: 0, label: t("my_position"), saved: false, me: true }] : [];
   const saved: Opt[] = places.filter((p) => !typed || p.label.toLowerCase().includes(needle)).map((p) => ({ lat: p.lat, lon: p.lon, label: p.label, saved: true }));
   const found: Opt[] = geo.results.map((r) => ({ lat: r.lat, lon: r.lon, label: shortLabel(r.label), full: r.label, saved: false }));
-  const options = [...saved, ...found];
+  const options = [...me, ...saved, ...found];
 
   useEffect(() => setActive((a) => Math.min(a, Math.max(options.length - 1, 0))), [options.length]);
 
   const pick = (o: (typeof options)[number]) => {
+    setOpen(false);
+    setGeoErr(null);
+    // la tastiera si chiude subito: toccare poi un altro comando non riapre il campo
+    input.current?.blur();
+    if (o.me) {
+      setLocating(true);
+      myPosition(t("my_position"))
+        .then((p) => {
+          onChange(p);
+          setText(p.label ?? "");
+        })
+        .catch((k: string) => setGeoErr(t(k)))
+        .finally(() => setLocating(false));
+      return;
+    }
     onChange({ lat: o.lat, lon: o.lon, label: o.label });
     setText(o.label);
-    setOpen(false);
   };
+  const shownError = error || geoErr || undefined;
 
   return (
-    <div className={`place${error ? " place--err" : ""}`} ref={wrap}>
+    <div className={`place${shownError ? " place--err" : ""}`} ref={wrap}>
       <label htmlFor={id} className="place__label">
         {label}
       </label>
       <div className="place__box">
         <span className="place__icon">{icon}</span>
         <input
+          ref={input}
           id={id}
           value={text}
-          placeholder={placeholder}
+          placeholder={locating ? t("geo_locating") : placeholder}
+          enterKeyHint="search"
           autoComplete="off"
           role="combobox"
           aria-expanded={open && options.length > 0}
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           aria-activedescendant={open && options[active] ? `${id}-o${active}` : undefined}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-e` : undefined}
-          onFocus={() => setOpen(true)}
+          aria-invalid={shownError ? true : undefined}
+          aria-describedby={shownError ? `${id}-e` : undefined}
+          onFocus={(e) => {
+            setOpen(true);
+            onFocus?.();
+            // un luogo già scelto si sostituisce scrivendo: il testo è già selezionato
+            if (value) e.currentTarget.select();
+          }}
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
           onChange={(e) => {
             setText(e.target.value);
             setOpen(true);
             setActive(0);
+            setGeoErr(null);
             if (value) onChange(null);
           }}
           onKeyDown={(e) => {
@@ -207,24 +240,24 @@ export function PlaceField({
             } else if (e.key === "Escape") setOpen(false);
           }}
         />
-        {geo.status === "loading" && <span className="spinner" aria-hidden="true" />}
-        {value && <Icon name="check" className="place__ok" />}
+        {(geo.status === "loading" || locating) && <span className="spinner" aria-hidden="true" />}
+        {value && !locating && <Icon name="check" className="place__ok" />}
         {trailing}
       </div>
       {open && (options.length > 0 || geo.status !== "idle") && (
         <ul id={`${id}-list`} role="listbox" className="place__list" aria-label={label}>
           {options.map((o, i) => (
             <li
-              key={`${o.saved ? "s" : "a"}${i}`}
+              key={`${o.me ? "m" : o.saved ? "s" : "a"}${i}`}
               id={`${id}-o${i}`}
               role="option"
               aria-selected={i === active}
-              className={`place__opt${i === active ? " is-active" : ""}`}
+              className={`place__opt${i === active ? " is-active" : ""}${o.me ? " place__opt--me" : ""}`}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(o)}
               onMouseEnter={() => setActive(i)}
             >
-              <Icon name={o.saved ? "places" : "pin"} size={20} />
+              <Icon name={o.me ? "locate" : o.saved ? "places" : "pin"} size={20} />
               <span>
                 <span className="place__opt-title">{o.label}</span>
                 {o.full && <span className="place__opt-detail">{o.full}</span>}
@@ -236,10 +269,10 @@ export function PlaceField({
           {geo.status === "error" && <li className="place__note">{t("geo_error")}</li>}
         </ul>
       )}
-      {error && (
+      {shownError && (
         <p id={`${id}-e`} className="field__error">
           <Icon name="alert" size={16} />
-          {error}
+          {shownError}
         </p>
       )}
     </div>

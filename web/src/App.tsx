@@ -1,5 +1,8 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Icon } from "./components/Icon";
+import { useI18n } from "./i18n";
 import { I18nProvider } from "./i18n";
 import { SessionProvider, ToastProvider, useSession } from "./state";
 import { Frame } from "./components/Frame";
@@ -32,6 +35,36 @@ function Loading() {
   );
 }
 
+function Boundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary resetKey={pathname} render={(retry) => <Broken retry={retry} />}>
+      {children}
+    </ErrorBoundary>
+  );
+}
+
+function Broken({ retry }: { retry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="broken" role="alert">
+      <Icon name="alert" size={40} />
+      <h1 className="broken__title">{t("broken_h")}</h1>
+      <p>{t("broken_p")}</p>
+      <div className="broken__acts">
+        <button type="button" className="btn btn--primary" onClick={retry}>
+          <Icon name="rotR" />
+          {t("broken_retry")}
+        </button>
+        <Link to="/" className="btn btn--ghost">
+          <Icon name="home" />
+          {t("nav_home")}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   return (
     <I18nProvider>
@@ -39,12 +72,13 @@ export function App() {
         <ToastProvider>
           <SignSprite />
           <Frame>
+            <Boundary>
             <Suspense fallback={<Loading />}>
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/home" element={<Private><Home /></Private>} />
                 <Route path="/plan" element={<Planner />} />
-                <Route path="/route" element={<Private><Result /></Private>} />
+                <Route path="/route" element={<Result />} />
                 <Route path="/example/:id" element={<Result />} />
                 <Route path="/login" element={<Auth mode="login" />} />
                 <Route path="/signup" element={<Auth mode="signup" />} />
@@ -58,6 +92,7 @@ export function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
+            </Boundary>
           </Frame>
         </ToastProvider>
       </SessionProvider>

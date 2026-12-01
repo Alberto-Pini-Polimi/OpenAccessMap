@@ -11,12 +11,15 @@ import { More } from "../components/More";
 import { MapView } from "../map/MapView";
 import { END_SIGN } from "../signs/registry";
 import { encodePoint } from "../lib/points";
+import { useRecent } from "../lib/useRecent";
+import { RecentRoutes } from "../components/RecentRoutes";
 
 export default function Home() {
   const { t, n } = useI18n();
   const { user, places, stats } = useSession();
   const nav = useNavigate();
   const [to, setTo] = useState<GeoPoint | null>(null);
+  const recent = useRecent();
   if (!user) return null;
   const closed = stats?.stations.closed ?? [];
   const go = (role: "from" | "to", p: GeoPoint) => nav(`/plan?${role}=${encodeURIComponent(encodePoint(p))}`);
@@ -39,6 +42,18 @@ export default function Home() {
           </form>
         </div>
       </section>
+
+      {recent.routes.length > 0 && (
+        <section className="hcell home__recent" aria-labelledby="hr">
+          <header className="hcell__head">
+            <h2 id="hr" className="hcell__title">
+              <Icon name="clock" />
+              {t("recent_h")}
+            </h2>
+          </header>
+          <RecentRoutes routes={recent.routes} onRemove={recent.remove} limit={4} />
+        </section>
+      )}
 
       <div className="home__grid">
         <section className="hcell hcell--places" aria-labelledby="hp">
@@ -138,15 +153,17 @@ export default function Home() {
         </section>
       </div>
 
-      <section className="sect sect--examples" aria-labelledby="he">
-        <div className="sect__head">
-          <h2 id="he" className="sect__title">
-            <span className="hicon" aria-hidden="true"><Icon name="route" /></span>
-            {t("home_examples")}
-          </h2>
-        </div>
-        <ExampleCards limit={3} />
-      </section>
+      {recent.ready && !recent.routes.length && (
+        <section className="sect sect--examples" aria-labelledby="he">
+          <div className="sect__head">
+            <h2 id="he" className="sect__title">
+              <span className="hicon" aria-hidden="true"><Icon name="route" /></span>
+              {t("home_examples")}
+            </h2>
+          </div>
+          <ExampleCards limit={3} />
+        </section>
+      )}
     </div>
   );
 }
