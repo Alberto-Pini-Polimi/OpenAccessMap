@@ -1,3 +1,74 @@
+# Design v2 (2026-12-01): "Milano in cornice"
+
+Riapertura della fase 5 su richiesta della persona: React al posto dei template, mappa 3D vera,
+voce e impaginazione ispirate a Oatly, nuovo logo, icone ovunque, popup gestiti meglio, niente
+bordi troppo bianchi né spazi vuoti. Riferimenti analizzati in `docs/riferimenti.md`.
+
+## Decisioni della persona
+- Direzione: **mappa 3D di Milano + voce/cornice Oatly** (non un mondo nuovo).
+- Logo: **Pin a rampa** (variante B): il pin sta sul marciapiede, che a destra scende in rampa.
+  È il bordo ribassato visto di profilo. Critica indipendente sulle tre proposte in
+  `docs/revisioni/logo-2026-12-01.md`.
+- 3D: edifici reali (OpenFreeMap, dati OpenStreetMap) + modelli Meshy per pochi oggetti narrativi.
+
+## Piano (frontend-design, primo passaggio)
+
+**Colore** (nomi del mondo di Milano, nessun crema "da AI", nessun nero tinto):
+
+| Nome | Hex | Ruolo |
+|---|---|---|
+| Asfalto | `#15181C` | testo, cornice, linee di griglia |
+| Carta mappa | `#E7E8E3` | fondo dell'app (il grigio freddo della mappa di giorno) |
+| Lastra | `#F3F4F1` | pannelli e campi (mai bianco pieno su grandi superfici) |
+| Blu sedia | `#0B4EA2` | azione primaria, percorso accessibile, marchio |
+| Rosso segnale | `#B8312F` | ostacoli (solo segnali e errori) |
+| Verde aiuto | `#1E7A4E` | facilitatori, conferme |
+| Giallo M3 / Lilla M5 | `#F2B705` / `#9C7BC4` | etichette (tag) e campiture dei poster, come le linee della metro |
+
+**Tipografia**: Bricolage Grotesque, larghezza 75 e peso 800, per i titoli-poster (enormi,
+interlinea 0.86, mai tutto maiuscolo nelle etichette); Atkinson Hyperlegible Next per tutto il
+resto (scelta per la leggibilità del pubblico, già approvata). Scala: 14 / 16 / 18 / 22 / 30 /
+44 / 72 / clamp(72-200).
+
+**Layout**: tutta l'app sta in una **finestra** (cornice di 1,5 px color asfalto su un margine a
+tratteggio diagonale, come Oatly) con una barra di **icone in celle** in alto (marchio, cerca,
+pianifica, luoghi, lingua, account). Dentro: la copertina è la mappa 3D a tutta finestra, guidata
+dallo scroll; poi una **griglia a collage** con celle bordate e tag colorati (numeri veri, esempi,
+come funziona collegato da una linea); il piè di pagina è una **tabella**. Allineamento a
+sinistra, celle a filo (niente card fluttuanti con ombra).
+
+```
++--[pin]--[cerca]---------------------------[mappa][luoghi][globo][account]--+
+|                                                                            |
+|   I PERCORSI A MILANO          (mappa 3D: la camera scende su Gioia,       |
+|   CHE PUOI FARE DAVVERO.        il percorso corto si accende di triangoli,  |
+|   [Prova un percorso]           Lima si spegne, il blu ridisegna)           |
+|                                                         [capitoli: linea]  |
++-------------------+-----------------+--------------------------------------+
+| 3.738 barriere    | 126 stazioni    |  esempio: Centrale > Lima  [tag]     |
++-------------------+-----------------+--------------------------------------+
+```
+
+**Principi**
+1. La mappa è la scena: ogni pagina operativa ha la mappa viva dietro i pannelli.
+2. Icone ovunque con testo accanto quando l'azione non è universale (lettori di schermo
+   ricevono sempre il nome).
+3. Popup con una sola grammatica: finestra con barra del titolo, chiusura con icona ed Esc,
+   fuoco intrappolato, sfondo a tratteggio.
+4. Movimento: un solo grande momento (la copertina). Il resto risponde alle azioni.
+5. Ostacoli = triangolo bianco bordo rosso; aiuti = cerchio verde; servizi = quadrato blu.
+
+## Revisione del piano contro i default
+- *Rischio "broadsheet a filetti, raggio zero"* (default 3): è il brief (Oatly) a chiederlo, lo
+  teniamo ma con il **tratteggio della cornice** e i **tag a pillola** per non sembrare un
+  giornale; i pannelli sulla mappa hanno raggio 14 come le app di mappe.
+- *Rischio "etichetta mono maiuscola"* (default 5): niente monospazio, niente maiuscoletto nelle
+  etichette; i dati usano le cifre tabellari di Atkinson.
+- *Rischio "grande numero + piccola etichetta"*: i numeri stanno nel collage solo dove sono
+  dati veri del progetto, composti come poster con il pittogramma del loro segnale.
+
+---
+
 # Design: concept e direzione
 
 ## Derivazione (metodo Impeccable, mondo nuovo)
