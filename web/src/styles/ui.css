@@ -31,7 +31,7 @@
 .btn--paper { --b-bg: var(--lastra); }
 .btn--paper:hover, .btn--ghost:hover { --b-bg: var(--carta-scura); }
 .btn--ghost { --b-bg: transparent; }
-.btn--danger { --b-bg: var(--rosso); --b-fg: var(--accent-ink); --b-line: var(--rosso); }
+.btn--danger { --b-bg: var(--rosso); --b-fg: var(--lastra); --b-line: var(--rosso); }
 .btn--line-light { --b-bg: transparent; --b-fg: var(--lastra); --b-line: var(--lastra); }
 .btn--line-light:hover { --b-bg: rgb(255 255 255 / 0.12); }
 .btn--lg { min-height: 54px; padding: 0 var(--s6); font-size: var(--fs-18); }

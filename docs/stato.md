@@ -33,10 +33,22 @@ v2 (2026-12-01): fasi 4-7 riaperte su richiesta della persona e chiuse; 8 Verifi
   cookie Secure, OTP non bloccante, geocoding con cache e limite, effetti React).
 
 ## Prossima azione
-1. Collegare Meshy (`meshy auth login`) e generare i modelli `lift.glb` e `rider.glb` in
-   `web/public/models/` (la copertina li carica da sola).
-2. Provare un percorso vero con OTP acceso (qui non gira) e su un telefono reale.
-3. Impostare `FLASK_SECRET_KEY` nello stack Docker: il compose non ha più un valore predefinito.
+1. **Sostituire il GTFS scaduto il 30/11/2026** (`data/OTP_data/staging/Milano-gtfs.zip`) e
+   ricostruire il grafo: senza, i percorsi su Render non usano i mezzi pubblici.
+2. Impostare `FLASK_SECRET_KEY` nello stack Docker.
+3. Collegare Meshy e generare `lift.glb`, `rider.glb` (facoltativo).
+
+## Registro v2.1 (2026-12-01)
+- PR #3 unita a `main` su richiesta della persona.
+- Palette: giallo tattile al posto del blu (scelta della persona); logo con rampa gialla.
+- Backend provato davvero in locale: OTP 2.7 + openrouteservice; vedi `docs/sviluppo-locale.md`.
+- Telefono come un'app di mappe: mappa piena, foglio trascinabile, schede in basso, navigatore.
+- Mappa 3D: rotazione, bussola, 3D/2D, edifici pieni/trasparenti/nascosti, posizione; lo scroll
+  morbido non intercetta più lo zoom della pagina.
+- Registrazione in 3 passi (account, come ti muovi, luoghi); dal planner senza account si torna
+  al percorso dopo la registrazione. Esempi in tutti i campi.
+- Prove di stress (nomi di 40-300 caratteri, 30 luoghi, 120 ostacoli): nessuno sforamento a 390
+  e 1440 px; elenchi lunghi con "mostra tutti"; massimo 100 luoghi per utente.
 
 ## Misure (2026-12-01, container senza GPU)
 - Copertina, scroll con rotella: mediana 16,7 ms per fotogramma (59,9 fps). Telefono 390 px: 95-98% dei fotogrammi sotto 18,5 ms; desktop 1440 px: 85-90%. Disegno della mappa: 0,2-0,5 ms per fotogramma. Senza la mappa lo stesso container fa già 1,4% (telefono) e 6,8% (desktop) di fotogrammi lenti: il resto è il rendering software.

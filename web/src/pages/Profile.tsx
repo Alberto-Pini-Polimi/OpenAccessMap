@@ -77,11 +77,11 @@ export default function Profile() {
             {t("prof_account")}
           </h2>
           {err.account && <p className="alert" role="alert"><Icon name="alert" />{err.account}</p>}
-          <Field label={t("f_username")} icon="user" value={acc.username} onChange={(e) => setAcc({ ...acc, username: e.target.value })} error={err.username} autoComplete="username" />
-          <Field label={t("f_email")} icon="mail" type="email" value={acc.email} onChange={(e) => setAcc({ ...acc, email: e.target.value })} error={err.email} autoComplete="email" />
+          <Field label={t("f_username")} icon="user" placeholder={t("ph_username")} value={acc.username} onChange={(e) => setAcc({ ...acc, username: e.target.value })} error={err.username} autoComplete="username" />
+          <Field label={t("f_email")} icon="mail" type="email" placeholder={t("ph_email")} value={acc.email} onChange={(e) => setAcc({ ...acc, email: e.target.value })} error={err.email} autoComplete="email" />
           <div className="field">
             <label htmlFor="pmob" className="field__label">{t("f_mobility")}</label>
-            <textarea id="pmob" className="textarea" value={acc.mobility} maxLength={300} onChange={(e) => setAcc({ ...acc, mobility: e.target.value })} />
+            <textarea id="pmob" className="textarea" value={acc.mobility} maxLength={300} placeholder={t("ph_mobility")} onChange={(e) => setAcc({ ...acc, mobility: e.target.value })} />
           </div>
           <h2 className="cellform__h">
             <Icon name="speed" />
@@ -104,9 +104,9 @@ export default function Profile() {
               {t("prof_password")}
             </h2>
             {err.password && <p className="alert" role="alert"><Icon name="alert" />{err.password}</p>}
-            <Field label={t("f_current_password")} type="password" icon="key" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} error={err.current} autoComplete="current-password" />
-            <Field label={t("f_new_password")} type="password" icon="key" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} error={err.new} hint={t("f_password_hint")} autoComplete="new-password" />
-            <Field label={t("f_confirm_password")} type="password" icon="key" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} error={err.confirm} autoComplete="new-password" />
+            <Field label={t("f_current_password")} type="password" icon="key" placeholder={t("ph_current")} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} error={err.current} autoComplete="current-password" />
+            <Field label={t("f_new_password")} type="password" icon="key" placeholder={t("ph_password_new")} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} error={err.new} hint={t("f_password_hint")} autoComplete="new-password" />
+            <Field label={t("f_confirm_password")} type="password" icon="key" placeholder={t("ph_password_repeat")} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} error={err.confirm} autoComplete="new-password" />
             <button type="submit" className="btn btn--ink" disabled={busy === "password"}>
               <Icon name="check" />
               {t("change_password")}
@@ -145,7 +145,7 @@ export default function Profile() {
         }
       >
         <p className="dialog__lead">{t("prof_delete_p")}</p>
-        <Field label={t("f_confirm_username")} value={confirm} onChange={(e) => setConfirm(e.target.value)} error={err.confirmUsername} autoComplete="off" />
+        <Field label={t("f_confirm_username")} placeholder={t("ph_confirm_username")} value={confirm} onChange={(e) => setConfirm(e.target.value)} error={err.confirmUsername} autoComplete="off" />
       </Dialog>
     </div>
   );

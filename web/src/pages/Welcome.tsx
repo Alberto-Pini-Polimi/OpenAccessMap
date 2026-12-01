@@ -51,7 +51,7 @@ export default function Welcome() {
       <div className="welcome__rows">
         {rows.map((r, i) => (
           <div key={i} className="cellform">
-            <Field label={t("f_place_name")} icon="places" value={r.name} maxLength={60} onChange={(e) => setRows((rs) => rs.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} />
+            <Field label={t("f_place_name")} icon="places" placeholder={t("ph_place_name")} value={r.name} maxLength={60} onChange={(e) => setRows((rs) => rs.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} />
             <PlaceField
               label={t("place_pick_map")}
               placeholder={t("f_address_ph")}

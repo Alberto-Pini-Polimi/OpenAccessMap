@@ -110,7 +110,7 @@ export default function Places() {
               icon={<Icon name="pin" />}
               error={err.place}
             />
-            <Field label={t("f_place_name")} icon="edit" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} error={err.label} />
+            <Field label={t("f_place_name")} icon="edit" placeholder={t("ph_place_name")} value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} error={err.label} />
             <button type="submit" className="btn btn--primary">
               <Icon name="check" />
               {t("places_add_btn")}
@@ -133,7 +133,7 @@ export default function Places() {
                         rename(p);
                       }}
                     >
-                      <input aria-label={t("f_place_name")} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} autoFocus />
+                      <input aria-label={t("f_place_name")} placeholder={t("ph_place_name")} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} autoFocus />
                       <button type="submit" className="iconbtn" aria-label={t("rename")}>
                         <Icon name="check" />
                       </button>
