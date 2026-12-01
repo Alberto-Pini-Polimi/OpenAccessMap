@@ -9,6 +9,9 @@ maplibregl.setWorkerUrl(workerUrl);
 import { baseStyle, MILAN_BOUNDS } from "./style";
 import { ensureCommonSigns } from "./signImages";
 import { MapTools } from "./MapTools";
+import { addStops, setStopsVisible, stopsPref } from "./stopLayers";
+import { useI18n } from "../i18n";
+
 
 export interface Camera {
   center: LngLatLike;
@@ -40,6 +43,7 @@ export function MapView({
   children,
   tools = interactive,
   onFit,
+  stops = interactive,
 }: {
   camera: Camera;
   interactive?: boolean;
@@ -51,7 +55,11 @@ export function MapView({
   /** barra dei comandi (zoom, rotazione, 3D, edifici, posizione) */
   tools?: boolean;
   onFit?: () => void;
+  /** fermate di metro, tram, bus e treno, aggiornate da sole */
+  stops?: boolean;
 }) {
+  const { t } = useI18n();
+  const labels = useRef({ yes: t("stop_acc_yes"), no: t("stop_acc_no"), unknown: t("stop_acc_unknown"), lines: t("stop_lines") });
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(() => typeof window !== "undefined" && !webglOk());
   const [shown, setShown] = useState(false);
@@ -89,10 +97,15 @@ export function MapView({
     // Mappa decorativa: fuori dall'ordine di tabulazione (il contenitore è aria-hidden).
     if (!interactive) map.getCanvas().tabIndex = -1;
     let cleanup: unknown;
+    let stopCleanup: (() => void) | undefined;
     let alive = true;
     map.on("load", async () => {
       await ensureCommonSigns(map).catch(() => null);
       if (!alive) return;
+      if (stops) {
+        stopCleanup = addStops(map, labels.current);
+        setStopsVisible(map, stopsPref());
+      }
       setMapObj(map);
       try {
         cleanup = await ready.current?.(map);
@@ -108,6 +121,7 @@ export function MapView({
     return () => {
       alive = false;
       if (typeof cleanup === "function") (cleanup as () => void)();
+      stopCleanup?.();
       map.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -215,6 +215,11 @@ def onceEach24H():
             gtfs_coverage.write_coverage_json(GTFS_FILE_PATH)
         except Exception as e:
             print(f"⚠️ Periodo del GTFS non registrato: {e}")
+        try:
+            import build_stops
+            print(f"🚏 Fermate per la mappa: {build_stops.build(GTFS_FILE_PATH)}")
+        except Exception as e:
+            print(f"⚠️ Fermate per la mappa non aggiornate: {e}")
 
 def main():
     onceEach24H()

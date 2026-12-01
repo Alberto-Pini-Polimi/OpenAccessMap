@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Map as MLMap } from "maplibre-gl";
 import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n";
+import { setStopsVisible, stopsPref, saveStopsPref } from "./stopLayers";
 
 /**
  * Comandi della mappa, ridotti all'essenziale.
@@ -14,6 +15,8 @@ export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
   const [bearing, setBearing] = useState(map.getBearing());
   const [pitched, setPitched] = useState(map.getPitch() > 5);
   const [ghost, setGhost] = useState(false);
+  const hasStops = !!map.getLayer("stops-metro");
+  const [showStops, setShowStops] = useState(stopsPref);
   const [open, setOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -34,6 +37,12 @@ export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
   useEffect(() => {
     if (map.getLayer("building-3d")) map.setPaintProperty("building-3d", "fill-extrusion-opacity", ghost ? 0.3 : 0.92);
   }, [map, ghost]);
+
+  useEffect(() => {
+    if (!hasStops) return;
+    setStopsVisible(map, showStops);
+    saveStopsPref(showStops);
+  }, [map, hasStops, showStops]);
 
   useEffect(() => {
     if (!open) return;
@@ -106,6 +115,16 @@ export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
             </span>
             <i className="mini-switch" aria-hidden="true" />
           </button>
+          {hasStops && (
+            <button type="button" className="mapview-panel__row" role="switch" aria-checked={showStops} onClick={() => setShowStops((v) => !v)}>
+              <Icon name="station" />
+              <span>
+                <strong>{t("map_stops")}</strong>
+                <small>{t("map_stops_hint")}</small>
+              </span>
+              <i className="mini-switch" aria-hidden="true" />
+            </button>
+          )}
           {onFit && (
             <button
               type="button"
