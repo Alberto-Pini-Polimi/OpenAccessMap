@@ -68,7 +68,7 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
         </span>
       </div>
 
-      <h2 className="result__h2">{t("res_legs")}</h2>
+      <h2 className="result__h2"><span className="hicon" aria-hidden="true"><Icon name="route" /></span>{t("res_legs")}</h2>
       <ol className="legs">
         <li className="legs__end">
           <Sign sign={START_SIGN} size={30} />
@@ -108,7 +108,7 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
         </li>
       </ol>
 
-      <h2 className="result__h2">{t("res_obstacles")}</h2>
+      <h2 className="result__h2"><span className="hicon" aria-hidden="true"><Icon name="alert" /></span>{t("res_obstacles")}</h2>
       {obstacles.length === 0 ? (
         <p className="empty-ok">
           <Icon name="check" />
@@ -119,7 +119,7 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
       )}
       {helpers.length > 0 && (
         <>
-          <h2 className="result__h2">{t("res_helpers")}</h2>
+          <h2 className="result__h2"><span className="hicon" aria-hidden="true"><Icon name="check" /></span>{t("res_helpers")}</h2>
           <More items={helpers} limit={5} render={(xs) => <ElementList items={xs} onFocus={onFocus} />} />
         </>
       )}

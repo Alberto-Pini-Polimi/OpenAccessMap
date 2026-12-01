@@ -17,6 +17,7 @@ export function Collage({ closed }: { closed: number }) {
     <section className="sect sect--collage" aria-labelledby="col-h">
       <div className="sect__head">
         <h2 id="col-h" className="sect__title">
+          <span className="hicon" aria-hidden="true"><Icon name="pin" /></span>
           {t("col_h2")}
         </h2>
         <p className="sect__lead">{t("data_note")}</p>
@@ -92,6 +93,7 @@ export function HowLine() {
     <section className="sect sect--how" aria-labelledby="how-h">
       <div className="sect__head">
         <h2 id="how-h" className="sect__title">
+          <span className="hicon" aria-hidden="true"><Icon name="book" /></span>
           {t("how_h2")}
         </h2>
         <Link to="/how-it-works" className="btn btn--ghost">

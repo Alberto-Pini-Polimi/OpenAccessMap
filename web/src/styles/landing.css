@@ -33,7 +33,7 @@
 .hero:not(.is-on) { opacity: 0; transform: translateY(-36px); visibility: hidden; }
 .hero.is-on { transition-delay: 0s; }
 .hero__title {
-  font-size: clamp(3.1rem, 7.6vw, 6rem);
+  font-size: clamp(2.5rem, 5.6vw, 4.4rem);
   line-height: 0.92;
 }
 .hero__line { display: block; }
@@ -103,7 +103,7 @@
   font-weight: 700;
 }
 .beat__pict { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--asfalto); color: var(--lastra); }
-.beat__h { padding: var(--s4) var(--s4) 0; font-size: clamp(2.2rem, 3.6vw, 3.25rem); }
+.beat__h { padding: var(--s4) var(--s4) 0; font-size: clamp(1.8rem, 2.8vw, 2.5rem); }
 .beat__p { padding: var(--s3) var(--s4) var(--s4); font-size: var(--fs-18); }
 .beat__acts { display: flex; flex-wrap: wrap; gap: var(--s2); padding: 0 var(--s4) var(--s4); }
 .beat--end { width: min(520px, calc(100% - 32px)); }

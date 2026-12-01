@@ -170,6 +170,7 @@ export default function Landing() {
       <section id="examples" className="sect sect--examples" aria-labelledby="ex-h">
         <div className="sect__head">
           <h2 id="ex-h" className="sect__title">
+            <span className="hicon" aria-hidden="true"><Icon name="route" /></span>
             {t("ex_h2")}
           </h2>
           <p className="sect__lead">{t("ex_p")}</p>

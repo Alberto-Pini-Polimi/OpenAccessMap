@@ -90,7 +90,7 @@ export default function Places() {
       <Sheet state={sheet} onState={setSheet} label={t("places_h1")}>
         <div className="placespage">
           <header className="planner__head">
-            <h1 className="planner__title">{t("places_h1")}</h1>
+            <h1 className="planner__title"><span className="hicon" aria-hidden="true"><Icon name="places" /></span>{t("places_h1")}</h1>
             <p className="planner__sub">
               {t("places_p")} <span className="tag">{t("places_count", { n: places.length })}</span>
             </p>
