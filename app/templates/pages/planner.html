@@ -19,6 +19,7 @@
         data-msg-searching="{{ t('geo_searching') }}" data-msg-none="{{ t('geo_none') }}" data-msg-error="{{ t('geo_error') }}"
         data-msg-results="{{ t('geo_results', n='{n}') }}" data-msg-selected="{{ t('selected') }}"
         data-msg-pick-from="{{ t('err_pick_from') }}" data-msg-pick-to="{{ t('err_pick_to') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="trip">
           {{ place_field('from', t('f_from'), 'i-start', favourites, form) }}
           <button class="btn btn--icon trip__swap" type="button" id="swap"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg><span class="visually-hidden">{{ t('swap') }}</span></button>
