@@ -9,6 +9,7 @@
     <h1 id="login-title" class="h-page">{{ t('login_h1') }}</h1>
     <p class="muted">{{ t('login_p') }}</p>
     <form method="POST" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field {% if error_field == 'username' %}field--error{% endif %}">
         <label for="username">{{ t('f_username') }}</label>
         <input class="input" id="username" name="username" type="text" autocomplete="username" required value="{{ username or '' }}"

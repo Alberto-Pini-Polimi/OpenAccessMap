@@ -44,6 +44,32 @@ app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-key-change-me")
 init_i18n(app)
 
+
+# =========================
+# CSRF: un token per sessione, controllato su ogni POST
+# =========================
+
+import secrets
+
+
+def csrf_token():
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(32)
+    return session["csrf"]
+
+
+@app.context_processor
+def _inject_csrf():
+    return {"csrf_token": csrf_token}
+
+
+@app.before_request
+def _check_csrf():
+    if request.method == "POST":
+        sent = request.form.get("csrf_token", "")
+        if not sent or not secrets.compare_digest(sent, session.get("csrf", "")):
+            abort(400)
+
 # URL di OpenTripPlanner
 OTP_URL = os.getenv("OTP_URL", "http://localhost:8080/otp/transmodel/v3")
 

@@ -10,6 +10,7 @@
   </header>
 
   <form method="POST" class="card form" aria-labelledby="acc-title">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="action" value="profile">
     <h2 id="acc-title" class="h-sub">{{ t('prof_account') }}</h2>
     <div class="form__grid">
@@ -48,6 +49,7 @@
   </form>
 
   <form method="POST" class="card form" id="password" aria-labelledby="pw-title">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="action" value="password">
     <h2 id="pw-title" class="h-sub">{{ t('prof_password') }}</h2>
     <div class="field">
@@ -69,6 +71,7 @@
   </form>
 
   <form method="POST" class="card card--danger form" id="delete" aria-labelledby="del-title">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="action" value="delete">
     <h2 id="del-title" class="h-sub">{{ t('prof_delete') }}</h2>
     <p>{{ t('prof_delete_p') }}</p>
