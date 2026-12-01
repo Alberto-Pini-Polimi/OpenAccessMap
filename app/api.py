@@ -186,6 +186,7 @@ def create_api(M) -> Blueprint:
             "osm": M.OSM_STATS, "story": M.FILM_STATS,
             "stations": {"total": total, "closed": closed},
             "examples": M.EXAMPLES,
+            "timetable": M.load_gtfs_status(),
         })
 
     # ------------------------------------------------------------------ sessione e account

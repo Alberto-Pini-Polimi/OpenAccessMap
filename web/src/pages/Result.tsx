@@ -12,6 +12,7 @@ import { ElementCard } from "../components/RouteParts";
 import { Summary } from "../components/RouteSummary";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { NavMode } from "../components/NavMode";
+import { TimetableNotice } from "../components/TimetableNotice";
 
 type State = { status: "loading" } | { status: "error"; key: string } | { status: "done"; r: RouteResult };
 
@@ -104,6 +105,7 @@ export default function Result() {
           )}
           {state.status === "done" && (
             <>
+              {state.r.legs.some((l) => l.mode !== "FOOT") && <TimetableNotice />}
               <button type="button" className="btn btn--primary btn--lg btn--block result__go" onClick={() => setNav(true)} disabled={!mapReady}>
                 <Icon name="arrow" />
                 {t("nav_go")}

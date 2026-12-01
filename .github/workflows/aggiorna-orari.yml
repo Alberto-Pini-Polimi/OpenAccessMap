@@ -1,0 +1,59 @@
+# Aggiornamento automatico degli orari dei mezzi.
+#
+# Ogni giorno controlla se il Comune di Milano ha pubblicato un nuovo GTFS
+# (https://dati.comune.milano.it/gtfs.zip, si guarda solo ETag/Last-Modified, senza scaricarlo).
+# Se è cambiato, oppure se l'ultimo aggiornamento ha più di 7 giorni, scrive
+# data/OTP_data/gtfs_source.json e fa un commit su main. Render ricostruisce da solo i servizi
+# collegati a main: la build di OTP scarica il GTFS nuovo (app/gtfs_fetch.py), lo prolunga se
+# è scaduto, aggiorna le stazioni non accessibili e ricostruisce il grafo.
+name: Aggiorna orari dei mezzi
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aggiorna-orari
+  cancel-in-progress: false
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Confronta con l'ultima versione nota
+        id: check
+        run: |
+          set -euo pipefail
+          URL="https://dati.comune.milano.it/gtfs.zip"
+          H=$(curl -sSIL --max-time 60 -A "OpenAccessMap/2.0 (+https://github.com/mchartt/OpenAccessMap)" "$URL" | tr -d '\r')
+          ETAG=$(printf '%s\n' "$H" | awk 'tolower($1)=="etag:"{ $1=""; sub(/^ /,""); print }' | tail -1)
+          MOD=$(printf '%s\n' "$H" | awk 'tolower($1)=="last-modified:"{ $1=""; sub(/^ /,""); print }' | tail -1)
+          F=data/OTP_data/gtfs_source.json
+          OLD_ETAG=$(jq -r '.etag // ""' "$F" 2>/dev/null || echo "")
+          LAST=$(jq -r '.bumpedAt // "1970-01-01"' "$F" 2>/dev/null || echo "1970-01-01")
+          AGE=$(( ( $(date -u +%s) - $(date -u -d "$LAST" +%s) ) / 86400 ))
+          echo "etag=$ETAG last-modified=$MOD giorni dall'ultimo aggiornamento=$AGE"
+          if [ -n "$ETAG" ] && [ "$ETAG" != "$OLD_ETAG" ] || [ "$AGE" -ge 7 ]; then
+            jq -n --arg etag "$ETAG" --arg mod "$MOD" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              '{url: "https://dati.comune.milano.it/gtfs.zip", etag: $etag, lastModified: $mod, bumpedAt: $at}' > "$F"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit (avvia la ricostruzione su Render)
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          git config user.name "openaccessmap-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/OTP_data/gtfs_source.json
+          git commit -m "Orari dei mezzi: nuova verifica del GTFS del Comune di Milano"
+          git push origin HEAD:main

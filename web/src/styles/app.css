@@ -18,6 +18,7 @@
 }
 .notice { border-color: var(--asfalto); background: var(--giallo-chiaro); font-weight: 400; }
 .notice .icon { margin-top: 2px; }
+.notice--warn { border-color: var(--asfalto); background: var(--giallo); font-weight: 700; }
 
 .fieldset { display: grid; gap: var(--s3); margin: 0; padding: 0; border: 0; min-width: 0; }
 .fieldset__legend { margin-bottom: var(--s3); padding: 0; font-weight: 700; font-size: var(--fs-18); }

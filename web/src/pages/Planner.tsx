@@ -8,6 +8,7 @@ import { PlaceField, SpeedField, Toggle } from "../components/Form";
 import { Icon } from "../components/Icon";
 import { Sign } from "../components/Sign";
 import { ExampleCards } from "../components/ExampleCards";
+import { TimetableNotice } from "../components/TimetableNotice";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { MapView } from "../map/MapView";
 import { useNoPageZoom } from "../lib/useNoPageZoom";
@@ -81,6 +82,7 @@ export default function Planner() {
             <h1 className="planner__title"><span className="hicon" aria-hidden="true"><Icon name="route" /></span>{t("plan_h1")}</h1>
             <p className="planner__sub">{t("plan_sub")}</p>
           </header>
+          <TimetableNotice />
           {!user && (
             <p className="notice">
               <Icon name="info" />

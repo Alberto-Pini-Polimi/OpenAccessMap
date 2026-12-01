@@ -33,11 +33,13 @@ v2 (2026-12-01): fasi 4-7 riaperte su richiesta della persona e chiuse; 8 Verifi
   cookie Secure, OTP non bloccante, geocoding con cache e limite, effetti React).
 
 ## Prossima azione
-1. **Sostituire il GTFS scaduto il 30/11/2026** (`data/OTP_data/staging/Milano-gtfs.zip`) e
-   ricostruire il grafo: senza, i percorsi non usano i mezzi pubblici.
+1. Orari dei mezzi: aggiornamento automatico attivo (vedi `docs/sviluppo-locale.md`). Il Comune
+   non ha ancora pubblicato gli orari dopo il 30/11/2026: fino ad allora il sito usa orari stimati
+   con un avviso.
 2. Render: `openaccessmap` pubblica dal branch `claude/laughing-galileo-xqxec3` e
-   `openaccessmap-otp` da `claude/lucid-noether-4r7ok9`. Prima di cancellare quei branch,
-   nel pannello Render (Settings, Branch) impostare entrambi i servizi su `main`.
+   `openaccessmap-otp` da `claude/lucid-noether-4r7ok9`. **Impostare entrambi i servizi su `main`**
+   nel pannello Render (Settings, Branch): serve all'aggiornamento automatico degli orari e prima
+   di cancellare quei branch.
 3. Pulizia dei branch (comandi nel registro v2.2).
 4. Stack Docker su Portainer: impostare `FLASK_SECRET_KEY` (su Render è impostata).
 

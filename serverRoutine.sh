@@ -48,6 +48,7 @@ cp -f data/OTP_data/otp-config.json data/OTP_data/live/ 2>/dev/null || true
 cp -f data/OTP_data/router-config.json data/OTP_data/live/ 2>/dev/null || true
 
 echo "🔄 1/3 - Scarico e aggiorno GTFS in staging..."
+python3 app/gtfs_fetch.py || echo "⚠️ GTFS ufficiale non scaricato: uso quello presente"
 python3 app/dailyGTFSzipUpdater.py
 
 echo "🏗️ 2/3 - Compilo graph.obj in staging (l'app resta online)..."

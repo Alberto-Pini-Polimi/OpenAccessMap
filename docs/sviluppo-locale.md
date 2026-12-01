@@ -23,11 +23,18 @@ OTP_URL=http://127.0.0.1:8080/otp/transmodel/v3 ../.venv/bin/python main.py
 Il sito risponde su http://127.0.0.1:5000. Per lavorare sull'interfaccia con il ricaricamento
 automatico: `cd web && npm run dev` (porta 5173, inoltra `/api` a Flask).
 
-## Attenzione: il GTFS scade
-`data/OTP_data/staging/Milano-gtfs.zip` copre dal 26/10/2026 al **30/11/2026**. Dopo quella data
-OTP non trova corse e i percorsi diventano solo a piedi, anche su Render, che costruisce il grafo
-dallo stesso file. Va sostituito con il GTFS aggiornato di AMAT/ATM (portale Open Data del Comune
-di Milano) e il grafo ricostruito.
+## Orari dei mezzi (GTFS): aggiornamento automatico
+- `app/gtfs_fetch.py` scarica il GTFS ufficiale (`https://dati.comune.milano.it/gtfs.zip`) e lo usa
+  se copre almeno quanto quello presente. Se gli orari finiscono entro 14 giorni, ripete le ultime
+  4 settimane (stesso giorno della settimana) fino a 60 giorni da oggi: sono **orari stimati** e il
+  sito mostra un avviso finché il Comune non pubblica i nuovi. Lo stato va in
+  `data/OTP_data/gtfs_status.json` (letto da `/api/v2/stats`).
+- Lo script gira: nella build di OTP su Render (`deploy/render/Dockerfile.otp`), nella build del
+  sito (`--status-only`, per l'avviso), e nella routine dello stack Docker (`serverRoutine.sh`,
+  ogni 4 ore).
+- `.github/workflows/aggiorna-orari.yml` ogni giorno alle 04:17 UTC controlla se il file del
+  Comune è cambiato (ETag) o se l'ultimo aggiornamento ha più di 7 giorni: in quel caso fa un
+  commit di `data/OTP_data/gtfs_source.json` su `main`, e Render ricostruisce i servizi collegati
+  a `main`. Si può lanciare a mano da GitHub, scheda Actions, "Aggiorna orari dei mezzi".
 
-Per provare comunque con il file vecchio: `OAM_ROUTING_TIME=2026-11-27T09:30` (ora di Milano) fa
-calcolare i percorsi come in quel momento. Solo per prove, mai in produzione.
+Per provare in locale con un orario fisso: `OAM_ROUTING_TIME=2026-11-27T09:30` (solo prove).

@@ -181,6 +181,11 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   ph_mobility: ["e.g. electric wheelchair, I avoid slopes over 5%", "es. sedia a rotelle elettrica, evito le salite oltre il 5%"],
   ph_confirm_username: ["Your username", "Il tuo nome utente"],
 
+  tt_estimated: [
+    "Estimated timetables: Milan has not yet published the public transport times after {date}. Times are indicative, check them at the stop.",
+    "Orari dei mezzi stimati: il Comune di Milano non ha ancora pubblicato gli orari dopo il {date}. Gli orari sono indicativi, controllali alla fermata.",
+  ],
+
   // errori dell'API
   e_bad_credentials: ["Wrong username or password.", "Nome utente o password sbagliati."],
   e_too_many_attempts: ["Too many attempts. Wait five minutes and try again.", "Troppi tentativi. Aspetta cinque minuti e riprova."],
