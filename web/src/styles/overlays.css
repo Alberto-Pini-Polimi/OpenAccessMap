@@ -78,7 +78,7 @@
   border-radius: 10px;
   cursor: pointer;
 }
-.palette__row.is-active { background: var(--blu-chiaro); }
+.palette__row.is-active { background: var(--giallo-chiaro); }
 .palette__icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); flex: none; }
 .palette__text { flex: 1; min-width: 0; display: grid; }
 .palette__title { font-weight: 700; }
@@ -120,7 +120,7 @@
 .toast--ok .toast__icon { color: var(--verde); }
 .toast--error { border-color: var(--rosso); }
 .toast--error .toast__icon { color: var(--rosso); }
-.toast--info .toast__icon { color: var(--blu); }
+.toast--info .toast__icon { color: var(--asfalto); }
 .toast__close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; }
 .toast__close:hover { background: var(--carta-scura); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }

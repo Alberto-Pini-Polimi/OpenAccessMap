@@ -15,6 +15,8 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
   const dist = r.legs.reduce((s, l) => s + (l.distanceM ?? 0), 0);
   const obstacles = r.elements.filter((e) => e.kind === "obstacle");
   const helpers = r.elements.filter((e) => e.kind !== "obstacle");
+  // OTP chiama "Origin" e "Destination" i due capi: mostriamo i nomi scelti dalla persona.
+  const place = (n: string) => (n === "Origin" ? r.query.from.label || t("res_start") : n === "Destination" ? r.query.to.label || t("res_arrival") : n);
   const title = exampleId && r.example ? t(`${r.example.key}_t`) : r.query.to.label || t("res_h1");
 
   const save = async () => {
@@ -81,9 +83,9 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
               </span>
               <div className="legs__body">
                 <p className="legs__what">
-                  {walk ? t("res_walk", { mode: r.query.wheelchair ? t("m_FOOT_wheel") : t("m_FOOT"), m: n(l.distanceM ?? 0) }) : t("res_board", { line: l.line ?? t(tm.label), stop: l.from })}
+                  {walk ? t("res_walk", { mode: r.query.wheelchair ? t("m_FOOT_wheel") : t("m_FOOT"), m: n(l.distanceM ?? 0) }) : t("res_board", { line: l.line ?? t(tm.label), stop: place(l.from) })}
                 </p>
-                {!walk && <p className="legs__stop">{t("res_alight", { stop: l.to })}</p>}
+                {!walk && <p className="legs__stop">{t("res_alight", { stop: place(l.to) })}</p>}
                 {tr && r.query.wheelchair && (
                   <p className={`legs__st ${tr.board.accessible === false || tr.alight.accessible === false ? "is-ko" : "is-ok"}`}>
                     <Icon name={tr.board.accessible === false || tr.alight.accessible === false ? "alert" : "check"} size={16} />
