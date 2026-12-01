@@ -211,6 +211,15 @@ def load_station_baseline():
         return [], 0
 
 
+def load_gtfs_status():
+    """Stato degli orari dei mezzi scritto da app/gtfs_fetch.py (ufficiali o stimati)."""
+    try:
+        with open(DATA_DIR / "OTP_data" / "gtfs_status.json", encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
 EXAMPLES = [
     {"id": 1, "key": "ex1", "wheel": True, "transit": True, "speed": 5},
     {"id": 2, "key": "ex2", "wheel": True, "transit": True, "speed": 1},

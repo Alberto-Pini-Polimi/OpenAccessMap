@@ -10,3 +10,5 @@ data/database.db
 app/DB/database.db
 web/node_modules/
 web/dist/
+data/OTP_data/gtfs_status.json
+web/tsconfig.tsbuildinfo

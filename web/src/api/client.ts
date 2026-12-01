@@ -66,6 +66,7 @@ export interface Stats {
   story: { usualM: number; usualKerbs: number; accessM: number };
   stations: { total: number; closed: string[] };
   examples: Example[];
+  timetable: { officialUntil: string; validUntil: string; estimated: boolean; checkedAt: string } | null;
 }
 
 export class ApiError extends Error {
