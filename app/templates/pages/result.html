@@ -3,13 +3,13 @@
 {% block body_class %}page-app page-result{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% endblock %}
 {% set q = inputQueryVars %}
-{% set total_s = resultData|sum(attribute='duration') if resultData else 0 %}
-{% set total_m = resultData|sum(attribute='distance') if resultData else 0 %}
+{% set total_s = resultData|map(attribute='duration')|map('int')|sum if resultData else 0 %}
+{% set total_m = resultData|map(attribute='distance')|map('int')|sum if resultData else 0 %}
 {% block content %}
 <div class="mapview mapview--result">
   <div class="mapview__map">
     {# Iframe della mappa Folium: aggiungiamo solo uno stile per le tile, il contenuto resta quello del backend #}
-    <iframe class="result-map" title="{{ t('res_map') }}" srcdoc="{{ result|replace('</head>', '<style>.leaflet-tile-pane{filter:saturate(.22) contrast(.92) brightness(1.06)}</style></head>') }}"></iframe>
+    <iframe class="result-map" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" title="{{ t('res_map') }}" srcdoc="{{ result|replace('</head>', '<style>.leaflet-tile-pane{filter:saturate(.7) contrast(.96) brightness(1.03)}</style></head>') }}"></iframe>
   </div>
   <div class="mapview__panel">
     <section class="panel sheet" aria-labelledby="res-title">

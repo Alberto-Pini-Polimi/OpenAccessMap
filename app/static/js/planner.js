@@ -21,6 +21,7 @@
     const saveName = save?.querySelector('.field');
     let items = [];
     let active = -1;
+    let searchSeq = 0;
 
     const setStatus = (text, cls) => { status.textContent = text; status.className = 'place__status' + (cls ? ' ' + cls : ''); };
     const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; };
@@ -55,22 +56,28 @@
       });
       list.hidden = items.length === 0;
       input.setAttribute('aria-expanded', String(!list.hidden));
-      if (active >= 0) input.setAttribute('aria-activedescendant', `${prefix}-opt-${active}`);
+      if (active >= 0) {
+        input.setAttribute('aria-activedescendant', `${prefix}-opt-${active}`);
+        document.getElementById(`${prefix}-opt-${active}`)?.scrollIntoView({ block: 'nearest' });
+      }
     }
 
     async function search() {
       const q = input.value.trim();
       if (!q) { input.focus(); return; }
       setStatus(msg('msgSearching'));
+      const seq = ++searchSeq;
       try {
         const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
         const data = await res.json();
+        if (seq !== searchSeq) return; // a newer search is running
         if (!res.ok || !Array.isArray(data)) throw new Error('geocode');
         items = data; active = items.length ? 0 : -1;
         if (!items.length) { setStatus(msg('msgNone'), 'is-error'); close(); return; }
         setStatus(msg('msgResults', items.length));
         render();
       } catch (e) {
+        if (seq !== searchSeq) return;
         setStatus(msg('msgError'), 'is-error'); close();
       }
     }
@@ -78,7 +85,7 @@
     btn?.addEventListener('click', search);
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && active >= 0) { unpressChips(); choose(items[active]); } else search(); }
-      else if (e.key === 'ArrowDown' && !list.hidden) { e.preventDefault(); active = Math.min(items.length - 1, active + 1); render(); }
+      else if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); active = list.hidden ? Math.max(0, active) : Math.min(items.length - 1, active + 1); render(); }
       else if (e.key === 'ArrowUp' && !list.hidden) { e.preventDefault(); active = Math.max(0, active - 1); render(); }
       else if (e.key === 'Escape') close();
     });
@@ -88,6 +95,7 @@
       if (field('mode')) field('mode').value = 'manual';
       if (field('favourite')) field('favourite').value = '';
       unpressChips(); setStatus('');
+      if (kit && prefix !== 'new') kit.set(kindOf(prefix), null);
     });
     input.addEventListener('blur', () => setTimeout(close, 150));
 
@@ -138,6 +146,12 @@
         return;
       }
     }
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) { submit.disabled = true; submit.setAttribute('aria-busy', 'true'); }
     if (form.hasAttribute('data-loading-form')) window.OAM?.showLoading?.();
+  });
+  window.addEventListener('pageshow', () => {
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) { submit.disabled = false; submit.removeAttribute('aria-busy'); }
   });
 })();
