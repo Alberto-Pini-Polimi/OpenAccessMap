@@ -43,6 +43,18 @@ export default function Home() {
         </div>
       </section>
 
+      {recent.routes.length > 0 && (
+        <section className="hcell home__recent" aria-labelledby="hr">
+          <header className="hcell__head">
+            <h2 id="hr" className="hcell__title">
+              <Icon name="clock" />
+              {t("recent_h")}
+            </h2>
+          </header>
+          <RecentRoutes routes={recent.routes} onRemove={recent.remove} limit={4} />
+        </section>
+      )}
+
       <div className="home__grid">
         <section className="hcell hcell--places" aria-labelledby="hp">
           <header className="hcell__head">
@@ -141,21 +153,17 @@ export default function Home() {
         </section>
       </div>
 
-      <section className="sect sect--examples" aria-labelledby="he">
-        <div className="sect__head">
-          <h2 id="he" className="sect__title">
-            <span className="hicon" aria-hidden="true"><Icon name={recent.routes.length ? "clock" : "route"} /></span>
-            {recent.routes.length ? t("recent_h") : t("home_examples")}
-          </h2>
-        </div>
-        {recent.routes.length ? (
-          <div className="home__recent">
-            <RecentRoutes routes={recent.routes} onRemove={recent.remove} limit={6} />
+      {recent.ready && !recent.routes.length && (
+        <section className="sect sect--examples" aria-labelledby="he">
+          <div className="sect__head">
+            <h2 id="he" className="sect__title">
+              <span className="hicon" aria-hidden="true"><Icon name="route" /></span>
+              {t("home_examples")}
+            </h2>
           </div>
-        ) : (
-          recent.ready && <ExampleCards limit={3} />
-        )}
-      </section>
+          <ExampleCards limit={3} />
+        </section>
+      )}
     </div>
   );
 }

@@ -201,7 +201,7 @@
   .split.is-nav .mapcard--nav { bottom: 138px !important; }
   .mapcard--nav { width: calc(100% - 24px) !important; }
 }
-.result__go { margin-top: calc(-1 * var(--s2)); }
+
 /* schermate con mappa: niente pizzico sulla pagina (la mappa gestisce i suoi gesti) */
 .no-page-zoom .split { touch-action: pan-x pan-y; }
 
@@ -233,13 +233,17 @@
   .planner .speed__value { font-size: var(--fs-18); margin-left: 4px; }
   .planner .speed input[type="range"] { height: 40px; }
   .planner .speed__scale { display: none; }
-  /* calcola sempre a portata di pollice */
-  .planner > button[type="submit"] {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    min-height: 50px;
-    box-shadow: 0 -10px 14px -6px var(--surface), 0 0 0 6px var(--surface);
-  }
+  .planner > button[type="submit"] { min-height: 50px; }
   .planner__guest { margin-top: 0; }
+}
+
+/* accesso e registrazione: il modulo prima di tutto, il manifesto si riduce a una fascia */
+@media (max-width: 900px) {
+  .auth { grid-template-rows: auto 1fr; }
+  .auth .auth__side { min-height: 0; }
+  .auth__side .mapview { display: none; }
+  .auth__poster { position: static; padding: var(--s4); border: 0; }
+  .auth__claim { font-size: 1.5rem; }
+  .auth__claim-p { margin-top: var(--s2); font-size: var(--fs-14); }
+  .auth__panel { padding: var(--s5) var(--s4); place-items: start stretch; }
 }

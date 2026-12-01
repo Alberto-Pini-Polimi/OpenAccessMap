@@ -104,26 +104,34 @@ export default function Result() {
           )}
           {state.status === "done" && (
             <>
-              {state.r.schedule?.estimated && <ScheduleNotice s={state.r.schedule} />}
-              <button
-                type="button"
-                className="btn btn--primary btn--lg btn--block result__go"
-                onClick={() => {
-                  setPicked(null);
-                  setNav(true);
-                }}
-                disabled={!mapReady}
-              >
-                <Icon name="arrow" />
-                {t("nav_go")}
-              </button>
-              {exampleId && (
-                <Link className="btn btn--paper btn--block" to={`/plan?from=me&to=${encodeURIComponent(encodePoint(state.r.query.to))}`}>
-                  <Icon name="locate" />
-                  {t("ex_from_me")}
-                </Link>
-              )}
-              <Summary r={state.r} onFocus={focus} exampleId={exampleId} />
+              <Summary
+                r={state.r}
+                onFocus={focus}
+                exampleId={exampleId}
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--lg btn--block result__go"
+                      onClick={() => {
+                        setPicked(null);
+                        setNav(true);
+                      }}
+                      disabled={!mapReady}
+                    >
+                      <Icon name="arrow" />
+                      {t("nav_go")}
+                    </button>
+                    {exampleId && (
+                      <Link className="btn btn--paper btn--block" to={`/plan?from=me&to=${encodeURIComponent(encodePoint(state.r.query.to))}`}>
+                        <Icon name="locate" />
+                        {t("ex_from_me")}
+                      </Link>
+                    )}
+                    {state.r.schedule?.estimated && <ScheduleNotice s={state.r.schedule} />}
+                  </>
+                }
+              />
             </>
           )}
         </div>

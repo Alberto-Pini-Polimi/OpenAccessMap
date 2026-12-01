@@ -70,8 +70,23 @@
   .cell--kerbs, .cell--lifts, .cell--stations, .cell--closed, .cell--crossings { grid-column: span 6; }
   .cell--points { grid-column: span 12; }
 }
+/* telefono: due colonne compatte; ostacoli e stazioni chiuse a tutta larghezza */
 @media (max-width: 560px) {
-  .collage > .cell { grid-column: span 12; }
+  .collage { grid-auto-rows: auto; }
+  .collage > .cell { grid-column: span 6; padding: var(--s4) var(--s3); gap: 6px; justify-content: flex-start; }
+  .collage > .cell--barriers, .collage > .cell--closed, .collage > .cell--points { grid-column: span 12; }
+  .collage > .cell--closed { order: 1; }
+  .collage > .cell--points { order: 2; }
+  .cell__row { margin-top: 0; gap: var(--s2); }
+  .cell__row .sign { width: 34px; height: 34px; }
+  .cell__num { font-size: 1.9rem; }
+  .cell--barriers .cell__num { font-size: 3rem; }
+  .cell--barriers .cell__row .sign { width: 48px; height: 48px; }
+  .cell__cap { font-size: var(--fs-14); line-height: 1.3; }
+  .cell--closed { flex-direction: row !important; flex-wrap: wrap; align-items: center; }
+  .cell--closed .cell__cap { flex: 1; min-width: 0; }
+  .cell--closed .btn { flex-basis: 100%; }
+  .cell--points { min-height: 120px; }
 }
 .stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 16px; margin: 0; padding: 0; list-style: none; }
 .stations li { display: flex; align-items: center; gap: var(--s2); }
@@ -168,4 +183,17 @@
 @media (max-width: 860px) {
   .band { grid-template-columns: 1fr; }
   .band__acts { justify-content: flex-start; }
+}
+
+@media (max-width: 560px) {
+  .example__link { gap: var(--s2); padding: var(--s4); }
+  .example__route { display: none; }
+  .example__h { font-size: var(--fs-18); }
+  .example__p { font-size: var(--fs-14); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .example__tags .tag { padding: 1px 8px; font-size: 12px; }
+  .example__go { font-size: var(--fs-14); }
+  .sect { padding: var(--s7) var(--s4); }
+  .sect__head { margin-bottom: var(--s4); }
+  .sect__title { font-size: 1.9rem; }
+  .sect__lead { font-size: var(--fs-16); }
 }

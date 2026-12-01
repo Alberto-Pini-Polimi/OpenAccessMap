@@ -17,6 +17,9 @@ export interface Step {
   key: string;
   vars: Record<string, string | number>;
   dir?: TurnDir;
+  /** salita e discesa: modo del mezzo e linea, per il distintivo colorato */
+  mode?: string;
+  lineRaw?: string;
   /** metri dalla partenza lungo il percorso */
   distFromStart: number;
 }
@@ -225,11 +228,13 @@ export function buildGuide(r: RouteResult): Guide {
           toward: line[Math.min(3, line.length - 1)],
           key: "nav_board",
           vars: { line: leg.line ?? tr.line, stop: tr.board.name },
+          mode: tr.mode || leg.mode,
+          lineRaw: leg.line ?? tr.line,
           distFromStart: offset,
         });
         pushTrack(line, acc);
         offset += acc[acc.length - 1];
-        steps.push({ kind: "alight", at: [tr.alight.lon, tr.alight.lat], toward: to, key: "nav_alight", vars: { stop: tr.alight.name }, distFromStart: offset });
+        steps.push({ kind: "alight", at: [tr.alight.lon, tr.alight.lat], toward: to, key: "nav_alight", vars: { stop: tr.alight.name }, mode: tr.mode || leg.mode, lineRaw: leg.line ?? tr.line, distFromStart: offset });
       }
       ti++;
     }
