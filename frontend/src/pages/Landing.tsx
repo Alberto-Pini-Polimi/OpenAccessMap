@@ -86,6 +86,7 @@ export default function Landing() {
           {data && <StoryMap data={data} progress={progress} still={still} />}
           <div className="story__veil" aria-hidden="true" />
 
+          <div className="hero-dock">
           <div className={`hero${chapter === 0 || still ? " is-on" : ""}`}>
             <h1 className="hero__title">
               <span className="hero__line">{t("hero_h1_a")}</span>
@@ -102,18 +103,20 @@ export default function Landing() {
                 {t("hero_try")}
               </a>
             </div>
-            {!still && (
-              <button
-                type="button"
-                className="hero__scroll"
-                onClick={() => window.scrollBy({ top: Math.round(window.innerHeight * 0.8), behavior: "smooth" })}
-              >
-                <span className="hero__scroll-icon" aria-hidden="true">
-                  <Icon name="down" size={18} />
-                </span>
-                {t("hero_scroll")}
-              </button>
-            )}
+          </div>
+
+          {!still && (
+            <button
+              type="button"
+              className={`scroll-cue${chapter === 0 ? " is-on" : ""}`}
+              onClick={() => window.scrollBy({ top: Math.round(window.innerHeight * 0.8), behavior: "smooth" })}
+            >
+              {t("hero_scroll")}
+              <span className="scroll-cue__arrow" aria-hidden="true">
+                <Icon name="down" size={18} />
+              </span>
+            </button>
+          )}
           </div>
 
           {!still && (

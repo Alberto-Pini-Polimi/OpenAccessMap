@@ -19,6 +19,9 @@
 .story__veil { display: none; }
 
 /* ---------------------------------------------------------------- titolo */
+/* contenitore di titolo e indicatore: sul computer copre la scena, sul telefono sta in basso */
+.hero-dock { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.hero-dock > * { pointer-events: auto; }
 .hero {
   position: absolute;
   inset: clamp(20px, 4vw, 56px) auto auto clamp(20px, 4vw, 56px);
@@ -43,20 +46,36 @@
   font-size: var(--fs-18);
 }
 .hero__acts { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
-.hero__scroll {
+/* indicatore "scorri": pillola in vetro in basso al centro, con un punto che scende nel binario */
+.scroll-cue {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: clamp(16px, 3vh, 32px);
   display: inline-flex;
   align-items: center;
-  gap: var(--s2);
-  margin-top: var(--s5);
-  padding: 4px 16px 4px 4px;
-  border: 0;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 6px 6px 18px;
+  border: 1px solid color-mix(in srgb, var(--asfalto) 14%, transparent);
   border-radius: var(--r-pill);
-  background: var(--asfalto);
-  color: var(--lastra);
-  font-weight: 700;
+  background: color-mix(in srgb, var(--lastra) 78%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: 0 6px 24px -10px rgb(0 0 0 / 0.35);
+  color: var(--asfalto);
   font-size: var(--fs-14);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-out), visibility 0s 500ms;
 }
-.hero__scroll-icon {
+.scroll-cue:not(.is-on) { opacity: 0; transform: translate(-50%, 12px); visibility: hidden; }
+.scroll-cue.is-on { transition-delay: 0s; }
+.scroll-cue:hover { background: var(--lastra); }
+.scroll-cue:focus-visible { outline: 3px solid var(--asfalto); outline-offset: 3px; }
+.scroll-cue__arrow {
   display: grid;
   place-items: center;
   width: 30px;
@@ -64,9 +83,16 @@
   border-radius: 50%;
   background: var(--giallo);
   color: var(--asfalto);
-  animation: nudge 2.2s var(--ease-out) infinite;
+  box-shadow: inset 0 0 0 1.5px var(--asfalto);
 }
-@keyframes nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(3px); } }
+.scroll-cue__arrow svg { animation: cue 1.6s var(--ease-out) infinite; }
+@keyframes cue {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue__arrow svg { animation: none; }
+}
 
 /* ---------------------------------------------------------------- capitoli */
 .beat {
@@ -181,8 +207,37 @@
 @media (max-width: 720px) {
   .rail { display: none; }
   .beat { left: 8px; right: 8px; bottom: 8px; width: auto; }
-  .hero__lead { font-size: var(--fs-16); }
-  .hero__acts .btn { flex: 1 1 100%; white-space: normal; text-align: center; }
+  /* card del titolo compatta e in basso sul telefono: la mappa resta libera in alto */
+  .hero-dock {
+    inset: auto 10px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: none;
+    padding: 16px 16px 14px;
+  }
+  .hero:not(.is-on) { transform: translateY(36px); }
+  .hero__title { font-size: clamp(1.7rem, 8vw, 2.2rem); line-height: 0.98; text-wrap: balance; }
+  .hero__line { display: inline; }
+  .hero__line:first-child::after { content: " "; }
+  .hero__lead { margin-top: 10px; font-size: 15px; line-height: 1.45; }
+  .hero__acts { gap: 8px; margin-top: 14px; }
+  .hero__acts .btn {
+    flex: 1 1 auto;
+    min-height: 46px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .scroll-cue { position: relative; left: auto; bottom: auto; order: -1; padding: 5px 5px 5px 14px; font-size: 13px; transform: none; }
+  .scroll-cue:not(.is-on) { transform: translateY(12px); }
   .story__credit { display: none; }
 }
 
