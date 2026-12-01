@@ -1,0 +1,12 @@
+{% extends "layouts/base.html" %}
+{% block title %}404 · OpenAccessMap{% endblock %}
+{% block body_class %}page-app page-doc{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% endblock %}
+{% block content %}
+<div class="doc doc--center">
+  <svg class="nf-art" viewBox="0 0 240 120" aria-hidden="true"><rect width="240" height="120" rx="16" fill="#ecece8"/><path d="M0 40h240M0 88h240M70 0v120M170 0v120" stroke="#fff" stroke-width="12"/><path d="M30 104 70 88V40h60" fill="none" stroke="#0b4ea2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 0"/><circle cx="30" cy="104" r="7" fill="#fff" stroke="#0b4ea2" stroke-width="4"/><path d="M138 30 156 50M156 30l-18 20" stroke="#c2470a" stroke-width="6" stroke-linecap="round"/></svg>
+  <h1 class="h-page">{{ t('nf_h1') }}</h1>
+  <p class="muted">{{ t('nf_p') }}</p>
+  <a class="btn btn--primary" href="{{ url_for('home') }}">{{ t('nf_back') }}</a>
+</div>
+{% endblock %}

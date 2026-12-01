@@ -1,0 +1,5 @@
+<ul class="prefs">
+  <li><svg class="icon" aria-hidden="true"><use href="#{{ 'i-wheel' if prefs.wheelchair else 'i-walk' }}"/></svg>{{ t('opt_wheel') if prefs.wheelchair else t('m_FOOT') }}</li>
+  <li><svg class="icon" aria-hidden="true"><use href="#{{ 'i-walk' if prefs.on_foot else 'i-bus' }}"/></svg>{{ t('opt_foot') if prefs.on_foot else t('mode_transit') }}</li>
+  <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span class="num">{{ '%g' % prefs.speed }} km/h</span></li>
+</ul>

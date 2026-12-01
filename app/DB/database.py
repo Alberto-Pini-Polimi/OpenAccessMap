@@ -21,6 +21,8 @@ def get_connection(db_path: Path | str = DB_PATH) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.row_factory = sqlite3.Row  # permette di accedere alle colonne per nome, e di convertire facilmente in dict
 
+    ensure_user_prefs(conn)
+
     if is_new:
         try:
             from DB.init_db import create_tables, create_triggers
@@ -33,8 +35,34 @@ def get_connection(db_path: Path | str = DB_PATH) -> sqlite3.Connection:
                 create_triggers(conn)
             except Exception as e:
                 print(f"⚠️ Inizializzazione automatica schema DB fallita: {e}")
+        ensure_user_prefs(conn)
 
     return conn
+
+
+# =========================
+# MIGRAZIONI LEGGERE
+# =========================
+
+_PREF_COLUMNS = {
+    "pref_wheelchair": "INTEGER NOT NULL DEFAULT 1",
+    "pref_on_foot": "INTEGER NOT NULL DEFAULT 0",
+    "pref_speed": "REAL NOT NULL DEFAULT 4.0",
+}
+
+
+def ensure_user_prefs(conn: sqlite3.Connection) -> None:
+    """Aggiunge le colonne delle preferenze se mancano (idempotente)."""
+    try:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+    except sqlite3.Error:
+        return
+    if not cols:
+        return  # tabella non ancora creata: ci pensa init_db
+    for name, ddl in _PREF_COLUMNS.items():
+        if name not in cols:
+            conn.execute(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
+    conn.commit()
 
 
 # =========================
@@ -255,3 +283,54 @@ def rows_to_dicts(rows: list[sqlite3.Row]) -> list[dict]:
     Converte una lista di Row in lista di dict.
     """
     return [dict(r) for r in rows]
+
+# =========================
+# PROFILO E LUOGHI (redesign)
+# =========================
+
+def update_user_profile(conn, user_id, username, email, mobility_problem,
+                        pref_wheelchair, pref_on_foot, pref_speed) -> None:
+    """Aggiorna dati e preferenze. Lancia sqlite3.IntegrityError se username o email sono presi."""
+    conn.execute(
+        """
+        UPDATE users
+        SET username = ?, email = ?, mobility_problem = ?,
+            pref_wheelchair = ?, pref_on_foot = ?, pref_speed = ?
+        WHERE id = ?
+        """,
+        (username.strip(), email.strip().lower(), mobility_problem,
+         1 if pref_wheelchair else 0, 1 if pref_on_foot else 0, float(pref_speed), user_id),
+    )
+    conn.commit()
+
+
+def update_user_password(conn, user_id, password_hash) -> None:
+    conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+    conn.commit()
+
+
+def delete_user(conn, user_id) -> None:
+    """Elimina l'utente; i preferiti spariscono con ON DELETE CASCADE."""
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    conn.commit()
+
+
+def get_favourite_by_id(conn, user_id, fav_id):
+    return conn.execute(
+        "SELECT * FROM favourites WHERE id = ? AND user_id = ?", (fav_id, user_id)
+    ).fetchone()
+
+
+def rename_favourite_by_id(conn, user_id, fav_id, new_label) -> bool:
+    cur = conn.execute(
+        "UPDATE favourites SET label = ? WHERE id = ? AND user_id = ?",
+        (new_label.strip(), fav_id, user_id),
+    )
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def delete_favourite_by_id(conn, user_id, fav_id) -> bool:
+    cur = conn.execute("DELETE FROM favourites WHERE id = ? AND user_id = ?", (fav_id, user_id))
+    conn.commit()
+    return cur.rowcount > 0

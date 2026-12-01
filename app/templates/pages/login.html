@@ -1,0 +1,33 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ t('login_h1') }} · OpenAccessMap{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% endblock %}
+{% block content %}
+<div class="auth">
+  <div class="auth__map" aria-hidden="true"></div>
+  <section class="auth__panel panel" aria-labelledby="login-title">
+    <h1 id="login-title" class="h-page">{{ t('login_h1') }}</h1>
+    <p class="muted">{{ t('login_p') }}</p>
+    <form method="POST" class="form" novalidate>
+      <div class="field {% if error_field == 'username' %}field--error{% endif %}">
+        <label for="username">{{ t('f_username') }}</label>
+        <input class="input" id="username" name="username" type="text" autocomplete="username" required value="{{ username or '' }}"
+          {% if error_field == 'username' %}aria-invalid="true" aria-describedby="username-err" autofocus{% endif %}>
+        {% if error_field == 'username' %}<p class="field__error" id="username-err">{{ error }}</p>{% endif %}
+      </div>
+      <div class="field {% if error_field == 'password' %}field--error{% endif %}">
+        <label for="password">{{ t('f_password') }}</label>
+        <div class="input-wrap">
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required
+            {% if error_field == 'password' %}aria-invalid="true" aria-describedby="password-err" autofocus{% endif %}>
+          <button class="input-wrap__btn" type="button" data-toggle-password="password" data-show="{{ t('show_password') }}" data-hide="{{ t('hide_password') }}">{{ t('show_password') }}</button>
+        </div>
+        {% if error_field == 'password' %}<p class="field__error" id="password-err">{{ error }}</p>{% endif %}
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">{{ t('login_btn') }}</button>
+    </form>
+    <p class="auth__switch">{{ t('no_account') }} <a href="{{ url_for('signup') }}">{{ t('nav_signup') }}</a></p>
+  </section>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

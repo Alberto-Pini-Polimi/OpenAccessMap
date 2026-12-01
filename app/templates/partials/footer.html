@@ -1,0 +1,22 @@
+<footer class="footer">
+  <div class="footer__grid">
+    <div class="footer__cell footer__about">
+      <p class="footer__brand">OpenAccessMap</p>
+      <p>{{ t('footer_about') }}</p>
+    </div>
+    <div class="footer__cell">
+      <h2 class="footer__h">{{ t('footer_pages') }}</h2>
+      <ul>
+        <li><a href="{{ url_for('how_it_works') }}">{{ t('nav_how') }}</a></li>
+        <li><a href="{{ url_for('home') }}#examples">{{ t('nav_examples') }}</a></li>
+        <li><a href="{{ url_for('accessibility') }}">{{ t('nav_a11y') }}</a></li>
+        <li><a href="{{ url_for('privacy') }}">{{ t('nav_privacy') }}</a></li>
+      </ul>
+    </div>
+    <div class="footer__cell">
+      <h2 class="footer__h">{{ t('footer_data') }}</h2>
+      <p>{{ t('footer_osm') }}</p>
+      <p>{{ t('footer_engines') }}</p>
+    </div>
+  </div>
+</footer>

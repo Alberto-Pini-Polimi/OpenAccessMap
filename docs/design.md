@@ -93,6 +93,32 @@ Trasformazione continua: è sempre la stessa linea.
 **Rischio onesto**: il linguaggio della segnaletica dei trasporti è il più familiare della
 categoria; la distinzione la portano i 110 cm, le quote e la voce del guasto.
 
+## Direzione scelta (fissata dalla persona): "La mappa che si accende"
+
+La persona ha scartato A e B: il sito deve dire subito cosa è, **una mappa tipo Google Maps per
+chi ha difficoltà motorie**. Direzione fissata dalla persona (`seed: none (pinned)`), vince sul
+tiro di Impeccable.
+
+- **Il sito è una mappa.** Copertina: una mappa vera di Milano (dati OSM) guidata dallo scroll:
+  dalla città intera a una strada; il percorso "normale" passa su cordoli e gradini; si accendono
+  le barriere mappate; la stazione senza ascensore si spegne; il percorso accessibile si ridisegna
+  attorno agli ostacoli.
+- **Interfaccia da app di mappe**: casella "Dove vai?", pannelli flottanti sulla mappa, foglio
+  che sale dal basso su telefono, ostacoli con forma, nome e quota.
+- **Mappa di giorno**, leggibile al sole. Percorso accessibile nel **blu del simbolo
+  internazionale della sedia a rotelle**; ostacoli in **arancio segnale**; stazione non
+  accessibile in grigio barrato.
+- **Carattere**: Atkinson Hyperlegible Next (Braille Institute, progettato per l'ipovisione),
+  per titoli e testo.
+
+### Regole dei testi (richiesta della persona: niente "AI slop")
+- Solo parole del progetto: mappa, percorso, partenza, arrivo, cordolo, gradino, rampa,
+  ascensore, stazione, attraversamento, velocità, sedia a rotelle, a piedi, mezzi.
+- Niente metafore, slogan, aggettivi vuoti ("seamless", "potente", "rivoluzionario",
+  "journey", "empower"), niente punti esclamativi, niente trattini lunghi come pausa.
+- Ogni numero viene dai dati del repository o dal calcolo del momento; mai inventato.
+- Frasi brevi, soggetto e verbo. Dire anche cosa non facciamo (solo Milano).
+
 ## Uscita standard (sempre disponibile)
 
 Landing da app di mappe fatta bene: titolo e campo di ricerca a sinistra, telefono con la mappa

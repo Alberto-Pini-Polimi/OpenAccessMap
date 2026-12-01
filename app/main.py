@@ -7,6 +7,9 @@ import requests
 import sys
 import bcrypt
 import traceback
+import json
+from functools import wraps
+from pathlib import Path
 
 from flask import (
     Flask,
@@ -18,6 +21,7 @@ from flask import (
     flash,
     jsonify,
     send_from_directory,
+    abort,
 )
 
 from DB.database import (
@@ -27,10 +31,18 @@ from DB.database import (
     get_user_by_email,
     get_user_favourites,
     add_favourite,
+    get_user_by_id,
+    update_user_profile,
+    update_user_password,
+    delete_user,
+    rename_favourite_by_id,
+    delete_favourite_by_id,
 )
+from i18n import init_app as init_i18n, t, LANGS, get_lang
 
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-key-change-me")
+init_i18n(app)
 
 # URL di OpenTripPlanner
 OTP_URL = os.getenv("OTP_URL", "http://localhost:8080/otp/transmodel/v3")
@@ -179,6 +191,10 @@ def api_geocode():
                 "limit": 5,
                 "addressdetails": 1,
                 "countrycodes": "it",
+                # solo l'area di Milano, coerente con la copertura del motore
+                "viewbox": "9.04,45.54,9.28,45.39",
+                "bounded": 1,
+                "accept-language": get_lang(),
             },
             headers={
                 # Nominatim richiede uno User-Agent sensato
@@ -201,434 +217,489 @@ def api_geocode():
         return jsonify(results)
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        print(f"Geocoding non riuscito: {e}")
+        return jsonify({"error": "geocoding_unavailable"}), 502
+
+
+# =========================
+# Dati per le pagine pubbliche
+# =========================
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+def _load_osm_stats():
+    """Conteggi reali dai file del progetto (calcolati una volta all'avvio)."""
+    stats = {"points": 0, "barriers": 0, "motor": 0, "visual": 0, "kerbs": 0, "crossings": 0, "lifts": 0}
+    try:
+        with open(DATA_DIR / "ORS_data" / "fromOSM.json", encoding="utf-8") as fh:
+            items = json.load(fh)
+        stats["points"] = len(items)
+        for it in items:
+            nome = it.get("nome")
+            barr = it.get("barrieraPer") or []
+            if barr:
+                stats["barriers"] += 1
+            if "Motoria" in barr:
+                stats["motor"] += 1
+            if "Visiva" in barr:
+                stats["visual"] += 1
+            if nome == "Bordo Marciapiede":
+                stats["kerbs"] += 1
+            elif nome == "Attraversamento Pedonale":
+                stats["crossings"] += 1
+            elif nome == "Ascensore":
+                stats["lifts"] += 1
+    except (OSError, ValueError) as e:
+        print(f"⚠️ Statistiche OSM non disponibili: {e}")
+    return stats
+
+
+OSM_STATS = _load_osm_stats()
+
+# Numeri del film della copertina (calcolati da film/scripts/estrai.py sullo stesso grafo OSM)
+FILM_STATS = {"usualM": 1878, "usualKerbs": 17, "accessM": 2157}
+
+
+def load_station_baseline():
+    """Stazioni della metro dalla baseline giornaliera: (non accessibili, totale)."""
+    try:
+        with open(DATA_DIR / "OTP_data" / "daily_accessibility_baseline.json", encoding="utf-8") as fh:
+            data = json.load(fh)
+        closed = sorted(name.title() for name, ok in data.items() if not ok)
+        return closed, len(data)
+    except (OSError, ValueError):
+        return [], 0
+
+
+EXAMPLES = [
+    {"id": 1, "key": "ex1", "wheel": True, "transit": True, "speed": 5},
+    {"id": 2, "key": "ex2", "wheel": True, "transit": True, "speed": 1},
+    {"id": 3, "key": "ex3", "wheel": True, "transit": False, "speed": 5},
+    {"id": 4, "key": "ex4", "wheel": True, "transit": True, "speed": 5},
+    {"id": 5, "key": "ex5", "wheel": True, "transit": True, "speed": 5},
+    {"id": 6, "key": "ex6", "wheel": True, "transit": False, "speed": 5},
+]
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("user_id"):
+            flash(t("need_login"), "info")
+            return redirect(url_for("login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def current_user_row(conn):
+    user_id = session.get("user_id")
+    return get_user_by_id(conn, user_id) if user_id else None
+
+
+def user_prefs(row):
+    """Preferenze con valori predefiniti se le colonne mancano."""
+    keys = row.keys() if row is not None else []
+    return {
+        "wheelchair": bool(row["pref_wheelchair"]) if "pref_wheelchair" in keys else True,
+        "on_foot": bool(row["pref_on_foot"]) if "pref_on_foot" in keys else False,
+        "speed": float(row["pref_speed"]) if "pref_speed" in keys else 4.0,
+    }
+
+
+def safe_next(target):
+    """Accetta solo percorsi interni per il redirect dopo il login."""
+    if target and target.startswith("/") and not target.startswith("//"):
+        return target
+    return None
+
+
+def parse_speed(raw, default=4.0):
+    try:
+        v = float(str(raw).replace(",", "."))
+    except (TypeError, ValueError):
+        return default
+    return v if 0.5 <= v <= 10 else None
 
 
 # =========================
 # Routes
 # =========================
 
+@app.route("/lang/<code>")
+def set_lang(code):
+    if code in LANGS:
+        session["lang"] = code
+    return redirect(safe_next(request.args.get("next")) or url_for("home"))
+
+
 @app.route("/")
 def home():
-    """
-    Redirect iniziale:
-    - se l'utente è già loggato va in dashboard
-    - altrimenti va in login
-    """
-    if session.get("user_id"):
-        return redirect(url_for("dashboard"))
-    return redirect(url_for("login"))
+    """Copertina pubblica: resta visibile anche a chi ha già fatto l'accesso."""
+    closed, total = load_station_baseline()
+    return render_template(
+        "pages/landing.html",
+        stats=OSM_STATS, film=FILM_STATS, closed_stations=closed, total_stations=total,
+        examples=EXAMPLES,
+    )
+
+
+@app.route("/home")
+@login_required
+def user_home():
+    conn = get_connection()
+    row = current_user_row(conn)
+    if row is None:
+        conn.close()
+        session.clear()
+        return redirect(url_for("login"))
+    favourites = get_user_favourites(conn, row["id"])
+    conn.close()
+    closed, total = load_station_baseline()
+    return render_template(
+        "pages/home.html", user=row, prefs=user_prefs(row), favourites=favourites,
+        fav_json=[{"id": f["id"], "label": f["label"], "lat": f["latitude"], "lon": f["longitude"]} for f in favourites],
+        closed_stations=closed, total_stations=total, examples=EXAMPLES,
+    )
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    """
-    Login classico con verifica password hashata.
-    """
     if request.method == "POST":
         conn = get_connection()
         username = request.form.get("username", "").strip()
-        password = request.form.get("password", "").strip()
-
+        password = request.form.get("password", "")
         user = get_user_by_username(conn, username)
         conn.close()
 
         if not user:
-            flash("Utente non trovato.", "error")
-            return render_template("login.html")
-
+            return render_template("pages/login.html", error_field="username", error=t("err_user_not_found"), username=username), 400
         if not verify_password(password, user["password_hash"]):
-            flash("Password errata.", "error")
-            return render_template("login.html")
+            return render_template("pages/login.html", error_field="password", error=t("err_wrong_password"), username=username), 400
 
         session["user_id"] = user["id"]
         session["username"] = user["username"]
+        flash(t("ok_welcome", name=user["username"]), "success")
+        return redirect(safe_next(request.args.get("next")) or url_for("user_home"))
 
-        flash(f"Benvenuto, {user['username']}.", "success")
-        return redirect(url_for("dashboard"))
-
-    return render_template("login.html")
+    return render_template("pages/login.html")
 
 
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
-    """
-    Registrazione utente.
-    Fa i controlli minimi su:
-    - campi obbligatori
-    - unicità username
-    - unicità email
-    """
     if request.method == "POST":
-        conn = get_connection()
-
         username = request.form.get("username", "").strip()
         email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password", "").strip()
+        password = request.form.get("password", "")
         mobility_problem = request.form.get("mobility_problem", "").strip() or None
+        form = {"username": username, "email": email, "mobility_problem": mobility_problem or ""}
+
+        def fail(field, key):
+            return render_template("pages/signup.html", error_field=field, error=t(key), form=form), 400
 
         if not username or not email or not password:
-            flash("Username, email e password sono obbligatori.", "error")
-            conn.close()
-            return render_template("signup.html")
+            return fail("username" if not username else "email" if not email else "password", "err_required")
+        if len(password) < 8:
+            return fail("password", "err_password_short")
 
-        if get_user_by_username(conn, username):
-            flash("Username già esistente.", "error")
-            conn.close()
-            return render_template("signup.html")
-
-        if get_user_by_email(conn, email):
-            flash("Email già esistente.", "error")
-            conn.close()
-            return render_template("signup.html")
-
-        password_hash = hash_password(password)
-
+        conn = get_connection()
         try:
-            create_user(
-                conn=conn,
-                username=username,
-                email=email,
-                password_hash=password_hash,
-                mobility_problem=mobility_problem,
-            )
+            if get_user_by_username(conn, username):
+                return fail("username", "err_username_taken")
+            if get_user_by_email(conn, email):
+                return fail("email", "err_email_taken")
+            create_user(conn=conn, username=username, email=email,
+                        password_hash=hash_password(password), mobility_problem=mobility_problem)
+        except sqlite3.IntegrityError:
+            return fail("username", "err_username_taken")
+        finally:
             conn.close()
-            flash("Utente creato con successo. Ora puoi fare login.", "success")
-            return redirect(url_for("login"))
 
-        except sqlite3.IntegrityError as e:
-            conn.close()
-            flash(f"Errore database: {e}", "error")
-            return render_template("signup.html")
+        flash(t("ok_signup"), "success")
+        return redirect(url_for("login"))
 
-    return render_template("signup.html")
+    return render_template("pages/signup.html", form={})
 
 
 @app.route("/logout")
 def logout():
-    """
-    Logout: svuota la sessione.
-    """
+    lang = session.get("lang")
     session.clear()
-    flash("Logout effettuato.", "success")
-    return redirect(url_for("login"))
+    if lang:
+        session["lang"] = lang
+    flash(t("ok_logout"), "success")
+    return redirect(url_for("home"))
+
+
+def render_result(input_vars, result_map, result_data, example=None):
+    return render_template(
+        "pages/result.html",
+        inputQueryVars=input_vars,
+        result=result_map.getMappaInHTML(),
+        resultData=result_data,
+        example=example,
+    )
 
 
 @app.route("/dashboard", methods=["GET", "POST"])
+@login_required
 def dashboard():
-    """
-    Route principale dell'app.
-
-    GET:
-    - mostra la dashboard con i preferiti
-
-    POST:
-    - legge input utente
-    - ...
-    """
-    user = get_logged_user()
-    if not user:
-        return redirect(url_for("login"))
-
+    """Planner. GET mostra il form; POST calcola il percorso (stessi campi di prima)."""
     conn = get_connection()
-    favourites = get_user_favourites(conn, user["id"])
-
-    if request.method == "POST":
-        try:
-
-            # =========================
-            # ORIGINE
-            # =========================
-            # Se l'utente ha scelto "preferito", prendiamo lat/lon dal DB.
-            # Altrimenti leggiamo from_lat/from_lon che arrivano dal frontend
-            # dopo la selezione di un indirizzo sulla mappa.
-            from_mode = request.form.get("from_mode", "manual")
-            if from_mode == "favourite":
-                from_fav_id = request.form.get("from_favourite")
-                selected = next((f for f in favourites if str(f["id"]) == str(from_fav_id)), None)
-                if not selected:
-                    raise ValueError("Preferito FROM non valido.")
-                from_obj = point_from_favourite(selected)
-            else:
-                from_obj = build_point_from_form("from")
-
-                # Se l'utente ha spuntato "salva nei preferiti" salviamo
-                # il punto selezionato con la label indicata.
-                save_from = request.form.get("save_from")
-                from_label = request.form.get("from_label", "").strip()
-                if save_from and from_label:
-                    try:
-                        add_favourite(
-                            conn,
-                            user["id"],
-                            from_label,
-                            from_obj["coordinates"]["latitude"],
-                            from_obj["coordinates"]["longitude"],
-                        )
-                    except sqlite3.IntegrityError:
-                        flash("Label FROM già esistente tra i preferiti.", "error")
-
-            # =========================
-            # DESTINAZIONE
-            # =========================
-            to_mode = request.form.get("to_mode", "manual")
-            if to_mode == "favourite":
-                to_fav_id = request.form.get("to_favourite")
-                selected = next((f for f in favourites if str(f["id"]) == str(to_fav_id)), None)
-                if not selected:
-                    raise ValueError("Preferito TO non valido.")
-                to_obj = point_from_favourite(selected)
-            else:
-                to_obj = build_point_from_form("to")
-
-                save_to = request.form.get("save_to")
-                to_label = request.form.get("to_label", "").strip()
-                if save_to and to_label:
-                    try:
-                        add_favourite(
-                            conn,
-                            user["id"],
-                            to_label,
-                            to_obj["coordinates"]["latitude"],
-                            to_obj["coordinates"]["longitude"],
-                        )
-                    except sqlite3.IntegrityError:
-                        flash("Label TO già esistente tra i preferiti.", "error")
-
-            # debug
-            print(f"\n\n{from_obj}\n\n{to_obj}\n\n")
-            
-            # =========================
-            # ASPETTO OTP
-            # =========================
-
-            # Prima di fare il routing aspettiamo che OTP sia disponibile
-            otp_ready = attendi_otp(OTP_URL, timeout_minuti=3)
-            if not otp_ready:
-                conn.close()
-                flash("OTP non è raggiungibile al momento.", "error")
-                return render_template("dashboard.html", user=user, favourites=favourites)
-
-
-            # =========================
-            # ROUTING VERO E PROPRIO
-            # =========================
-
-            try:
-                # questo esegue OTP, divide in legs e aggiunge tutto alla mappa (i legs a piedi vengono calcolati di ORS)
-                resultMap, resultData = router.route(
-                    from_obj       = from_obj,
-                    to_obj         = to_obj,
-                    on_foot        = request.form.get("on_foot") == "on",
-                    wheelchair     = request.form.get("wheelchair") == "on",
-                    walkSpeed      = float(request.form.get("speed")) / 3.6 # convert km/h to m/s
-                )
-
-            except ImportError as e:
-                conn.close()
-                flash(f"Non trovo OTP_routing.py: {e}", "error")
-                return render_template("dashboard.html", user=user, favourites=favourites)
-            except RuntimeError as e:
-                conn.close()
-                flash(f"Percorso troppo fuori da Milano: {e}", "error")
-                return render_template("dashboard.html", user=user, favourites=favourites)
-            except Exception as e:
-                conn.close()
-                exc_type, exc_value, exc_traceback = sys.exc_info()
-                tb_lines = traceback.format_exception(exc_type, exc_value, exc_traceback)
-                error_details = ''.join(tb_lines)
-                print("=== ERROR DETAILS ===")
-                print(error_details)
-                flash(f"Errore generico durante il routing: {e}\nDettagli: {error_details}", "error")
-                return render_template("dashboard.html", user=user, favourites=favourites)
-
-            conn.close()
-
-            # result.html incorpora la mappa vera tramite iframe verso /output-map
-            try:
-                return render_template(
-                    "result.html",
-                    inputQueryVars={
-                        "from_coordinates": from_obj.get("coordinates"),
-                        "to_coordinates": to_obj.get("coordinates"),
-                        "on_foot": request.form.get("on_foot") == "on",
-                        "wheelchair": request.form.get("wheelchair") == "on",
-                        "speed": float(request.form.get("speed")),
-                        "dateTime": OTP_routing.get_now_local_iso()
-                    },
-                    result=resultMap.getMappaInHTML(), # converto la mappa da oggetto a pagina HTML da mettere in un iframe
-                    resultData=resultData
-                )
-            except Exception as e:
-                conn.close()
-                flash(f"Errore nel rendering della mappa: {e}", "error")
-                return render_template("dashboard.html", user=user, favourites=favourites)
-
-        except ValueError as e:
-            conn.close()
-            flash(str(e), "error")
-            return render_template("dashboard.html", user=user, favourites=favourites)
-
-        except Exception as e:
-            conn.close()
-            flash(f"Errore imprevisto: {e}", "error")
-            return render_template("dashboard.html", user=user, favourites=favourites)
-
-    conn.close()
-    return render_template("dashboard.html", user=user, favourites=favourites)
-
-
-# Questo è per il prof
-@app.route("/debug-route")
-def debug_route():
-    """
-    Route di debug per generare rapidamente un percorso senza passare dalla form.
-    Utile in sviluppo per testare OTP e la generazione della mappa.
-    """
-
-    otp_ready = attendi_otp(OTP_URL, timeout_minuti=3)
-    if not otp_ready:
-        flash("OTP non è raggiungibile al momento.", "error")
+    row = current_user_row(conn)
+    if row is None:
+        conn.close()
+        session.clear()
         return redirect(url_for("login"))
+    favourites = get_user_favourites(conn, row["id"])
+    prefs = user_prefs(row)
 
+    def back(key=None, details=None, **kw):
+        conn.close()
+        if key:
+            flash(t(key, **kw), "error")
+        return render_template("pages/planner.html", favourites=favourites, prefs=prefs,
+                               form=request.form, details=details), (400 if key else 200)
 
+    if request.method == "GET":
+        conn.close()
+        preset = {"from_favourite": request.args.get("from"), "to_favourite": request.args.get("to")}
+        return render_template("pages/planner.html", favourites=favourites, prefs=prefs, form=preset)
 
-    # path di debug che si vuole provare
-    debug_path_requested = request.args.get("path_id", type=int)
+    speed = parse_speed(request.form.get("speed"), prefs["speed"])
+    if speed is None:
+        return back("err_speed")
 
-    input = {
-        "from_obj": {'coordinates': {'latitude': 45.4725742, 'longitude': 9.1493046}},
-        "to_obj": {'coordinates': {'latitude': 45.4529977, 'longitude': 9.2206282}},
-        "on_foot": False,
-        "wheelchair": True,
-        "speed": 5/3.6
-    }
-
-    #     input = {
-    #         "from_obj": {'coordinates': {'latitude': 45.4725742, 'longitude': 9.1493046}},
-    #         "to_obj": {'coordinates': {'latitude': 45.4529977, 'longitude': 9.2206282}},
-    #         "on_foot": False,
-    #         "wheelchair": True,
-    #         "speed": 5/3.6
-    #     }
-    # elif debug_path_requested == 2:
-    #     input = {
-    #         "from_obj": {'coordinates': {'latitude': 45.4529977, 'longitude': 9.2206282}},
-    #         "to_obj": {'coordinates': {'latitude': 45.4782003, 'longitude': 9.123964}},
-    #         "on_foot": False,
-    #         "wheelchair": True,
-    #         "speed": 5/3.6
-    #     }
-    # elif debug_path_requested == 3:
-    #     input = {
-    #         "from_obj": {'coordinates': {'latitude': 45.4529977, 'longitude': 9.2206282}},
-    #         "to_obj": {'coordinates': {'latitude': 45.4782003, 'longitude': 9.123964}},
-    #         "on_foot": True,
-    #         "wheelchair": True,
-    #         "speed": 3.5/3.6
-    #     }
-    # elif debug_path_requested == 4: # garibaldi - p.za leonardo mezzi e velocità normale
-    #     input = {
-    #         "from_obj": {'coordinates': {'latitude': 45.4835188, 'longitude': 9.1877146}},
-    #         "to_obj": {'coordinates': {'latitude': 45.4781421, 'longitude': 9.2248047}},
-    #         "on_foot": False,
-    #         "wheelchair": True,
-    #         "speed": 5/3.6
-    #     }
-    # elif debug_path_requested == 5: # garibaldi - p.za leonardo senza mezzi
-    #     input = {
-    #         "from_obj": {'coordinates': {'latitude': 45.4835188, 'longitude': 9.1877146}},
-    #         "to_obj": {'coordinates': {'latitude': 45.4781421, 'longitude': 9.2248047}},
-    #         "on_foot": True,
-    #         "wheelchair": True,
-    #         "speed": 5/3.6 # 2km/h
-    #     }
-    if debug_path_requested == 1: # davanti a centrale - media velocità
-        input = {
-            "from_obj": {'coordinates': {'latitude': 45.487047, 'longitude': 9.1977011}},
-            "to_obj": {'coordinates': {'latitude': 45.480357, 'longitude': 9.2109589}},
-            "on_foot": False,
-            "wheelchair": True,
-            "speed": 5/3.6
-        }
-    elif debug_path_requested == 2: # davanti a centrale - lenta
-        input = {
-            "from_obj": {'coordinates': {'latitude': 45.487047, 'longitude': 9.1977011}},
-            "to_obj": {'coordinates': {'latitude': 45.480357, 'longitude': 9.2109589}},
-            "on_foot": False,
-            "wheelchair": True,
-            "speed": 1/3.6
-        }
-    elif debug_path_requested == 3: # camminata in centro con ostacoli
-        input = {
-            "from_obj": {'coordinates': {'latitude': 45.4636319, 'longitude': 9.1830183}},
-            "to_obj": {'coordinates': {'latitude': 45.462278, 'longitude': 9.1861004}},
-            "on_foot": True,
-            "wheelchair": True,
-            "speed": 5/3.6
-        }
-    elif debug_path_requested == 4: # chiesa di cristo - cairoli con mezzi
-        input = {
-            "from_obj": {'coordinates': {'latitude': 45.4684915, 'longitude': 9.1819853}},
-            "to_obj": {'coordinates': {'latitude': 45.4632501, 'longitude': 9.1841895}},
-            "on_foot": False,
-            "wheelchair": True,
-            "speed": 5/3.6
-        }
-    elif debug_path_requested == 5: # baracca - ortomercato con mezzi
-        input = {
-            "from_obj": {'coordinates': {'latitude': 45.4667204, 'longitude': 9.1653304}},
-            "to_obj": {'coordinates': {'latitude': 45.453304, 'longitude': 9.2305929}},
-            "on_foot": False,
-            "wheelchair": True,
-            "speed": 5/3.6
-        }
-    elif debug_path_requested == 6: # baracca - ortomercato senza mezzi
-        input = {
-            "from_obj": {'coordinates': {'latitude': 45.4667204, 'longitude': 9.1653304}},
-            "to_obj": {'coordinates': {'latitude': 45.453304, 'longitude': 9.2305929}},
-            "on_foot": True,
-            "wheelchair": True,
-            "speed": 5/3.6
-        }
+    def point(prefix):
+        mode = request.form.get(f"{prefix}_mode", "manual")
+        if mode == "favourite":
+            fav_id = request.form.get(f"{prefix}_favourite")
+            selected = next((f for f in favourites if str(f["id"]) == str(fav_id)), None)
+            if not selected:
+                raise LookupError("err_fav_invalid")
+            return point_from_favourite(selected)
+        try:
+            obj = build_point_from_form(prefix)
+        except ValueError:
+            raise LookupError("err_pick_from" if prefix == "from" else "err_pick_to")
+        if request.form.get(f"save_{prefix}"):
+            label = request.form.get(f"{prefix}_label", "").strip()
+            if label:
+                try:
+                    add_favourite(conn, row["id"], label, obj["coordinates"]["latitude"], obj["coordinates"]["longitude"])
+                except sqlite3.IntegrityError:
+                    flash(t("err_label_exists", label=label), "error")
+        return obj
 
     try:
+        from_obj = point("from")
+        to_obj = point("to")
+    except LookupError as e:
+        return back(str(e.args[0]))
 
-        # faccio la richiesta...
-        resultMap, resultData = router.route(
-            from_obj   = input["from_obj"],
-            to_obj     = input["to_obj"],
-            on_foot    = input["on_foot"],
-            wheelchair = input["wheelchair"],
-            walkSpeed  = input["speed"] # in m/s
+    if not attendi_otp(OTP_URL, timeout_minuti=3):
+        return back("err_otp")
+
+    wheelchair = request.form.get("wheelchair") == "on"
+    on_foot = request.form.get("on_foot") == "on"
+    try:
+        result_map, result_data = router.route(
+            from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
+            walkSpeed=speed / 3.6,  # km/h -> m/s
         )
-        
-        # e ritorno il template di output
-        return render_template(
-            "result.html",
-            inputQueryVars={
-                "from_coordinates": input["from_obj"]["coordinates"],
-                "to_coordinates": input["to_obj"]["coordinates"],
-                "on_foot": input["on_foot"],
-                "wheelchair": input["wheelchair"],
-                "speed": float(input["speed"]),
-                "dateTime": OTP_routing.get_now_local_iso()
-            },
-            result=resultMap.getMappaInHTML(), # converto la mappa da oggetto a pagina HTML da mettere in un iframe
-            resultData=resultData
+    except RuntimeError:
+        return back("err_outside")
+    except Exception:
+        details = traceback.format_exc()
+        print("=== ERROR DETAILS ===\n" + details)
+        return back("err_route", details=details)
+
+    conn.close()
+    input_vars = {
+        "from_coordinates": from_obj.get("coordinates"),
+        "to_coordinates": to_obj.get("coordinates"),
+        "from_label": request.form.get("from_display", "").strip(),
+        "to_label": request.form.get("to_display", "").strip(),
+        "on_foot": on_foot, "wheelchair": wheelchair, "speed": speed,
+        "dateTime": OTP_routing.get_now_local_iso(),
+    }
+    return render_result(input_vars, result_map, result_data)
+
+
+# Percorsi d'esempio, senza account
+DEBUG_INPUTS = {
+    1: ((45.487047, 9.1977011), (45.480357, 9.2109589), False, 5),
+    2: ((45.487047, 9.1977011), (45.480357, 9.2109589), False, 1),
+    3: ((45.4636319, 9.1830183), (45.462278, 9.1861004), True, 5),
+    4: ((45.4684915, 9.1819853), (45.4632501, 9.1841895), False, 5),
+    5: ((45.4667204, 9.1653304), (45.453304, 9.2305929), False, 5),
+    6: ((45.4667204, 9.1653304), (45.453304, 9.2305929), True, 5),
+}
+
+
+@app.route("/debug-route")
+def debug_route():
+    path_id = request.args.get("path_id", type=int)
+    if path_id not in DEBUG_INPUTS:
+        abort(404)
+    (a, b, on_foot, speed_kmh) = DEBUG_INPUTS[path_id]
+    if not attendi_otp(OTP_URL, timeout_minuti=3):
+        flash(t("err_otp"), "error")
+        return redirect(url_for("home") + "#examples")
+    from_obj = {"coordinates": {"latitude": a[0], "longitude": a[1]}}
+    to_obj = {"coordinates": {"latitude": b[0], "longitude": b[1]}}
+    try:
+        result_map, result_data = router.route(
+            from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=True, walkSpeed=speed_kmh / 3.6,
         )
-    
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        tb_lines = traceback.format_exception(exc_type, exc_value, exc_traceback)
-        error_details = ''.join(tb_lines)
-        print("=== ERROR DETAILS ===")
-        print(error_details)
-        flash(f"Errore nel rendering della mappa: {e}", "error")
-        return render_template("login.html")
+    except Exception:
+        print("=== ERROR DETAILS ===\n" + traceback.format_exc())
+        flash(t("err_route"), "error")
+        return redirect(url_for("home") + "#examples")
+    example = next(e for e in EXAMPLES if e["id"] == path_id)
+    input_vars = {
+        "from_coordinates": from_obj["coordinates"], "to_coordinates": to_obj["coordinates"],
+        "from_label": "", "to_label": "",
+        "on_foot": on_foot, "wheelchair": True, "speed": float(speed_kmh),
+        "dateTime": OTP_routing.get_now_local_iso(),
+    }
+    return render_result(input_vars, result_map, result_data, example=example)
 
 
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    conn = get_connection()
+    row = current_user_row(conn)
+    if row is None:
+        conn.close()
+        session.clear()
+        return redirect(url_for("login"))
 
+    if request.method == "POST":
+        action = request.form.get("action")
+        try:
+            if action == "profile":
+                username = request.form.get("username", "").strip()
+                email = request.form.get("email", "").strip().lower()
+                speed = parse_speed(request.form.get("pref_speed"), 4.0)
+                if not username or not email:
+                    flash(t("err_required"), "error")
+                elif speed is None:
+                    flash(t("err_speed"), "error")
+                else:
+                    other = get_user_by_username(conn, username)
+                    other_mail = get_user_by_email(conn, email)
+                    if other and other["id"] != row["id"]:
+                        flash(t("err_username_taken"), "error")
+                    elif other_mail and other_mail["id"] != row["id"]:
+                        flash(t("err_email_taken"), "error")
+                    else:
+                        update_user_profile(conn, row["id"], username, email,
+                                            request.form.get("mobility_problem", "").strip() or None,
+                                            request.form.get("pref_wheelchair") == "on",
+                                            request.form.get("pref_on_foot") == "on", speed)
+                        session["username"] = username
+                        flash(t("ok_saved"), "success")
+            elif action == "password":
+                current = request.form.get("current_password", "")
+                new = request.form.get("new_password", "")
+                confirm = request.form.get("confirm_password", "")
+                if not verify_password(current, row["password_hash"]):
+                    flash(t("err_current_wrong"), "error")
+                elif len(new) < 8:
+                    flash(t("err_password_short"), "error")
+                elif new != confirm:
+                    flash(t("err_password_mismatch"), "error")
+                else:
+                    update_user_password(conn, row["id"], hash_password(new))
+                    flash(t("ok_password"), "success")
+            elif action == "delete":
+                if request.form.get("confirm_username", "").strip() != row["username"]:
+                    flash(t("err_confirm_username"), "error")
+                else:
+                    delete_user(conn, row["id"])
+                    conn.close()
+                    lang = session.get("lang")
+                    session.clear()
+                    if lang:
+                        session["lang"] = lang
+                    flash(t("ok_deleted"), "success")
+                    return redirect(url_for("home"))
+        finally:
+            pass
+        conn.close()
+        return redirect(url_for("profile") + ("#" + action if action in ("password", "delete") else ""))
+
+    prefs = user_prefs(row)
+    conn.close()
+    return render_template("pages/profile.html", user=row, prefs=prefs)
+
+
+@app.route("/places", methods=["GET", "POST"])
+@login_required
+def places():
+    conn = get_connection()
+    user_id = session["user_id"]
+    if request.method == "POST":
+        action = request.form.get("action")
+        if action == "add":
+            label = request.form.get("label", "").strip()
+            try:
+                lat = float(request.form.get("new_lat", ""))
+                lon = float(request.form.get("new_lon", ""))
+            except ValueError:
+                lat = lon = None
+            if not label:
+                flash(t("err_place_name"), "error")
+            elif lat is None:
+                flash(t("err_pick_place"), "error")
+            else:
+                try:
+                    add_favourite(conn, user_id, label, lat, lon)
+                    flash(t("ok_place_added"), "success")
+                except sqlite3.IntegrityError:
+                    flash(t("err_label_exists", label=label), "error")
+        elif action == "rename":
+            label = request.form.get("label", "").strip()
+            if not label:
+                flash(t("err_place_name"), "error")
+            else:
+                try:
+                    if rename_favourite_by_id(conn, user_id, request.form.get("id"), label):
+                        flash(t("ok_place_renamed"), "success")
+                except sqlite3.IntegrityError:
+                    flash(t("err_label_exists", label=label), "error")
+        elif action == "delete":
+            if delete_favourite_by_id(conn, user_id, request.form.get("id")):
+                flash(t("ok_place_deleted"), "success")
+        conn.close()
+        return redirect(url_for("places"))
+
+    favourites = get_user_favourites(conn, user_id)
+    conn.close()
+    return render_template("pages/places.html", favourites=favourites)
+
+
+@app.route("/how-it-works")
+def how_it_works():
+    closed, total = load_station_baseline()
+    return render_template("pages/how.html", stats=OSM_STATS, total_stations=total)
+
+
+@app.route("/accessibility")
+def accessibility():
+    return render_template("pages/accessibility.html")
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("pages/privacy.html")
+
+
+@app.errorhandler(404)
+def not_found(_e):
+    return render_template("pages/404.html"), 404
 
 
 if __name__ == "__main__":
