@@ -12,6 +12,7 @@ Il modulo riceve `M`, il modulo `main` già caricato (funziona anche quando main
 """
 from __future__ import annotations
 
+import gzip
 import math
 import os
 import re
@@ -20,7 +21,9 @@ import time
 import traceback
 from urllib.parse import urlsplit
 
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, Response, jsonify, request, session
+
+import stops as stops_data
 
 from DB.database import (
     IntegrityError,
@@ -156,7 +159,8 @@ def create_api(M) -> Blueprint:
 
     @bp.after_request
     def _no_store(resp):
-        resp.headers["Cache-Control"] = "no-store"
+        # fermate: il browser le tiene e le riconvalida con l'ETag (la mappa le rilegge spesso)
+        resp.headers["Cache-Control"] = "no-cache" if request.path.endswith("/stops") else "no-store"
         return resp
 
     def _require_user(conn):
@@ -201,6 +205,19 @@ def create_api(M) -> Blueprint:
             "stations": {"total": total, "closed": closed},
             "examples": M.EXAMPLES,
         })
+
+    @bp.get("/stops")
+    def stops():
+        """Fermate di metro, tram, bus e treno con l'accessibilità attuale (la mappa la rilegge)."""
+        gz, etag = stops_data.get_stops_payload()
+        if request.headers.get("If-None-Match") == etag:
+            return Response(status=304, headers={"ETag": etag})
+        if "gzip" in (request.headers.get("Accept-Encoding") or ""):
+            body, enc = gz, {"Content-Encoding": "gzip"}
+        else:
+            body, enc = gzip.decompress(gz), {}
+        return Response(body, mimetype="application/json",
+                        headers={"ETag": etag, "Vary": "Accept-Encoding", **enc})
 
     # ------------------------------------------------------------------ sessione e account
 
