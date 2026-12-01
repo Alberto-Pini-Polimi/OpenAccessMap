@@ -10,3 +10,4 @@ data/database.db
 app/DB/database.db
 web/node_modules/
 web/dist/
+web/tsconfig.tsbuildinfo
