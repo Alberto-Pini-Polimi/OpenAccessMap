@@ -1,4 +1,5 @@
-import { PositionFilter } from "./kalman";
+import type { Motion } from "./kalman";
+import { PositionFusion } from "./fusion";
 
 /**
  * Posizione dal vivo, condivisa da tutta l'app (mappa e navigatore usano lo stesso GPS).
@@ -6,7 +7,10 @@ import { PositionFilter } from "./kalman";
  * Per la massima precisione:
  * - GPS ad alta precisione e nessun punto vecchio (maximumAge 0);
  * - ogni punto passa dal filtro di Kalman (kalman.ts), che toglie il tremolio e scarta i salti;
- * - la direzione viene dal movimento quando si cammina, dalla bussola del telefono da fermi.
+ * - la direzione viene dal movimento quando si cammina, dalla bussola del telefono da fermi;
+ * - sensori di movimento: da fermi il pallino non trema; camminando ogni passo lo sposta
+ *   nella direzione della bussola anche tra un punto GPS e l'altro (o sotto i portici,
+ *   dove il GPS si perde). In carrozzina i passi non si usano.
  */
 
 export type LiveStatus = "off" | "searching" | "on" | "denied" | "unavailable";
@@ -15,7 +19,8 @@ export interface LiveState {
   status: LiveStatus;
   lat?: number;
   lon?: number;
-  /** raggio di precisione della stima, in metri */
+  /** raggio del cerchio da mostrare, in metri: la posizione vera vi cade ~95% delle volte
+   *  (tarato in simulazione, vedi sim/fusion.eval.test.ts) */
   acc?: number;
   /** precisione dichiarata dall'ultimo punto del GPS, in metri */
   rawAcc?: number;
@@ -24,18 +29,20 @@ export interface LiveState {
   /** velocità in m/s */
   speed?: number | null;
   t?: number;
+  /** stato dai sensori di movimento */
+  motion?: Motion;
+  /** passi contati da quando è acceso */
+  steps?: number;
 }
 
 type Listener = (s: LiveState) => void;
 
 const listeners = new Set<Listener>();
-const filter = new PositionFilter();
+const fusion = new PositionFusion();
 let state: LiveState = { status: "off" };
 let watchId: number | null = null;
 let compassOn = false;
-let compassHeading: number | null = null;
-let moveHeading: number | null = null;
-let lastMoveAt = 0;
+let motionOn = false;
 
 function emit(patch: Partial<LiveState>) {
   state = { ...state, ...patch };
@@ -43,9 +50,7 @@ function emit(patch: Partial<LiveState>) {
 }
 
 function heading(): number | null {
-  // Camminando la direzione del movimento è più affidabile della bussola (disturbata dal metallo).
-  if (moveHeading != null && Date.now() - lastMoveAt < 4000) return moveHeading;
-  return compassHeading;
+  return fusion.heading(Date.now());
 }
 
 export function liveState(): LiveState {
@@ -62,25 +67,28 @@ export function subscribeLive(l: Listener): () => void {
  * Avvia GPS e bussola. Va chiamata da un tocco dell'utente: su iPhone la bussola chiede il
  * permesso solo in risposta a un gesto.
  */
+/** In carrozzina i passi non esistono: si usano i sensori solo per capire se si è fermi. */
+export function setStepMode(enabled: boolean) {
+  fusion.setStepsEnabled(enabled);
+}
+
 export function startLive() {
   void startCompass();
+  void startMotion();
   if (watchId != null) return;
   if (!("geolocation" in navigator)) {
     emit({ status: "unavailable" });
     return;
   }
-  filter.reset();
+  fusion.reset();
   emit({ status: "searching" });
   watchId = navigator.geolocation.watchPosition(
     (p) => {
       const c = p.coords;
-      const est = filter.update({ lat: c.latitude, lon: c.longitude, acc: c.accuracy, t: p.timestamp, speed: c.speed });
-      if (c.speed != null && c.speed > 0.7 && c.heading != null && !Number.isNaN(c.heading)) {
-        moveHeading = c.heading;
-        lastMoveAt = Date.now();
-      }
+      // Orologio unico per GPS e sensori: Date.now() (p.timestamp può differire di qualche ms).
+      const est = fusion.onFix({ lat: c.latitude, lon: c.longitude, acc: c.accuracy, t: Date.now(), speed: c.speed, heading: c.heading });
       if (!est) return;
-      emit({ status: "on", lat: est.lat, lon: est.lon, acc: est.acc, rawAcc: c.accuracy, speed: c.speed, heading: heading(), t: est.t });
+      emit({ status: "on", lat: est.lat, lon: est.lon, acc: fusion.shownAcc(), rawAcc: c.accuracy, speed: c.speed, heading: heading(), t: est.t });
     },
     (e) => {
       if (e.code === e.PERMISSION_DENIED) {
@@ -99,8 +107,39 @@ export function stopLive() {
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
   stopCompass();
-  filter.reset();
+  stopMotion();
+  fusion.reset();
   emit({ status: "off", lat: undefined, lon: undefined, acc: undefined, heading: null });
+}
+
+// ---------- passi ----------
+
+function onMotion(e: DeviceMotionEvent) {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x == null || a.y == null || a.z == null) return;
+  const before = fusion.getMotion();
+  const est = fusion.onAccel(a.x, a.y, a.z, Date.now());
+  if (state.status !== "on") return;
+  if (est) emit({ lat: est.lat, lon: est.lon, acc: fusion.shownAcc(), steps: fusion.steps, t: est.t, motion: fusion.getMotion() });
+  else if (fusion.getMotion() !== before) emit({ motion: fusion.getMotion() });
+}
+
+async function startMotion() {
+  if (motionOn || typeof window === "undefined" || !("DeviceMotionEvent" in window)) return;
+  const DME = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> };
+  try {
+    if (typeof DME.requestPermission === "function" && (await DME.requestPermission()) !== "granted") return;
+  } catch {
+    return;
+  }
+  motionOn = true;
+  window.addEventListener("devicemotion", onMotion);
+}
+
+function stopMotion() {
+  if (!motionOn) return;
+  motionOn = false;
+  window.removeEventListener("devicemotion", onMotion);
 }
 
 // ---------- bussola ----------
@@ -114,12 +153,8 @@ function onOrient(e: OrientEvent) {
   if (h == null) return;
   const screen = (window.screen?.orientation?.angle ?? 0) % 360;
   h = (h + screen + 360) % 360;
-  // Ammorbidisce il tremolio dell'ago, gestendo il passaggio 359 -> 0.
-  if (compassHeading == null) compassHeading = h;
-  else {
-    const d = ((h - compassHeading + 540) % 360) - 180;
-    compassHeading = (compassHeading + d * 0.25 + 360) % 360;
-  }
+  // la fusione ammorbidisce il tremolio dell'ago
+  fusion.onCompass(h);
   if (state.status === "on") {
     const hh = heading();
     if (hh != null && (state.heading == null || Math.abs(((hh - state.heading + 540) % 360) - 180) > 2)) emit({ heading: hh });
@@ -143,7 +178,7 @@ async function startCompass() {
 function stopCompass() {
   if (!compassOn) return;
   compassOn = false;
-  compassHeading = null;
+
   window.removeEventListener("deviceorientationabsolute", onOrient as EventListener);
   window.removeEventListener("deviceorientation", onOrient as EventListener);
 }
