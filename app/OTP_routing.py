@@ -95,6 +95,21 @@ def get_now_local_iso(at=None):
     now_utc = now.astimezone(timezone.utc)
     return now_utc.replace(microsecond=0, tzinfo=timezone.utc).isoformat()
 
+# OTP prepara una cache dei trasbordi per ogni combinazione di velocità e sedia a rotelle: sul
+# piano gratuito di Render ognuna richiede circa 2 minuti. Le velocità si arrotondano quindi a tre
+# valori (lenta, media, normale) e la cache "sedia a rotelle, 4 km/h" è pronta dall'avvio
+# (transferCacheRequests in router-config.json).
+SPEED_BUCKETS = (0.55, 1.1, 1.4)  # m/s: circa 2, 4 e 5 km/h
+
+
+def bucket_speed(walkSpeed):
+    try:
+        v = float(walkSpeed)
+    except (TypeError, ValueError):
+        return 1.1
+    return min(SPEED_BUCKETS, key=lambda b: abs(b - v))
+
+
 # constructing variable to pass along query to OTPv2 local server instance
 def construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed, when=None):
     vars = {
@@ -116,7 +131,7 @@ def construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed, when=N
             "directMode": "foot",
         },
         "wheelchair": wheelchair,
-        "walkSpeed": walkSpeed # m/s, velocità di camminata impostata a 1.3 m/s (4.68 km/h), equivalente al passo medio di un essere umano adulto in piano.  
+        "walkSpeed": bucket_speed(walkSpeed) # m/s, velocità di camminata impostata a 1.3 m/s (4.68 km/h), equivalente al passo medio di un essere umano adulto in piano.  
     }
 
     if on_foot: # if user wants on_foot, I will not use public transport
@@ -134,7 +149,7 @@ def route_OTP(from_obj, to_obj, on_foot, wheelchair, walkSpeed, numberOfPatterns
         url=URL,  # URL del server OTP
         json={"query": QUERY, "variables": variables},  # Payload GraphQL con query e variabili
         headers=HEADERS,  # Headers con Content-Type application/json
-        timeout=60  # Timeout di 60 secondi per la richiesta
+        timeout=170  # il primo calcolo con una velocità nuova prepara la cache dei trasbordi (fino a ~2 min)
     )
     otp_request.raise_for_status()  # If there is any error, raise it
     responce_data = otp_request.json() # parsing the data
