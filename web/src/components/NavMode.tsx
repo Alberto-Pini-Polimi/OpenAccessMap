@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
 import type { Map as MLMap } from "maplibre-gl";
 import type { RouteElement, RouteResult } from "../api/client";
 import { useI18n } from "../i18n";
 import { Icon } from "./Icon";
 import { Sign, Pict } from "./Sign";
-import { buildGuide, bearing, progressAt, stepAt, type Step, type TurnDir } from "../lib/steps";
+import { buildGuide, bearing, snapToTrack, stepAt, type Step, type TurnDir } from "../lib/steps";
+import { startLive, subscribeLive } from "../lib/liveLocation";
+import { setSnap, showUser } from "../map/userLayer";
 import { signFor, START_SIGN, END_SIGN } from "../signs/registry";
 import { LineBadge } from "./LineBadge";
 import { lineInfo } from "../lib/lines";
@@ -27,15 +28,20 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
   const [off, setOff] = useState(0);
   const [gpsAt, setGpsAt] = useState<number | null>(null);
   const [metric, setMetric] = useState<"end" | "next">("end");
-  const marker = useRef<maplibregl.Marker | null>(null);
+  const lastCam = useRef(0);
   const step = steps[i];
   // avanzamento: dalla posizione vera se c'è, altrimenti dal passo mostrato
   const progress = follow && gpsAt != null ? gpsAt : step.distFromStart;
 
   useEffect(() => {
+    // Con la posizione attiva la camera segue te, non il passo.
+    if (follow && gpsAt != null) return;
     const next = steps[Math.min(i + 1, steps.length - 1)];
     map.easeTo({ center: step.at, zoom: 18.2, pitch: 62, bearing: bearing(step.at, i < steps.length - 1 && step.kind !== "turn" && step.kind !== "roundabout" ? next.at : step.toward), duration: 1300 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, map, step, steps]);
+
+  useEffect(() => showUser(map), [map]);
 
   useEffect(() => {
     if (!follow) return;
@@ -44,28 +50,47 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
       setFollow(false);
       return;
     }
-    const el = document.createElement("div");
-    el.className = "nav-me";
-    marker.current = new maplibregl.Marker({ element: el }).setLngLat(step.at).addTo(map);
-    const id = navigator.geolocation.watchPosition(
-      (pos) => {
-        const p: [number, number] = [pos.coords.longitude, pos.coords.latitude];
-        marker.current?.setLngLat(p);
-        const s = progressAt(guide.track, p);
-        setOff(s.offRouteM);
-        setGpsAt(s.d);
-        setI(stepAt(steps, s.d) - (s.d < 8 ? 1 : 0));
-      },
-      () => {
+    // Vicino al percorso il pallino si aggancia al tracciato: niente zig-zag sul marciapiede.
+    const snapLimit = (acc: number) => Math.min(25, Math.max(10, acc));
+    setSnap(map, (p, acc) => {
+      const s = snapToTrack(guide.track, p);
+      return s.off <= snapLimit(acc) ? s.c : p;
+    });
+    startLive();
+    const unsub = subscribeLive((st) => {
+      if (st.status === "denied") {
         setGeoErr(t("nav_geo_denied"));
         setFollow(false);
-      },
-      { enableHighAccuracy: true, maximumAge: 4000, timeout: 15000 },
-    );
+        return;
+      }
+      if (st.status === "off") {
+        setFollow(false);
+        return;
+      }
+      if (st.status !== "on" || st.lat == null || st.lon == null) return;
+      const p: [number, number] = [st.lon, st.lat];
+      const s = snapToTrack(guide.track, p);
+      setOff(s.off);
+      setGpsAt(s.d);
+      setI(stepAt(steps, s.d) - (s.d < 8 ? 1 : 0));
+      // camera: su di te, orientata lungo il percorso davanti a te
+      const now = Date.now();
+      if (now - lastCam.current > 700) {
+        lastCam.current = now;
+        const ahead = snapToTrackAhead(guide.track, s.d + 25);
+        const onRoute = s.off <= snapLimit(st.acc ?? 20);
+        map.easeTo({
+          center: onRoute ? s.c : p,
+          zoom: 18.2,
+          pitch: 62,
+          bearing: onRoute ? bearing(s.c, ahead) : (st.heading ?? map.getBearing()),
+          duration: 900,
+        });
+      }
+    });
     return () => {
-      navigator.geolocation.clearWatch(id);
-      marker.current?.remove();
-      marker.current = null;
+      unsub();
+      setSnap(map, null);
       setGpsAt(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,6 +204,18 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
       </div>
     </div>
   );
+}
+
+/** Punto del percorso a una certa distanza dalla partenza (per orientare la camera). */
+function snapToTrackAhead(track: { c: [number, number]; d: number }[], d: number): [number, number] {
+  for (let k = 1; k < track.length; k++) {
+    if (track[k].d >= d) {
+      const a = track[k - 1], b = track[k];
+      const u = b.d > a.d ? (d - a.d) / (b.d - a.d) : 0;
+      return [a.c[0] + (b.c[0] - a.c[0]) * u, a.c[1] + (b.c[1] - a.c[1]) * u];
+    }
+  }
+  return track[track.length - 1]?.c ?? [0, 0];
 }
 
 export function fmtDist(m: number, n: (v: number) => string): string {

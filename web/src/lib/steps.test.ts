@@ -67,3 +67,18 @@ describe("guida", () => {
     expect(stepAt(g.steps, 150)).toBe(2);
   });
 });
+
+describe("snapToTrack", () => {
+  it("proietta sul tratto, non solo sui vertici", async () => {
+    const { snapToTrack } = await import("./steps");
+    const track = [
+      { c: [9.19, 45.464] as [number, number], d: 0 },
+      { c: [9.192, 45.464] as [number, number], d: 156 },
+    ];
+    const s = snapToTrack(track, [9.191, 45.46405]);
+    expect(s.d).toBeGreaterThan(70);
+    expect(s.d).toBeLessThan(86);
+    expect(s.off).toBeLessThan(7);
+    expect(s.c[1]).toBeCloseTo(45.464, 6);
+  });
+});

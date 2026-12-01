@@ -261,12 +261,34 @@ export function buildGuide(r: RouteResult): Guide {
 
 /** Quanto si è avanzati lungo il percorso (metri) e quanto si è lontani dalla linea. */
 export function progressAt(track: TrackPoint[], p: [number, number]): { d: number; offRouteM: number } {
-  let best = { d: 0, off: Infinity };
-  for (const tp of track) {
-    const off = meters(tp.c, p);
-    if (off < best.off) best = { d: tp.d, off };
+  const s = snapToTrack(track, p);
+  return { d: s.d, offRouteM: s.off };
+}
+
+/**
+ * Punto del percorso più vicino a `p`, proiettato sul tratto (non solo sui vertici):
+ * coordinate, distanza dalla partenza e distanza di `p` dal percorso, in metri.
+ */
+export function snapToTrack(track: TrackPoint[], p: [number, number]): { c: [number, number]; d: number; off: number } {
+  if (track.length === 0) return { c: p, d: 0, off: Infinity };
+  if (track.length === 1) return { c: track[0].c, d: track[0].d, off: meters(track[0].c, p) };
+  const kx = Math.cos((p[1] * Math.PI) / 180);
+  let best = { c: track[0].c, d: track[0].d, off: Infinity };
+  for (let i = 1; i < track.length; i++) {
+    const a = track[i - 1];
+    const b = track[i];
+    // piano locale: gradi di longitudine accorciati dal coseno della latitudine
+    const ax = a.c[0] * kx, ay = a.c[1];
+    const bx = b.c[0] * kx, by = b.c[1];
+    const px = p[0] * kx, py = p[1];
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    const u = len2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+    const c: [number, number] = [a.c[0] + (b.c[0] - a.c[0]) * u, a.c[1] + (b.c[1] - a.c[1]) * u];
+    const off = meters(c, p);
+    if (off < best.off) best = { c, d: a.d + (b.d - a.d) * u, off };
   }
-  return { d: best.d, offRouteM: best.off };
+  return best;
 }
 
 /** Passo da mostrare a una certa distanza dalla partenza: il prossimo ancora da fare. */

@@ -131,6 +131,11 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   map_b_ghost: ["See-through", "Trasparenti"],
   map_b_off: ["Hidden", "Nascosti"],
   map_locate: ["Show my position", "Mostra la mia posizione"],
+  map_locate_follow: ["Following your position. Tap to stop.", "La mappa ti segue. Tocca per smettere."],
+  map_locate_recenter: ["Center on my position", "Centra sulla mia posizione"],
+  map_locate_searching: ["Looking for GPS signal…", "Cerco il segnale GPS…"],
+  map_locate_denied: ["Position not allowed. Allow it in the browser settings.", "Posizione non consentita. Consentila nelle impostazioni del browser."],
+  map_locate_acc: ["Accuracy ±{m} m", "Precisione ±{m} m"],
 
   nav_go: ["Start navigation", "Avvia la navigazione"],
   nav_title: ["Navigation", "Navigazione"],
