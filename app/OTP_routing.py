@@ -1,6 +1,5 @@
 import requests
 import os
-import requests
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -96,18 +95,21 @@ def get_now_local_iso(at=None):
     return now_utc.replace(microsecond=0, tzinfo=timezone.utc).isoformat()
 
 # OTP prepara una cache dei trasbordi per ogni combinazione di velocità e sedia a rotelle: sul
-# piano gratuito di Render ognuna richiede circa 2 minuti. Le velocità si arrotondano quindi a tre
-# valori (lenta, media, normale) e la cache "sedia a rotelle, 4 km/h" è pronta dall'avvio
-# (transferCacheRequests in router-config.json).
-SPEED_BUCKETS = (0.55, 1.1, 1.4)  # m/s: circa 2, 4 e 5 km/h
+# piano gratuito di Render ognuna richiede circa 2 minuti e ~decine di MB di heap. Con i mezzi la
+# velocità è quindi fissa (TRANSIT_WALK_SPEED) e le due cache (con e senza sedia a rotelle) sono
+# pronte dall'avvio (transferCacheRequests in router-config.json): nessuna richiesta aspetta.
+# A piedi OTP non usa la cache dei trasbordi, quindi si usa la velocità esatta dell'utente.
+TRANSIT_WALK_SPEED = 1.1  # m/s, circa 4 km/h: deve coincidere con router-config.json
 
 
-def bucket_speed(walkSpeed):
+def walk_speed_for(walkSpeed, on_foot):
+    if not on_foot:
+        return TRANSIT_WALK_SPEED
     try:
         v = float(walkSpeed)
     except (TypeError, ValueError):
-        return 1.1
-    return min(SPEED_BUCKETS, key=lambda b: abs(b - v))
+        return TRANSIT_WALK_SPEED
+    return v if v > 0 else TRANSIT_WALK_SPEED
 
 
 # constructing variable to pass along query to OTPv2 local server instance
@@ -131,7 +133,7 @@ def construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed, when=N
             "directMode": "foot",
         },
         "wheelchair": wheelchair,
-        "walkSpeed": bucket_speed(walkSpeed) # m/s, velocità di camminata impostata a 1.3 m/s (4.68 km/h), equivalente al passo medio di un essere umano adulto in piano.  
+        "walkSpeed": walk_speed_for(walkSpeed, on_foot), # m/s: fissa con i mezzi (cache dei trasbordi), esatta a piedi
     }
 
     if on_foot: # if user wants on_foot, I will not use public transport
@@ -149,7 +151,7 @@ def route_OTP(from_obj, to_obj, on_foot, wheelchair, walkSpeed, numberOfPatterns
         url=URL,  # URL del server OTP
         json={"query": QUERY, "variables": variables},  # Payload GraphQL con query e variabili
         headers=HEADERS,  # Headers con Content-Type application/json
-        timeout=170  # il primo calcolo con una velocità nuova prepara la cache dei trasbordi (fino a ~2 min)
+        timeout=float(os.getenv("OAM_OTP_TIMEOUT", "90"))  # con le cache pronte all'avvio bastano pochi secondi
     )
     otp_request.raise_for_status()  # If there is any error, raise it
     responce_data = otp_request.json() # parsing the data
