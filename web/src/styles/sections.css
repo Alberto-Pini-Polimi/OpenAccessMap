@@ -55,11 +55,11 @@
 .cell--closed { grid-column: span 3; background: var(--asfalto); color: var(--lastra); }
 .cell--closed .btn { align-self: flex-start; --b-bg: var(--lastra); --b-fg: var(--asfalto); --b-line: var(--lastra); }
 .cell--crossings { grid-column: span 4; background: var(--surface); }
-.cell--points { grid-column: span 8; background: var(--blu); color: var(--accent-ink); }
+.cell--points { grid-column: span 8; background: var(--asfalto); color: var(--on-dark); }
 .cell__dots {
   position: absolute;
   inset: 0 0 0 40%;
-  background: radial-gradient(circle, var(--on-blue-dot) 1.6px, transparent 2px) 0 0 / 14px 14px;
+  background: radial-gradient(circle, var(--dots) 1.6px, transparent 2px) 0 0 / 14px 14px;
   mask-image: linear-gradient(to right, transparent, var(--asfalto) 40%);
   pointer-events: none;
 }
@@ -92,7 +92,8 @@
   top: 26px;
   height: 8px;
   border-radius: 4px;
-  background: var(--blu);
+  background: var(--giallo);
+  box-shadow: 0 0 0 var(--frame-line) var(--asfalto);
 }
 .howline__step { position: relative; }
 .howline__node {
@@ -139,11 +140,11 @@
 }
 .example__link:hover { background: var(--carta-scura); }
 .example__route { display: flex; align-items: center; gap: 6px; }
-.example__route i { flex: 1; height: 5px; border-radius: 3px; background: var(--blu); }
+.example__route i { flex: 1; height: 6px; border-radius: 3px; background: var(--giallo); box-shadow: 0 0 0 1px var(--asfalto); }
 .example__h { font-size: var(--fs-22); line-height: 1.15; }
 .example__p { color: var(--ink-soft); }
 .example__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-.example__go { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; color: var(--blu); }
+.example__go { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; text-decoration: underline; text-decoration-color: var(--giallo); text-decoration-thickness: 3px; text-underline-offset: 0.25em; }
 .example__link:hover .example__go .icon { transform: translateX(4px); }
 .example__go .icon { transition: transform var(--t-fast) var(--ease-out); }
 
@@ -155,13 +156,13 @@
   align-items: end;
   padding: clamp(40px, 6vw, 88px) clamp(16px, 4vw, 56px);
   border-top: var(--frame-line) solid var(--line);
-  background: var(--blu);
-  color: var(--lastra);
+  background: var(--giallo);
+  color: var(--asfalto);
 }
 .band__title { font-size: clamp(2.8rem, 6.4vw, 6rem); }
 .band__p { max-width: 44ch; margin-top: var(--s4); font-size: var(--fs-18); }
 .band__acts { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: flex-end; }
-.band__note { grid-column: 1 / -1; display: flex; gap: var(--s2); align-items: center; padding-top: var(--s4); border-top: 1px solid var(--on-blue-line); }
+.band__note { grid-column: 1 / -1; display: flex; gap: var(--s2); align-items: center; padding-top: var(--s4); border-top: 1px solid var(--line-on-accent); }
 @media (max-width: 860px) {
   .band { grid-template-columns: 1fr; }
   .band__acts { justify-content: flex-start; }

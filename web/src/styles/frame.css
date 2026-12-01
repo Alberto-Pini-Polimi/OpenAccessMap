@@ -116,8 +116,8 @@ main > * { flex: none; }
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--blu);
-  color: var(--accent-ink);
+  background: var(--asfalto);
+  color: var(--giallo);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--fs-18);
@@ -210,3 +210,4 @@ a.foot__cell:hover { background: var(--carta-scura); }
 @media (max-width: 640px) {
   .foot__cell { border-right: 0; border-bottom: 1px solid var(--line-soft); flex-basis: 100%; }
 }
+.bar__account .bar__label { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }

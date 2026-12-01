@@ -64,8 +64,8 @@ export async function drawRoute(map: MLMap, r: RouteResult, onElement?: (el: Rou
   current.set(map, { els: r.elements, on: onElement });
   if (!map.getLayer("r-walk-case")) {
     map.addLayer({ id: "r-transit-line", type: "line", source: "r-transit", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 17, 8], "line-dasharray": [1.2, 1.4] } });
-    map.addLayer({ id: "r-walk-case", type: "line", source: "r-walk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 7, 17, 16] } });
-    map.addLayer({ id: "r-walk", type: "line", source: "r-walk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#0b4ea2", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 10] } });
+    map.addLayer({ id: "r-walk-case", type: "line", source: "r-walk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#15181c", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 8, 17, 17] } });
+    map.addLayer({ id: "r-walk", type: "line", source: "r-walk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f2b705", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4.5, 17, 11] } });
     map.addLayer({ id: "r-stops", type: "symbol", source: "r-stops", layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true, "icon-size": 0.9 }, paint: { "icon-opacity": ["case", ["get", "off"], 0.45, 1] } });
     map.addLayer({ id: "r-elements", type: "symbol", source: "r-elements", layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": false, "icon-padding": 1, "symbol-sort-key": ["-", 10, ["get", "prio"]], "icon-anchor": "bottom", "icon-pitch-alignment": "viewport" } });
     map.addLayer({ id: "r-ends", type: "symbol", source: "r-ends", layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true } });

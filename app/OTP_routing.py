@@ -77,6 +77,11 @@ query trip(
 def get_now_local_iso():
     milan_tz = ZoneInfo("Europe/Rome")
     now = datetime.now(milan_tz)
+    # Solo per prove: OAM_ROUTING_TIME="2026-11-27T09:30" (ora di Milano) calcola come in quel
+    # momento, utile quando il GTFS caricato non copre la data di oggi.
+    fixed = os.getenv("OAM_ROUTING_TIME", "").strip()
+    if fixed:
+        now = datetime.fromisoformat(fixed).replace(tzinfo=milan_tz)
 
     # Formatta in ISO 8601 UTC (OTP richiede UTC)
     # Converti a UTC per evitare problemi di interpretazione del timezone

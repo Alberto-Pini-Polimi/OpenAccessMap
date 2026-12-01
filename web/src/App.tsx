@@ -14,6 +14,7 @@ const Profile = lazy(() => import("./pages/Profile"));
 const Places = lazy(() => import("./pages/Places"));
 const Info = lazy(() => import("./pages/Info"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Welcome = lazy(() => import("./pages/Welcome"));
 
 function Private({ children }: { children: ReactNode }) {
   const { user, ready } = useSession();
@@ -47,6 +48,7 @@ export function App() {
                 <Route path="/example/:id" element={<Result />} />
                 <Route path="/login" element={<Auth mode="login" />} />
                 <Route path="/signup" element={<Auth mode="signup" />} />
+                <Route path="/welcome" element={<Private><Welcome /></Private>} />
                 <Route path="/profile" element={<Private><Profile /></Private>} />
                 <Route path="/places" element={<Private><Places /></Private>} />
                 <Route path="/how-it-works" element={<Info page="how" />} />
