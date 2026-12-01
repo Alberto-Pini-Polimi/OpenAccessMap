@@ -120,7 +120,7 @@ def construct_variables(from_obj, to_obj, on_foot, wheelchair, walkSpeed, when=N
         "dateTime": get_now_local_iso(when), # ora di partenza (in formato ISO locale) viene presa al momento della richiesta
         "timetableView": False,
         "arriveBy": False, # alla destinazione ci arrivo quando voglio ma il trip parte da "dateTime"
-        "searchWindow": 40, # finestra del tempo di partenza
+        "searchWindow": 20, # minuti di partenze considerate: se ne mostra una sola, e sul piano gratuito ogni minuto in più costa secondi
         "modes": {
             "transportModes": [
                 {"transportMode": "bus"},
