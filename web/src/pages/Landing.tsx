@@ -187,7 +187,7 @@ export default function Landing() {
             <Icon name="user" />
             {t("create_account")}
           </Link>
-          <Link to="/login" className="btn btn--line-light btn--lg">
+          <Link to="/login" className="btn btn--ghost btn--lg">
             <Icon name="login" />
             {t("nav_login")}
           </Link>

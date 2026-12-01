@@ -20,7 +20,7 @@ body {
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--blu);
+  caret-color: var(--asfalto);
 }
 
 ::selection {
@@ -65,7 +65,8 @@ a {
 }
 
 a:hover {
-  text-decoration-color: var(--blu);
+  text-decoration-color: var(--giallo);
+  text-decoration-thickness: 3px;
 }
 
 img,
@@ -89,6 +90,7 @@ button {
 
 :focus-visible {
   outline: 3px solid var(--focus);
+  box-shadow: 0 0 0 6px var(--giallo);
   outline-offset: 2px;
   border-radius: 4px;
 }
