@@ -10,6 +10,7 @@ import { Sign } from "../components/Sign";
 import { ExampleCards } from "../components/ExampleCards";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { MapView } from "../map/MapView";
+import { useNoPageZoom } from "../lib/useNoPageZoom";
 import { signKey } from "../map/signImages";
 import { START_SIGN, END_SIGN } from "../signs/registry";
 import { decodePoint, encodePoint } from "../lib/points";
@@ -26,6 +27,7 @@ export default function Planner() {
   const [speed, setSpeed] = useState(user?.prefs.speed ?? 4);
   const [errors, setErrors] = useState<{ from?: string; to?: string }>({});
   const mapRef = useRef<MLMap | null>(null);
+  useNoPageZoom();
   const [sheet, setSheet] = useState<SheetState>("half");
 
   useEffect(() => {
