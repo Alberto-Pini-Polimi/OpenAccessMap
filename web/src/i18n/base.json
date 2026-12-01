@@ -64,8 +64,8 @@
 "Chiudi"
 ],
 "hero_h1": [
-"Routes in Milan you can actually take.",
-"I percorsi a Milano che puoi fare davvero."
+"The right route in Milan, for the way you move.",
+"Il percorso giusto a Milano, per come ti muovi."
 ],
 "hero_p": [
 "OpenAccessMap finds a route around high sidewalks, steps and stations with a broken lift, at the speed you move.",
@@ -81,11 +81,11 @@
 ],
 "hero_open": [
 "Open the planner",
-"Apri il planner"
+"Calcola un percorso"
 ],
 "film_alt": [
 "Map of Milan. The shortest route from Via Melchiorre Gioia to Lima metro station crosses 17 sidewalks without a ramp; Lima has no step-free access; the route is then redrawn to avoid them.",
-"Mappa di Milano. Il percorso più corto da via Melchiorre Gioia alla fermata Lima attraversa 17 marciapiedi senza rampa; Lima non ha un accesso senza gradini; il percorso viene poi ridisegnato per evitarli."
+"Mappa di Milano. Il percorso più corto da via Melchiorre Gioia alla fermata Lima attraversa 17 marciapiedi senza rampa e la fermata Lima non è accessibile; il percorso viene poi ridisegnato per evitarli."
 ],
 "beat_usual": [
 "The shortest way from Via Melchiorre Gioia to Lima is {m} m. It crosses {k} sidewalks without a ramp.",
@@ -93,7 +93,7 @@
 ],
 "beat_station": [
 "In our data, Lima metro station has no step-free access. The lifts of {n} stations are checked every hour.",
-"Nei nostri dati la fermata Lima non ha accesso senza gradini. Gli ascensori di {n} stazioni sono controllati ogni ora."
+"Nei nostri dati la fermata Lima non è accessibile. Controlliamo gli ascensori di {n} stazioni ogni ora."
 ],
 "beat_barriers": [
 "Each orange dot is a barrier mapped in OpenStreetMap. In Milan there are {n}.",
@@ -149,7 +149,7 @@
 ],
 "how_2_h": [
 "Say how you move",
-"Di' come ti muovi"
+"Indica come ti muovi"
 ],
 "how_2_p": [
 "Wheelchair or on foot, with or without public transport, and the speed you keep in km/h.",
@@ -196,8 +196,8 @@
 "Numeri presi da OpenStreetMap, la mappa libera fatta dai suoi utenti."
 ],
 "st_h2": [
-"Stations without step-free access",
-"Stazioni senza accesso senza gradini"
+"Stations that are not accessible",
+"Stazioni non accessibili"
 ],
 "st_p": [
 "{n} of {total} metro stations in today's data. Wheelchair routes do not use them.",
@@ -257,7 +257,7 @@
 ],
 "ex5_d": [
 "Across the city with accessible metro stations and a timed change.",
-"Attraverso la città con stazioni accessibili e un cambio con i tempi."
+"Attraverso la città, con stazioni accessibili e un cambio di mezzo."
 ],
 "ex6_t": [
 "Baracca to Ortomercato, no transit",
@@ -293,7 +293,7 @@
 ],
 "cta_p": [
 "With an account the planner remembers your places and how you move.",
-"Con un account il planner ricorda i tuoi luoghi e come ti muovi."
+"Con un account il sito ricorda i tuoi luoghi e come ti muovi."
 ],
 "footer_about": [
 "OpenAccessMap plans routes for people with reduced mobility in Milan.",
@@ -369,7 +369,7 @@
 ],
 "signup_p": [
 "Your places and settings are saved on this server only.",
-"Luoghi e impostazioni restano solo su questo server."
+"I tuoi luoghi e le tue impostazioni restano solo su OpenAccessMap."
 ],
 "f_mobility": [
 "Your mobility needs (optional)",
@@ -433,11 +433,11 @@
 ],
 "ok_logout": [
 "You are logged out.",
-"Sei uscito."
+"Uscita effettuata."
 ],
 "need_login": [
 "Log in to use the planner.",
-"Accedi per usare il planner."
+"Accedi per calcolare un percorso."
 ],
 "home_h1": [
 "Hello, {name}.",
@@ -649,7 +649,7 @@
 ],
 "res_requested": [
 "Requested at",
-"Richiesto alle"
+"Calcolato il"
 ],
 "res_new": [
 "New route",

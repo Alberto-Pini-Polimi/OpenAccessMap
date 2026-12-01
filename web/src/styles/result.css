@@ -1,7 +1,7 @@
 /* Risultato: riepilogo, tratti collegati da una linea, ostacoli. */
 
 .result__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
-.result__title { font-size: clamp(2.4rem, 4vw, 3.4rem); }
+.result__title { font-size: clamp(1.9rem, 3vw, 2.6rem); }
 .result__state { display: grid; justify-items: start; gap: var(--s3); padding: var(--s5) 0; }
 .result__state--err .icon { color: var(--rosso); }
 .spinner--lg { width: 40px; height: 40px; border-width: 4px; }
@@ -10,7 +10,7 @@
 .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); border: var(--frame-line) solid var(--line); }
 .stats3__cell { display: grid; justify-items: start; gap: 2px; padding: var(--s3) var(--s4); border-right: var(--frame-line) solid var(--line); background: var(--bg); }
 .stats3__cell:last-child { border-right: 0; }
-.stats3__cell strong { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: var(--fs-44); line-height: 0.95; }
+.stats3__cell strong { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-44); line-height: 0.95; }
 .stats3__cell span { font-size: var(--fs-14); font-weight: 700; color: var(--ink-soft); line-height: 1.25; }
 .stats3__cell--warn { background: var(--rosso-chiaro); }
 .stats3__cell--ok { background: var(--verde-chiaro); }

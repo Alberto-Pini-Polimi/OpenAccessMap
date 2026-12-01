@@ -44,11 +44,9 @@ h1,
 h2,
 .poster {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-variation-settings: "opsz" 96;
-  letter-spacing: -0.01em;
-  line-height: 0.88;
+  font-weight: 900;
+  letter-spacing: -0.015em;
+  line-height: 1;
   text-wrap: balance;
 }
 
