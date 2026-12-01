@@ -31,7 +31,9 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
     # dopo la fine del GTFS e OTP non trova mezzi, si ricalcola con gli orari dello stesso giorno
     # della settimana nell'ultima settimana coperta. Il risultato è segnato come "orari stimati".
     map.schedule = None
-    if not on_foot and not _has_transit(otp_patterns):
+    # Solo se OTP ha risposto (percorso a piedi, nessun mezzo): se ha fallito, un secondo calcolo
+    # raddoppierebbe soltanto il carico su un server già lento.
+    if not on_foot and otp_patterns and not _has_transit(otp_patterns):
         now = OTP_routing.get_now_local()
         moved = gtfs_coverage.fallback_moment(now)
         if moved is not None:
