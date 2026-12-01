@@ -1,6 +1,6 @@
 {
-  "streetRoutingTimeout": "30s",
   "routingDefaults": {
+    "streetRoutingTimeout": "30s",
     "itineraryFilters": {
       "debug": "list-all"
     },
