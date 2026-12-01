@@ -5,4 +5,5 @@ shapely
 pyproj
 bcrypt==5.0.0
 flask
-jinja2psycopg[binary]==3.2.3
+jinja2
+psycopg[binary]==3.2.3
