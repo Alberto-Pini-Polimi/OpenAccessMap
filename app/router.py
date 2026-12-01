@@ -35,10 +35,14 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
         now = OTP_routing.get_now_local()
         moved = gtfs_coverage.fallback_moment(now)
         if moved is not None:
-            estimated = OTP_routing.route_OTP(
-                from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
-                walkSpeed=walkSpeed, numberOfPatterns=1, when=moved,
-            )
+            try:
+                estimated = OTP_routing.route_OTP(
+                    from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
+                    walkSpeed=walkSpeed, numberOfPatterns=1, when=moved,
+                )
+            except Exception as e:  # OTP lento o in riavvio: resta il percorso calcolato con gli orari di oggi
+                print(f"⚠️ Orari stimati non disponibili: {e}")
+                estimated = None
             if _has_transit(estimated):
                 otp_patterns = estimated
                 _start, end = gtfs_coverage.coverage()
