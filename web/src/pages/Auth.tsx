@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useI18n } from "../i18n";
 import { useSession, useToast } from "../state";
@@ -32,6 +32,7 @@ export default function Auth({ mode }: { mode: "login" | "signup" }) {
     setErrors((er) => ({ ...er, [k]: "" }));
   };
   const login = mode === "login";
+  useEffect(() => window.scrollTo(0, 0), [step]);
 
   const checkStep1 = () => {
     const er: Record<string, string> = {};
@@ -109,13 +110,14 @@ export default function Auth({ mode }: { mode: "login" | "signup" }) {
           )}
           {(login || step === 1) && (
             <>
-              <Field label={t("f_username")} icon="user" autoComplete="username" value={form.username} onChange={set("username")} error={errors.username} maxLength={LIMITS.username} required />
-              {!login && <Field label={t("f_email")} type="email" icon="mail" autoComplete="email" value={form.email} onChange={set("email")} error={errors.email} maxLength={LIMITS.email} required />}
+              <Field label={t("f_username")} icon="user" autoComplete="username" placeholder={t("ph_username")} value={form.username} onChange={set("username")} error={errors.username} maxLength={LIMITS.username} required />
+              {!login && <Field label={t("f_email")} type="email" icon="mail" autoComplete="email" placeholder={t("ph_email")} value={form.email} onChange={set("email")} error={errors.email} maxLength={LIMITS.email} required />}
               <Field
                 label={t("f_password")}
                 type="password"
                 icon="key"
                 autoComplete={login ? "current-password" : "new-password"}
+                placeholder={login ? t("ph_password_login") : t("ph_password")}
                 value={form.password}
                 onChange={set("password")}
                 error={errors.password}
@@ -137,7 +139,7 @@ export default function Auth({ mode }: { mode: "login" | "signup" }) {
                 <label htmlFor="mob" className="field__label">
                   {t("f_mobility")}
                 </label>
-                <textarea id="mob" className="textarea" value={form.mobility} onChange={set("mobility")} maxLength={LIMITS.mobility} aria-describedby="mob-h" />
+                <textarea id="mob" className="textarea" value={form.mobility} onChange={set("mobility")} maxLength={LIMITS.mobility} aria-describedby="mob-h" placeholder={t("ph_mobility")} />
                 <p id="mob-h" className="field__hint">
                   {t("f_mobility_hint")} {form.mobility.length}/{LIMITS.mobility}
                 </p>

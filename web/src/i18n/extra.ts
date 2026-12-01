@@ -184,6 +184,17 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   show_less: ["Show fewer", "Mostra meno"],
   e_too_many_places: ["You can save up to 100 places. Delete one to add another.", "Puoi salvare fino a 100 luoghi. Eliminane uno per aggiungerne un altro."],
 
+  ph_username: ["e.g. giulia.rossi", "es. giulia.rossi"],
+  ph_email: ["name@example.com", "nome@esempio.it"],
+  ph_password: ["At least 8 characters", "Almeno 8 caratteri"],
+  ph_password_login: ["Your password", "La tua password"],
+  ph_password_new: ["New password, at least 8 characters", "Nuova password, almeno 8 caratteri"],
+  ph_password_repeat: ["Type it again", "Riscrivila uguale"],
+  ph_current: ["The password you use now", "La password che usi ora"],
+  ph_place_name: ["e.g. Home, Physio, Grandma's", "es. Casa, Fisioterapia, Dalla nonna"],
+  ph_mobility: ["e.g. electric wheelchair, I avoid slopes over 5%", "es. sedia a rotelle elettrica, evito le salite oltre il 5%"],
+  ph_confirm_username: ["Your username", "Il tuo nome utente"],
+
   // errori dell'API
   e_bad_credentials: ["Wrong username or password.", "Nome utente o password sbagliati."],
   e_too_many_attempts: ["Too many attempts. Wait five minutes and try again.", "Troppi tentativi. Aspetta cinque minuti e riprova."],

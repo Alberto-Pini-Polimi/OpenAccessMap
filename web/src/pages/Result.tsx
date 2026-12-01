@@ -57,7 +57,7 @@ export default function Result() {
       .then((b) => {
         if (!alive || !map.style) return;
         bounds.current = b;
-        map.fitBounds(b, { padding: { top: 80, bottom: 80, left: 80, right: 80 }, pitch: 52, bearing: -14, duration: 1600, maxZoom: 17 });
+        map.fitBounds(b, { padding: routePadding(map), pitch: 52, bearing: -14, duration: 1600, maxZoom: 17 });
       })
       .catch((e) => console.error(e));
     return () => {
@@ -65,7 +65,7 @@ export default function Result() {
     };
   }, [mapReady, state]);
 
-  const fit = () => bounds.current && mapRef.current?.fitBounds(bounds.current, { padding: 80, pitch: mapRef.current?.getPitch() ?? 52, duration: 900, maxZoom: 17 });
+  const fit = () => bounds.current && mapRef.current && mapRef.current.fitBounds(bounds.current, { padding: routePadding(mapRef.current), pitch: mapRef.current?.getPitch() ?? 52, duration: 900, maxZoom: 17 });
   const focus = (el: RouteElement) => {
     setPicked(el);
     mapRef.current?.flyTo({ center: [el.lon, el.lat], zoom: 18, pitch: Math.max(mapRef.current?.getPitch() ?? 0, 45), duration: 1100 });
@@ -140,3 +140,11 @@ export default function Result() {
   );
 }
 
+
+/** Margini per inquadrare il percorso: su telefono si toglie lo spazio coperto dal foglio. */
+function routePadding(map: MLMap) {
+  const h = map.getContainer().clientHeight;
+  const sheet = document.querySelector<HTMLElement>(".sheet");
+  const covered = window.matchMedia("(max-width: 900px)").matches && sheet ? Math.min(sheet.offsetHeight, h * 0.6) : 0;
+  return { top: 60, left: 50, right: 70, bottom: 50 + covered };
+}
