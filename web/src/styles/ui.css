@@ -22,18 +22,18 @@
   white-space: nowrap;
   transition: background var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), color var(--t-fast);
 }
-.btn:hover { transform: translateY(-1px); }
+@media (hover: hover) { .btn:hover { transform: translateY(-1px); } }
 .btn:active { transform: translateY(1px); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; }
 .btn--primary { --b-bg: var(--giallo); --b-fg: var(--asfalto); --b-line: var(--asfalto); }
-.btn--primary:hover { --b-bg: var(--giallo-acceso); }
+@media (hover: hover) { .btn--primary:hover { --b-bg: var(--giallo-acceso); } }
 .btn--ink { --b-bg: var(--asfalto); --b-fg: var(--lastra); }
 .btn--paper { --b-bg: var(--lastra); }
-.btn--paper:hover, .btn--ghost:hover { --b-bg: var(--carta-scura); }
+@media (hover: hover) { .btn--paper:hover, .btn--ghost:hover { --b-bg: var(--carta-scura); } }
 .btn--ghost { --b-bg: transparent; }
 .btn--danger { --b-bg: var(--rosso); --b-fg: var(--lastra); --b-line: var(--rosso); }
 .btn--line-light { --b-bg: transparent; --b-fg: var(--lastra); --b-line: var(--lastra); }
-.btn--line-light:hover { --b-bg: rgb(255 255 255 / 0.12); }
+@media (hover: hover) { .btn--line-light:hover { --b-bg: rgb(255 255 255 / 0.12); } }
 .btn--lg { min-height: 54px; padding: 0 var(--s6); font-size: var(--fs-18); }
 .btn--sm { min-height: 38px; padding: 0 var(--s4); font-size: var(--fs-14); }
 .btn--block { width: 100%; }
@@ -48,7 +48,7 @@
   background: transparent;
   color: inherit;
 }
-.iconbtn:hover { background: var(--carta-scura); }
+@media (hover: hover) { .iconbtn:hover { background: var(--carta-scura); } }
 
 .chip {
   display: inline-flex;
@@ -109,7 +109,7 @@
   background: var(--surface);
   transition: box-shadow var(--t-fast) var(--ease-out);
 }
-.field__box:focus-within, .place__box:focus-within { box-shadow: 0 0 0 4px var(--giallo); border-color: var(--asfalto); }
+.field__box:focus-within, .place__box:focus-within { border-color: var(--asfalto); box-shadow: inset 0 0 0 1px var(--asfalto), 0 0 0 3px rgb(242 183 5 / 0.38); }
 .field__box input, .place__box input {
   flex: 1;
   min-width: 0;
@@ -121,7 +121,7 @@
 }
 .field__icon { color: var(--ink-muted); }
 .field__eye { display: inline-flex; align-items: center; border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--ink-soft); }
-.field__eye:hover { background: var(--carta-scura); }
+@media (hover: hover) { .field__eye:hover { background: var(--carta-scura); } }
 .field__hint { font-size: var(--fs-14); color: var(--ink-soft); }
 .field__error {
   display: flex;
@@ -132,6 +132,7 @@
   font-size: var(--fs-14);
 }
 .field--err .field__box, .place--err .place__box { border-color: var(--rosso); }
+textarea.textarea:focus-visible { border-color: var(--asfalto); box-shadow: inset 0 0 0 1px var(--asfalto), 0 0 0 3px rgb(242 183 5 / 0.38); }
 textarea.textarea {
   width: 100%;
   min-height: 96px;
@@ -158,7 +159,7 @@ textarea.textarea {
 }
 .toggle.is-on { background: var(--giallo-chiaro); }
 .toggle input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-.toggle:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.toggle:has(input:focus-visible) { outline: 2.5px solid var(--focus); outline-offset: 2px; }
 .toggle__pict {
   display: grid;
   place-items: center;
@@ -274,7 +275,13 @@ textarea.textarea {
 }
 .place__opt .icon { margin-top: 2px; color: var(--ink-soft); }
 .place__opt.is-active { background: var(--giallo-chiaro); }
+.place__opt--me { font-weight: 700; border-bottom: 1px solid var(--line-soft); border-radius: 8px 8px 0 0; }
+.place__opt--me .icon { color: var(--ink); }
 .place__opt-title { display: block; font-weight: 700; }
 .place__opt-detail { display: block; font-size: var(--fs-14); color: var(--ink-soft); }
 .place__note { padding: var(--s2) var(--s3); color: var(--ink-soft); font-size: var(--fs-14); }
 
+/* testi lunghi (traduzioni, nomi dei luoghi): il pulsante va a capo invece di uscire dal contenitore */
+.btn { max-width: 100%; }
+.btn > span, .btn { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .btn { white-space: normal; text-align: center; line-height: 1.2; } }

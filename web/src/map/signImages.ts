@@ -16,9 +16,10 @@ function svgFor(sign: Sign, px: number): string {
   const ob = sign.container === "c-obstacle";
   const color = ob ? "#15181C" : "#FFFFFF";
   const pict = p
-    ? `<svg x="${ob ? 13 : 10}" y="${ob ? 18 : 10}" width="${ob ? 22 : 28}" height="${ob ? 22 : 28}" viewBox="${p.viewBox}" color="${color}">${p.body.replace(/currentColor/g, color)}</svg>`
+    ? `<svg x="${ob ? 13 : 10}" y="${ob ? 19.5 : 10}" width="${ob ? 22 : 28}" height="${ob ? 22 : 28}" viewBox="${p.viewBox}" color="${color}">${p.body.replace(/currentColor/g, color)}</svg>`
     : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 48 48">${c?.body ?? ""}${pict}</svg>`;
+  const strike = ob && p ? (symbols.get("x-blocked")?.body ?? "") : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 48 48">${c?.body ?? ""}${pict}${strike}</svg>`;
 }
 
 const keyOf = (s: Sign) => `sign:${s.container}/${s.pictogram ?? ""}`;

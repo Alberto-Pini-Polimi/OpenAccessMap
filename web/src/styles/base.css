@@ -62,9 +62,11 @@ a {
   text-underline-offset: 0.2em;
 }
 
-a:hover {
-  text-decoration-color: var(--giallo);
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  a:hover {
+    text-decoration-color: var(--giallo);
+    text-decoration-thickness: 3px;
+  }
 }
 
 img,
@@ -87,10 +89,17 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
-  box-shadow: 0 0 0 6px var(--giallo);
+  outline: 2.5px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 4px;
+}
+/* I campi di testo mostrano il fuoco sul loro contenitore, non con un secondo riquadro dentro. */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+/* Tocco e clic non lasciano anelli: il fuoco si vede solo con la tastiera. */
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 input::placeholder,

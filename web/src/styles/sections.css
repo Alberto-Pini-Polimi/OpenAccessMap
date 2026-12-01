@@ -36,8 +36,10 @@
   border-bottom: var(--frame-line) solid var(--line);
   overflow: hidden;
 }
-.cell .sign { margin-bottom: auto; }
+.cell__row { display: flex; align-items: center; gap: var(--s3); margin-top: auto; }
+.cell__row .sign { flex: none; }
 .cell .tag { position: absolute; top: var(--s5); right: var(--s5); }
+@media (max-width: 720px) { .cell .tag { position: static; align-self: flex-start; } }
 .cell__num {
   font-family: var(--font-display);
  
@@ -138,14 +140,14 @@
   background: var(--surface);
   transition: background var(--t-fast) var(--ease-out);
 }
-.example__link:hover { background: var(--carta-scura); }
+@media (hover: hover) { .example__link:hover { background: var(--carta-scura); } }
 .example__route { display: flex; align-items: center; gap: 6px; }
 .example__route i { flex: 1; height: 6px; border-radius: 3px; background: var(--giallo); box-shadow: 0 0 0 1px var(--asfalto); }
 .example__h { font-size: var(--fs-22); line-height: 1.15; }
 .example__p { color: var(--ink-soft); }
 .example__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .example__go { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; text-decoration: underline; text-decoration-color: var(--giallo); text-decoration-thickness: 3px; text-underline-offset: 0.25em; }
-.example__link:hover .example__go .icon { transform: translateX(4px); }
+@media (hover: hover) { .example__link:hover .example__go .icon { transform: translateX(4px); } }
 .example__go .icon { transition: transform var(--t-fast) var(--ease-out); }
 
 /* fascia finale */
