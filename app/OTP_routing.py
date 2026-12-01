@@ -66,6 +66,17 @@ query trip(
           points
           length
         }
+        steps {
+          distance
+          relativeDirection
+          streetName
+          exit
+          stayOn
+          area
+          bogusName
+          latitude
+          longitude
+        }
       }
     }
   }

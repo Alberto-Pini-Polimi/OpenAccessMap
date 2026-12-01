@@ -10,7 +10,7 @@ e JavaScript sparso ogni pagina reinventava i suoi componenti. Il backend Python
 SQLite, monitor orario) funziona e resta.
 
 ## Decisione
-- **React 19 + Vite 8 + React Router 8** in `web/`, compilato in `web/dist` e servito da Flask
+- **React 19 + Vite 8 + React Router 8** in `frontend/`, compilato in `frontend/dist` e servito da Flask
   (`main.py`, rotta `spa`): stesso servizio su Render, nessun server Node in produzione.
 - **API JSON `/api/v2`** in `app/api.py`, scritta sopra le funzioni del backend (non avvolge le
   vecchie viste HTML come il ponte `/api/v1` di `feature/frontend-redesign`). Errori come codici
@@ -21,7 +21,7 @@ SQLite, monitor orario) funziona e resta.
   OSM con tipo; la mappa folium resta per compatibilità.
 - Copertina: **GSAP ScrollTrigger + Lenis** guidano una regia di camera pura (`landing/story.ts`);
   con `prefers-reduced-motion` la mappa è ferma e i capitoli diventano un elenco.
-- Modelli 3D opzionali (Meshy, GLB in `web/public/models/`) in un livello three.js che condivide
+- Modelli 3D opzionali (Meshy, GLB in `frontend/public/models/`) in un livello three.js che condivide
   la camera: se i file mancano la storia resta completa.
 
 ## Alternative
@@ -38,5 +38,5 @@ SQLite, monitor orario) funziona e resta.
 - Senza WebGL ogni mappa mostra un'alternativa (immagine o testo).
 
 ## Come verificarla
-`npm run build` in `web/`; `python app/main.py` serve `/` e `/api/v2/stats`; foto Playwright
+`npm run build` in `frontend/`; `python app/main.py` serve `/` e `/api/v2/stats`; foto Playwright
 della copertina a 8 momenti dello scroll e di tutte le pagine (1440 e 390 px).

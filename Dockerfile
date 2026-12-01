@@ -1,9 +1,9 @@
-# Interfaccia React compilata a parte (Node), poi copiata in web/dist.
+# Interfaccia React compilata a parte (Node), poi copiata in frontend/dist.
 FROM node:22-slim AS web
-WORKDIR /web
-COPY web/package.json web/package-lock.json ./
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY web/ ./
+COPY frontend/ ./
 RUN npm run build
 
 # Usa un'immagine Python leggera ma completa
@@ -20,7 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copia l'intero progetto dentro il container
 COPY . /app
-COPY --from=web /web/dist /app/web/dist
+COPY --from=web /frontend/dist /app/frontend/dist
 
 # Crea la cartella template di backup per inizializzare il volume montato dall'host se vuoto
 RUN cp -r /app/data /app/data_template

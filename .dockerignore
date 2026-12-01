@@ -16,5 +16,5 @@ film/
 .impeccable/
 
 # interfaccia React: le dipendenze si installano nella fase Node
-web/node_modules/
-web/dist/
+frontend/node_modules/
+frontend/dist/
