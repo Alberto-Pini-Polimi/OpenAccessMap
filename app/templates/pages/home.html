@@ -1,0 +1,57 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ t('nav_home') }} · OpenAccessMap{% endblock %}
+{% block body_class %}page-app{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+{% endblock %}
+{% block content %}
+<div class="mapview">
+  <div class="mapview__map" id="home-map" data-favourites='{{ fav_json|tojson }}' aria-hidden="true"></div>
+  <div class="mapview__panel">
+    <section class="panel sheet" aria-labelledby="home-title">
+      <h1 id="home-title" class="h-page">{{ t('home_h1', name=user.username) }}</h1>
+      <a class="where__box" href="{{ url_for('dashboard') }}">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>{{ t('home_where') }}</span>
+      </a>
+
+      <h2 class="h-sub">{{ t('home_saved') }}</h2>
+      {% if favourites %}
+        <ul class="saved-list">
+          {% for f in favourites %}
+          <li class="saved">
+            <svg class="icon icon--access" aria-hidden="true"><use href="#i-star"/></svg>
+            <span class="saved__name">{{ f.label }}</span>
+            <a class="btn btn--ghost btn--small" href="{{ url_for('dashboard', **{'from': f.id}) }}">{{ t('home_go_from') }}</a>
+            <a class="btn btn--ghost btn--small" href="{{ url_for('dashboard', to=f.id) }}">{{ t('home_go_to') }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">{{ t('home_no_saved') }}</p>
+      {% endif %}
+      <p><a href="{{ url_for('places') }}">{{ t('home_manage') }}</a></p>
+
+      <div class="sheet__row">
+        <h2 class="h-sub">{{ t('home_prefs') }}</h2>
+        <a class="btn btn--ghost btn--small" href="{{ url_for('profile') }}"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>{{ t('home_edit') }}</a>
+      </div>
+      {% include "partials/prefs_summary.html" %}
+
+      {% if closed_stations %}
+      <details class="disclosure">
+        <summary><svg class="icon icon--off" aria-hidden="true"><use href="#i-station-off"/></svg>{{ t('st_h2') }} <span class="num">({{ closed_stations|length }})</span></summary>
+        <p class="muted">{{ t('st_p', n=closed_stations|length, total=total_stations) }}</p>
+        <ul class="station-list station-list--compact">{% for s in closed_stations %}<li>{{ s }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/mapkit.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/home.js') }}" defer></script>
+{% endblock %}

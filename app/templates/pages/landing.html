@@ -1,0 +1,197 @@
+{% extends "layouts/base.html" %}
+{% block title %}OpenAccessMap · {{ t('brand_line') }}{% endblock %}
+{% block body_class %}page-landing{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+  <link rel="preload" href="{{ url_for('static', filename='film/map.json') }}" as="fetch" crossorigin>
+{% endblock %}
+
+{% set logged = session.get('user_id') %}
+{% block content %}
+<section class="film" id="film" aria-labelledby="hero-title" data-map="{{ url_for('static', filename='film/map.json') }}">
+  <div class="film__stage">
+    <div class="film__plane" id="film-plane">
+      <canvas class="film__canvas" id="film-canvas" role="img" aria-label="{{ t('film_alt') }}"></canvas>
+    </div>
+    <img class="film__poster" src="{{ url_for('static', filename='film/poster.jpg') }}" alt="" width="1920" height="1080">
+    <div class="film__seam-fade"></div>
+
+    <div class="beat beat--hero" data-beat-in="-0.1" data-beat-peak="0" data-beat-out="0.15">
+      <div class="panel panel--hero">
+        <h1 id="hero-title">{{ t('hero_h1') }}</h1>
+        <p class="lead">{{ t('hero_p') }}</p>
+        <div class="hero__trip" aria-hidden="true">
+          <span class="trip__row"><svg class="icon icon--access"><use href="#i-start"/></svg>Via Melchiorre Gioia</span>
+          <span class="trip__row"><svg class="icon icon--ink"><use href="#i-pin"/></svg>Lima (M1)</span>
+        </div>
+        <div class="actions">
+          <a class="btn btn--primary" href="#examples">{{ t('hero_try') }}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          {% if logged %}
+            <a class="btn btn--secondary" href="{{ url_for('dashboard') }}">{{ t('hero_open') }}</a>
+          {% else %}
+            <a class="btn btn--secondary" href="{{ url_for('signup') }}">{{ t('hero_plan') }}</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="beat beat--note" data-beat-in="0.19" data-beat-peak="0.25" data-beat-out="0.38">
+      <p class="panel panel--beat"><svg class="icon icon--obstacle" aria-hidden="true"><use href="#i-kerb"/></svg>
+        <span>{{ t('beat_usual', m=fmt_int(film.usualM), k=film.usualKerbs) }}</span></p>
+    </div>
+    <div class="beat beat--note" data-beat-in="0.40" data-beat-peak="0.44" data-beat-out="0.54">
+      <p class="panel panel--beat"><svg class="icon icon--off" aria-hidden="true"><use href="#i-station-off"/></svg>
+        <span>{{ t('beat_station', n=total_stations or 126) }}</span></p>
+    </div>
+    <div class="beat beat--note" data-beat-in="0.55" data-beat-peak="0.6" data-beat-out="0.69">
+      <p class="panel panel--beat"><svg class="icon icon--obstacle" aria-hidden="true"><use href="#i-dots"/></svg>
+        <span>{{ t('beat_barriers', n=fmt_int(stats.barriers)) }}</span></p>
+    </div>
+    <div class="beat beat--note" data-beat-in="0.71" data-beat-peak="0.78" data-beat-out="0.9">
+      <p class="panel panel--beat"><svg class="icon icon--access" aria-hidden="true"><use href="#i-wheel"/></svg>
+        <span>{{ t('beat_access', m=fmt_int(film.accessM), d=fmt_int(film.accessM - film.usualM)) }}</span></p>
+    </div>
+    <div class="beat beat--end" data-beat-in="0.9" data-beat-peak="0.96" data-beat-out="2">
+      <div class="panel panel--beat panel--end">
+        <p class="end__title">{{ t('beat_end') }}</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="#examples">{{ t('hero_try') }}</a>
+          <a class="btn btn--secondary" href="{{ url_for('dashboard') if logged else url_for('signup') }}">{{ t('hero_open') if logged else t('hero_plan') }}</a>
+        </div>
+      </div>
+    </div>
+
+    <ol class="chapters" id="chapters" aria-label="{{ t('chapters') }}">
+      <li data-at="0">{{ t('ch_city') }}</li>
+      <li data-at="0.179">{{ t('ch_usual') }}</li>
+      <li data-at="0.393">{{ t('ch_station') }}</li>
+      <li data-at="0.536">{{ t('ch_barriers') }}</li>
+      <li data-at="0.679">{{ t('ch_access') }}</li>
+    </ol>
+    <div class="chapter-rail" aria-hidden="true"><span id="chapter-bar"></span></div>
+    <p class="film__note">{{ t('film_note') }}</p>
+  </div>
+</section>
+
+<div class="after-film">
+  <section class="band how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">{{ t('how_h2') }}</h2>
+      <ol class="steps">
+        <li class="step">
+          <div class="step__ui" aria-hidden="true">
+            <div class="mini-field"><svg class="icon icon--access"><use href="#i-start"/></svg><span>Via Melchiorre Gioia</span></div>
+            <div class="mini-field"><svg class="icon icon--ink"><use href="#i-pin"/></svg><span>Lima</span></div>
+          </div>
+          <h3>{{ t('how_1_h') }}</h3>
+          <p>{{ t('how_1_p') }}</p>
+        </li>
+        <li class="step">
+          <div class="step__ui" aria-hidden="true">
+            <div class="mini-switch is-on"><svg class="icon"><use href="#i-wheel"/></svg><span>{{ t('opt_wheel') }}</span><i></i></div>
+            <div class="mini-switch"><svg class="icon"><use href="#i-bus"/></svg><span>{{ t('opt_foot') }}</span><i></i></div>
+            <div class="mini-speed"><span>{{ t('opt_speed') }}</span><b class="num">3 km/h</b></div>
+          </div>
+          <h3>{{ t('how_2_h') }}</h3>
+          <p>{{ t('how_2_p') }}</p>
+        </li>
+        <li class="step">
+          <div class="step__ui step__ui--route" aria-hidden="true">
+            <svg viewBox="0 0 220 120" class="mini-route" preserveAspectRatio="xMidYMid slice"><rect width="220" height="120" fill="#ecece8"/><path d="M0 34h220M0 86h220M60 0v120M150 0v120" stroke="#fff" stroke-width="10"/><path d="M24 100 60 86V34l90 0v-20" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path d="M24 100 60 86V34l90 0v-20" fill="none" stroke="#0b4ea2" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="m104 72 9 15h-18z" fill="#c2470a" stroke="#fff" stroke-width="2"/><path d="m180 72 9 15h-18z" fill="#c2470a" stroke="#fff" stroke-width="2"/><circle cx="24" cy="100" r="6" fill="#fff" stroke="#0b4ea2" stroke-width="3.5"/><circle cx="150" cy="14" r="6" fill="#15181c"/></svg>
+          </div>
+          <h3>{{ t('how_3_h') }}</h3>
+          <p>{{ t('how_3_p') }}</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band data" aria-labelledby="data-title">
+    <div class="wrap data__grid">
+      <div class="data__intro">
+        <h2 id="data-title">{{ t('data_h2') }}</h2>
+        <p class="muted">{{ t('data_note') }}</p>
+      </div>
+      <dl class="figures">
+        <div class="figure figure--wide"><dt>{{ t('data_barriers', motor=fmt_int(stats.motor), visual=fmt_int(stats.visual)) }}</dt><dd class="num">{{ fmt_int(stats.barriers) }}</dd></div>
+        <div class="figure"><dt><svg class="icon icon--obstacle" aria-hidden="true"><use href="#i-kerb"/></svg>{{ t('data_kerbs') }}</dt><dd class="num">{{ fmt_int(stats.kerbs) }}</dd></div>
+        <div class="figure"><dt><svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg>{{ t('data_crossings') }}</dt><dd class="num">{{ fmt_int(stats.crossings) }}</dd></div>
+        <div class="figure"><dt><svg class="icon icon--access" aria-hidden="true"><use href="#i-lift"/></svg>{{ t('data_lifts') }}</dt><dd class="num">{{ fmt_int(stats.lifts) }}</dd></div>
+        <div class="figure"><dt><svg class="icon" aria-hidden="true"><use href="#i-metro"/></svg>{{ t('data_stations') }}</dt><dd class="num">{{ total_stations or 126 }}</dd></div>
+        <div class="figure figure--full"><dt>{{ t('data_points') }}</dt><dd class="num">{{ fmt_int(stats.points) }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="band stations" aria-labelledby="st-title">
+    <div class="wrap stations__grid">
+      <div>
+        <h2 id="st-title">{{ t('st_h2') }}</h2>
+        {% if closed_stations %}
+          <p>{{ t('st_p', n=closed_stations|length, total=total_stations) }}</p>
+        {% else %}
+          <p>{{ t('st_empty') }}</p>
+        {% endif %}
+      </div>
+      {% if closed_stations %}
+      <ul class="station-list">
+        {% for s in closed_stations %}<li><svg class="icon icon--off" aria-hidden="true"><use href="#i-station-off"/></svg>{{ s }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="band examples" id="examples" aria-labelledby="ex-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="ex-title">{{ t('ex_h2') }}</h2>
+        <p class="muted">{{ t('ex_p') }}</p>
+      </div>
+      <ul class="example-grid">
+        {% for ex in examples %}
+        <li>
+          <a class="example" href="{{ url_for('debug_route', path_id=ex.id) }}" data-loading>
+            <span class="example__n num">{{ ex.id }}</span>
+            <span class="example__t">{{ t(ex.key ~ '_t') }}</span>
+            <span class="example__d">{{ t(ex.key ~ '_d') }}</span>
+            <span class="example__tags">
+              <span class="tag"><svg class="icon" aria-hidden="true"><use href="#i-wheel"/></svg>{{ t('mode_wheel') }}</span>
+              <span class="tag">{{ t('mode_transit') if ex.transit else t('mode_nontransit') }}</span>
+              <span class="tag num">{{ ex.speed }} km/h</span>
+            </span>
+            <span class="example__go">{{ t('ex_open') }}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band closing" aria-labelledby="cov-title">
+    <div class="wrap closing__grid">
+      <div class="closing__cov">
+        <h2 id="cov-title">{{ t('cov_h2') }}</h2>
+        <p>{{ t('cov_p') }}</p>
+      </div>
+      <div class="closing__cta panel">
+        <h2 class="h3">{{ t('cta_h2') }}</h2>
+        <p>{{ t('cta_p') }}</p>
+        <div class="actions">
+          {% if logged %}
+            <a class="btn btn--primary" href="{{ url_for('dashboard') }}">{{ t('hero_open') }}</a>
+          {% else %}
+            <a class="btn btn--primary" href="{{ url_for('signup') }}">{{ t('nav_signup') }}</a>
+            <a class="btn btn--secondary" href="{{ url_for('login') }}">{{ t('nav_login') }}</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% include "partials/loading.html" %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/lenis.min.js') }}" defer></script>
+  <script type="module" src="{{ url_for('static', filename='js/landing.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ t('res_h1') }} · OpenAccessMap{% endblock %}
+{% block body_class %}page-app page-result{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% endblock %}
+{% set q = inputQueryVars %}
+{% set total_s = resultData|sum(attribute='duration') if resultData else 0 %}
+{% set total_m = resultData|sum(attribute='distance') if resultData else 0 %}
+{% block content %}
+<div class="mapview mapview--result">
+  <div class="mapview__map">
+    {# Iframe della mappa Folium: aggiungiamo solo uno stile per le tile, il contenuto resta quello del backend #}
+    <iframe class="result-map" title="{{ t('res_map') }}" srcdoc="{{ result|replace('</head>', '<style>.leaflet-tile-pane{filter:saturate(.22) contrast(.92) brightness(1.06)}</style></head>') }}"></iframe>
+  </div>
+  <div class="mapview__panel">
+    <section class="panel sheet" aria-labelledby="res-title">
+      <p class="eyebrow-route">
+        <svg class="icon icon--access" aria-hidden="true"><use href="#i-start"/></svg><span>{{ q.from_label or '%.4f, %.4f'|format(q.from_coordinates.latitude, q.from_coordinates.longitude) }}</span>
+      </p>
+      <p class="eyebrow-route">
+        <svg class="icon icon--ink" aria-hidden="true"><use href="#i-pin"/></svg><span>{{ q.to_label or '%.4f, %.4f'|format(q.to_coordinates.latitude, q.to_coordinates.longitude) }}</span>
+      </p>
+      <h1 id="res-title" class="h-page">{% if example %}{{ t(example.key ~ '_t') }}{% else %}{{ t('res_h1') }}{% endif %}</h1>
+      {% if example %}<p class="muted">{{ t('res_example') }} · {{ t(example.key ~ '_d') }}</p>{% endif %}
+
+      <div class="summary">
+        <p class="summary__time"><span class="num">{{ (total_s // 60)|int }}</span> {{ t('minutes') }}</p>
+        {% if resultData %}
+        <p class="summary__span num">{{ resultData[0].start_time }}–{{ resultData[-1].end_time }}{% if total_m %} · {{ fmt_int(total_m) }} m{% endif %}</p>
+        {% endif %}
+      </div>
+
+      <h2 class="h-sub">{{ t('res_legs') }}</h2>
+      <ol class="legs">
+        {% for leg in resultData %}
+        {% set m = leg.mode %}
+        {% set icon = {'FOOT': ('i-wheel' if q.wheelchair else 'i-walk'), 'BUS': 'i-bus', 'TRAM': 'i-tram', 'METRO': 'i-metro', 'SUBWAY': 'i-metro', 'RAIL': 'i-train'}.get(m, 'i-bus') %}
+        {% set label_key = ('m_FOOT_wheel' if q.wheelchair else 'm_FOOT') if m == 'FOOT' else ('m_' ~ m if m in ['BUS','TRAM','METRO','RAIL'] else ('m_METRO' if m == 'SUBWAY' else 'm_OTHER')) %}
+        <li class="leg leg--{{ 'walk' if m == 'FOOT' else 'transit' }}">
+          <span class="leg__icon"><svg class="icon" aria-hidden="true"><use href="#{{ icon }}"/></svg></span>
+          <div class="leg__body">
+            <p class="leg__title">{{ t(label_key) }}{% if leg.line_name and m != 'FOOT' %} <span class="line-badge">{{ leg.line_name }}</span>{% endif %}</p>
+            <p class="leg__places">{{ t('res_from_to', a=leg.start_name, b=leg.end_name) }}</p>
+            <p class="leg__meta num">{{ leg.start_time }}–{{ leg.end_time }} · {{ (leg.duration|int // 60) }} {{ t('minutes') }}{% if leg.distance %} · {{ fmt_int(leg.distance) }} m{% endif %}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+
+      <h2 class="h-sub">{{ t('res_legend') }}</h2>
+      <ul class="legend">
+        <li><span class="legend__route" aria-hidden="true"></span>{{ t('lg_route') }}</li>
+        <li><img src="{{ url_for('static', filename='img/legend-barrier.svg') }}" alt="" width="22" height="22">{{ t('lg_barrier') }}</li>
+        <li><img src="{{ url_for('static', filename='img/legend-facilitator.svg') }}" alt="" width="22" height="22">{{ t('lg_facilitator') }}</li>
+        <li><img src="{{ url_for('static', filename='img/legend-infra.svg') }}" alt="" width="22" height="22">{{ t('lg_infra') }}</li>
+      </ul>
+      <p class="muted small">{{ t('lg_streetview') }}</p>
+
+      <details class="disclosure">
+        <summary>{{ t('res_settings') }}</summary>
+        <dl class="kv">
+          <div><dt>{{ t('opt_wheel') }}</dt><dd>{{ t('yes') if q.wheelchair else t('no') }}</dd></div>
+          <div><dt>{{ t('opt_foot') }}</dt><dd>{{ t('yes') if q.on_foot else t('no') }}</dd></div>
+          <div><dt>{{ t('opt_speed') }}</dt><dd class="num">{{ '%g' % q.speed }} km/h</dd></div>
+          <div><dt>{{ t('res_start') }}</dt><dd class="num">{{ '%.5f, %.5f'|format(q.from_coordinates.latitude, q.from_coordinates.longitude) }}</dd></div>
+          <div><dt>{{ t('res_arrival') }}</dt><dd class="num">{{ '%.5f, %.5f'|format(q.to_coordinates.latitude, q.to_coordinates.longitude) }}</dd></div>
+          <div><dt>{{ t('res_requested') }}</dt><dd class="num">{{ q.dateTime }}</dd></div>
+        </dl>
+      </details>
+
+      <div class="actions">
+        {% if session.get('user_id') %}
+          <a class="btn btn--primary" href="{{ url_for('dashboard') }}">{{ t('res_new') }}</a>
+        {% else %}
+          <a class="btn btn--primary" href="{{ url_for('signup') }}">{{ t('hero_plan') }}</a>
+          <a class="btn btn--secondary" href="{{ url_for('home') }}#examples">{{ t('nav_examples') }}</a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

@@ -10,3 +10,7 @@ data/OTP_data/graph.obj
 data/OTP_data/**/tmp_gtfs_unzip
 data/database.db
 app/DB/database.db
+
+# progetto Remotion del film: non serve nell'immagine
+film/
+.impeccable/
