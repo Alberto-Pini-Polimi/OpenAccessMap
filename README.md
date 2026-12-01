@@ -57,6 +57,34 @@ Additionally, a table-based route is proposed:
 
 At the very bottom, all the parameters the server used to compute the route are displayed.
 
+## Interface (2026 redesign)
+
+The web interface is bilingual (English default, Italian) and built with Flask templates, a token-based design system and no front-end build step.
+
+| Page | Route | What it does |
+| --- | --- | --- |
+| Cover | `/` | A map of Milan drawn live in the browser and driven by scroll: the shortest route from Via Melchiorre Gioia to Lima crosses 17 kerbs not marked as lowered, Lima has no step-free access, then the accessible route is redrawn around them. Below: how a route is calculated, real data counts, stations without step-free access, six example routes (no account needed). |
+| Home | `/home` | Saved places, default settings, stations without step-free access today. |
+| Plan | `/dashboard` | Start and arrival by address (Nominatim, limited to Milan) or saved place, wheelchair / no transit / speed, map preview. Same form fields as before. |
+| Result | POST `/dashboard`, `/debug-route?path_id=1..6` | Route map with obstacles and Street View links, legs with times and lines, settings used. |
+| Profile, Places | `/profile`, `/places` | Edit account and default settings, change password, delete account; add, rename and delete saved places. |
+| Info | `/how-it-works`, `/accessibility`, `/privacy` | How routes are computed, accessibility statement, privacy. |
+
+Design files: `PRODUCT.md`, `DESIGN.md`, `docs/` (brief, goals, architecture, decisions, reference analysis), tokens in `app/static/css/tokens.css`, interface strings in `app/i18n.py`.
+
+### Regenerating the cover map
+
+The cover map data comes from the same OSM extract the router uses:
+
+```bash
+pip install osmium networkx
+python3 film/scripts/estrai.py        # geometry + the two routes, film/public/map.json
+python3 film/scripts/compatta.py      # smaller copy for the browser, app/static/film/map.json
+python3 film/scripts/sfondo_accesso.py  # login background, app/static/img/auth-map.svg
+```
+
+`film/` is also a Remotion project that renders the same sequence as a video (`npm install`, then `npm run render:desktop`); it is not part of the Docker image.
+
 ## Debug Routes
 
 To better show the functionalities of OAM in a more hands-on way we've created a list of ready-made queries that can be quickly tested out even without an account.

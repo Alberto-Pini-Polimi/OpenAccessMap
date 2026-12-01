@@ -1,0 +1,6 @@
+**
+!app/**
+!data/OTP_data/**
+**/__pycache__
+**/*.pyc
+data/OTP_data/**/graph.obj
