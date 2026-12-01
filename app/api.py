@@ -470,6 +470,7 @@ def create_api(M) -> Blueprint:
                     "from": l.get("start_name"), "to": l.get("end_name"),
                     "start": l.get("start_time"), "end": l.get("end_time"),
                     "durationS": l.get("duration"), "distanceM": l.get("distance"),
+                    "estimated": bool(l.get("estimated")),
                 }
                 for l in (legs or [])
             ],

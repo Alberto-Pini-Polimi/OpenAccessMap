@@ -226,6 +226,8 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   nav_then_arrive: ["then continue for {m} to your destination", "poi prosegui per {m} fino all'arrivo"],
   nav_then_stop: ["then continue for {m} to the stop {until}", "poi prosegui per {m} fino alla fermata {until}"],
 
+  res_about: ["about {time}", "verso le {time}"],
+
   // errori dell'API
   e_bad_credentials: ["Wrong username or password.", "Nome utente o password sbagliati."],
   e_too_many_attempts: ["Too many attempts. Wait five minutes and try again.", "Troppi tentativi. Aspetta cinque minuti e riprova."],

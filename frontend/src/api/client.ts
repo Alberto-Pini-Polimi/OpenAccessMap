@@ -48,6 +48,8 @@ export interface RouteResult {
     end: string;
     durationS: number | null;
     distanceM: number | null;
+    /** orario del mezzo stimato dalla frequenza della linea */
+    estimated?: boolean;
   }[];
   walk: { coordinates: [number, number][]; distanceM: number; durationS: number; steps?: import("../features/navigation/guidance").RawStep[] }[];
   transit: { mode: string; line: string; coordinates: [number, number][]; board: Stop; alight: Stop }[];
