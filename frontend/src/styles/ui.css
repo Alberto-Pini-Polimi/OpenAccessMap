@@ -207,6 +207,8 @@ textarea.textarea {
 }
 .optgroup > .toggle,
 .optgroup > .speed { border: 0; border-radius: 0; background: transparent; }
+.optgroup > .toggle { padding: var(--s4); }
+.optgroup > .speed { padding: var(--s4) var(--s4) var(--s3); }
 .optgroup > :is(.toggle, .speed) + :is(.toggle, .speed) { border-top: 1px solid var(--line-soft); }
 .optgroup .speed__head > svg { width: 44px; flex: none; }
 .optgroup > .toggle.is-on { background: transparent; }

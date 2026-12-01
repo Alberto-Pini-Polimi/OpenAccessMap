@@ -304,7 +304,25 @@
 .result__h2 .hicon, .fieldset__legend .hicon { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
 /* titoli delle sezioni del planner: stessa colonna per le icone, così i testi partono tutti alla stessa x */
 .planner :is(.planner__title, .fieldset__legend, .planner__h2) { display: flex; align-items: center; margin: 0; font-family: var(--font-display); font-size: var(--fs-22); font-weight: 800; letter-spacing: 0; line-height: 1.2; }
-.planner :is(.planner__title, .fieldset__legend, .planner__h2) .hicon { width: 34px; height: 34px; min-width: 34px; min-height: 34px; margin-right: 12px; }
+.planner .fieldset__legend { margin-bottom: var(--s4); }
+.planner .fieldset { margin-top: var(--s2); }
+/* Un solo asse per tutte le icone del modulo: titoli, campi e righe delle opzioni.
+   --ico-col è la colonna delle icone, --ico-pad il margine interno delle scatole, --ico-gap lo spazio prima del testo. */
+.planner { --ico-col: 44px; --ico-pad: var(--s4); --ico-gap: 12px; --ico-head: 34px; }
+.planner :is(.planner__title, .fieldset__legend, .planner__h2) { padding-left: calc(var(--frame-line) + var(--ico-pad)); }
+.planner :is(.planner__title, .fieldset__legend, .planner__h2) .hicon {
+  width: var(--ico-head); height: var(--ico-head); min-width: var(--ico-head); min-height: var(--ico-head);
+  margin-left: calc((var(--ico-col) - var(--ico-head)) / 2);
+  margin-right: calc((var(--ico-col) - var(--ico-head)) / 2 + var(--ico-gap));
+}
+.planner .place__box { padding-left: var(--ico-pad); gap: var(--ico-gap); }
+.planner .place__icon { width: var(--ico-col); flex: none; }
+.planner .optgroup > .toggle { padding-left: var(--ico-pad); gap: var(--ico-gap); }
+.planner .optgroup .toggle__pict { width: var(--ico-col); height: var(--ico-col); }
+.planner .optgroup > .speed { padding-left: var(--ico-pad); }
+.planner .optgroup .speed__head { gap: var(--ico-gap); }
+.planner .optgroup .speed__head > svg { width: var(--ico-col); }
+.planner :is(.planner__sub, .place__label, .planner__guest) { padding-left: calc(var(--frame-line) + var(--ico-pad) + var(--ico-col) + var(--ico-gap)); }
 
 /* errore inatteso in una pagina: mai schermo bianco */
 .broken { flex: 1 0 auto; display: grid; align-content: center; justify-items: start; gap: var(--s3); padding: clamp(32px, 6vw, 96px) clamp(16px, 4vw, 56px); }
