@@ -12,7 +12,9 @@
   background: var(--carta);
 }
 .mapview { position: absolute; inset: 0; }
-.mapview__canvas { width: 100%; height: 100%; }
+.mapview__canvas { width: 100%; height: 100%; opacity: 0; transition: opacity 700ms var(--ease-out); }
+.mapview.is-shown .mapview__canvas { opacity: 1; }
+.mapview__credit { position: absolute; z-index: 2; right: 6px; bottom: 6px; margin: 0; padding: 1px 6px; background: var(--lastra); font-size: 11px; color: var(--ink-soft); }
 .story-map__poster { width: 100%; height: 100%; object-fit: cover; }
 .story__veil { display: none; }
 
@@ -21,30 +23,23 @@
   position: absolute;
   inset: clamp(20px, 4vw, 56px) auto auto clamp(20px, 4vw, 56px);
   z-index: 5;
-  max-width: min(920px, calc(100% - 40px));
+  max-width: min(760px, calc(100% - 40px));
+  padding: clamp(20px, 3vw, 36px);
+  background: var(--lastra);
+  border: var(--frame-line) solid var(--line);
+  box-shadow: var(--shadow-panel);
   transition: opacity 600ms var(--ease-out), transform 700ms var(--ease-out), visibility 0s 700ms;
 }
 .hero:not(.is-on) { opacity: 0; transform: translateY(-36px); visibility: hidden; }
 .hero.is-on { transition-delay: 0s; }
 .hero__title {
   font-size: clamp(3.1rem, 7.6vw, 6rem);
-  line-height: 0.98;
+  line-height: 0.92;
 }
-.hero__line {
-  display: inline;
-  padding: 0 0.14em;
-  background: var(--lastra);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  box-shadow: 0 0 0 var(--frame-line) var(--asfalto);
-}
-.hero__line + .hero__line::before { content: "\A"; white-space: pre; }
+.hero__line { display: block; }
 .hero__lead {
   max-width: 52ch;
-  margin-top: var(--s5);
-  padding: var(--s3) var(--s4);
-  background: var(--lastra);
-  border: var(--frame-line) solid var(--line);
+  margin-top: var(--s4);
   font-size: var(--fs-18);
 }
 .hero__acts { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
@@ -111,8 +106,7 @@
 .beat__h { padding: var(--s4) var(--s4) 0; font-size: clamp(2.2rem, 3.6vw, 3.25rem); }
 .beat__p { padding: var(--s3) var(--s4) var(--s4); font-size: var(--fs-18); }
 .beat__acts { display: flex; flex-wrap: wrap; gap: var(--s2); padding: 0 var(--s4) var(--s4); }
-.beat--end { left: 50%; transform: translateX(-50%); bottom: 50%; translate: 0 50%; width: min(560px, calc(100% - 32px)); }
-.beat--end:not(.is-on) { transform: translate(-50%, 22px); }
+.beat--end { width: min(520px, calc(100% - 32px)); }
 
 /* ---------------------------------------------------------------- linea dei capitoli */
 .rail {
@@ -163,6 +157,10 @@
   transition: opacity var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out);
 }
 .rail__stop.is-now .rail__name, .rail:hover .rail__name { opacity: 1; transform: none; }
+@media (min-width: 1200px) {
+  .rail__name { opacity: 0.78; transform: none; }
+  .rail__stop.is-now .rail__name { background: var(--asfalto); color: var(--lastra); opacity: 1; }
+}
 
 .story__credit {
   position: absolute;
@@ -192,8 +190,6 @@
 @media (max-width: 720px) {
   .rail { display: none; }
   .beat { left: 8px; right: 8px; bottom: 8px; width: auto; }
-  .beat--end { left: 8px; transform: none; translate: none; bottom: 8px; width: auto; }
-  .beat--end:not(.is-on) { transform: translateY(22px); }
   .hero__lead { font-size: var(--fs-16); }
   .story__credit { display: none; }
 }

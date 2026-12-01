@@ -122,6 +122,6 @@ function interp(p: number, keys: [number, Cam][]): Cam {
 export const drawUsual = (p: number) => range(p, CHAPTERS[2] + 0.01, CHAPTERS[3] - 0.02);
 export const kerbsShown = (p: number) => range(p, CHAPTERS[3], CHAPTERS[4] - 0.03);
 export const stationOff = (p: number) => range(p, CHAPTERS[4] + 0.02, CHAPTERS[4] + 0.07);
-export const barriersShown = (p: number) => range(p, CHAPTERS[5], CHAPTERS[5] + 0.08) * (1 - range(p, CHAPTERS[7] - 0.02, CHAPTERS[7] + 0.03) * 0.7);
+export const barriersShown = (p: number) => range(p, CHAPTERS[5], CHAPTERS[5] + 0.08) * (1 - range(p, CHAPTERS[7] - 0.02, CHAPTERS[7] + 0.03) * 0.4);
 export const drawAccess = (p: number) => range(p, CHAPTERS[6] + 0.02, CHAPTERS[7] - 0.01);
-export const usualFade = (p: number) => 1 - 0.75 * range(p, CHAPTERS[6], CHAPTERS[6] + 0.05);
+export const usualFade = (p: number) => 1 - 0.55 * range(p, CHAPTERS[6], CHAPTERS[6] + 0.05);

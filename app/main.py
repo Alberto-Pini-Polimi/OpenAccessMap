@@ -6,14 +6,26 @@ import time
 import requests
 import bcrypt
 import json
+import threading
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from flask import Flask, request, jsonify, send_from_directory, abort
 
 app = Flask(__name__, static_folder=None)
-app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-key-change-me")
-app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
+# Chiave della sessione: obbligatoria in produzione. Senza, una chiave casuale per processo
+# (le sessioni scadono al riavvio): mai un valore predefinito scritto nel repository.
+_secret = os.getenv("FLASK_SECRET_KEY", "").strip()
+if not _secret:
+    import secrets as _secrets
+    print("⚠️ FLASK_SECRET_KEY non impostata: uso una chiave casuale, le sessioni non sopravvivono al riavvio.")
+    _secret = _secrets.token_urlsafe(48)
+app.secret_key = _secret
+app.config.update(
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=os.getenv("OAM_SECURE_COOKIES", "0") == "1",
+)
 
 # Interfaccia React compilata (web/dist). In sviluppo Vite serve la stessa app su :5173 e
 # inoltra /api a questo server.
@@ -69,68 +81,11 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return False
 
 
-# =========================
-# Utils
-# =========================
+_GEO_CACHE: "dict[tuple[str, str], list]" = {}
+_GEO_LOCK = threading.Lock()
+_GEO_LAST = [0.0]
+GEO_UA = "OpenAccessMap/2.0 (+https://github.com/mchartt/OpenAccessMap)"
 
-def get_logged_user():
-    """
-    Recupera i dati minimi dell'utente loggato dalla sessione Flask.
-    Se non c'è user_id, l'utente non è autenticato.
-    """
-    user_id = session.get("user_id")
-    username = session.get("username")
-    if not user_id:
-        return None
-    return {"id": user_id, "username": username}
-
-
-def build_point_from_form(prefix: str):
-    """
-    Costruisce il punto 'from' o 'to' leggendo i campi hidden:
-    - from_lat / from_lon
-    - to_lat / to_lon
-
-    Questi campi vengono riempiti dal frontend quando l'utente seleziona
-    un indirizzo dalla lista dei risultati geocodificati.
-
-    prefix sarà quindi "from" oppure "to".
-    """
-    lat = request.form.get(f"{prefix}_lat", "").strip().replace(",", ".")
-    lon = request.form.get(f"{prefix}_lon", "").strip().replace(",", ".")
-
-    if not lat or not lon:
-        raise ValueError(f"Seleziona un indirizzo valido per {prefix}")
-
-    try:
-        lat = float(lat)
-        lon = float(lon)
-    except ValueError:
-        raise ValueError(f"Coordinate non valide per {prefix}")
-
-    return {
-        "coordinates": {
-            "latitude": lat,
-            "longitude": lon,
-        }
-    }
-
-
-def point_from_favourite(fav):
-    """
-    Converte un preferito salvato nel formato atteso dal payload OTP.
-    """
-    return {
-        "coordinates": {
-            "latitude": fav["latitude"],
-            "longitude": fav["longitude"],
-        }
-    }
-
-
-# =========================
-# API geocoding
-# =========================
 
 @app.route("/api/geocode")
 @app.route("/api/v2/geocode")
@@ -149,9 +104,19 @@ def api_geocode():
     - far scegliere un punto
     - salvare nei campi hidden del form
     """
-    q = request.args.get("q", "").strip()
+    q = request.args.get("q", "").strip()[:200]
+    lang = request.args.get("lang", "en")[:2]
     if not q:
         return jsonify([])
+    key = (q.lower(), lang)
+    if key in _GEO_CACHE:
+        return jsonify(_GEO_CACHE[key])
+    # Politica di Nominatim: al massimo una richiesta al secondo da questo server.
+    with _GEO_LOCK:
+        wait = 1.0 - (time.monotonic() - _GEO_LAST[0])
+        if wait > 0:
+            time.sleep(wait)
+        _GEO_LAST[0] = time.monotonic()
 
     try:
         response = requests.get(
@@ -165,11 +130,11 @@ def api_geocode():
                 # solo l'area di Milano, coerente con la copertura del motore
                 "viewbox": "9.04,45.54,9.28,45.39",
                 "bounded": 1,
-                "accept-language": request.args.get("lang", "en")[:2],
+                "accept-language": lang,
             },
             headers={
                 # Nominatim richiede uno User-Agent sensato
-                "User-Agent": "route-app/1.0"
+                "User-Agent": GEO_UA
             },
             timeout=10,
         )
@@ -185,6 +150,9 @@ def api_geocode():
                 "lon": float(item["lon"]),
             })
 
+        if len(_GEO_CACHE) > 2000:
+            _GEO_CACHE.clear()
+        _GEO_CACHE[key] = results
         return jsonify(results)
 
     except Exception as e:
@@ -295,6 +263,8 @@ def robots():
 def spa(path):
     """File compilati da web/dist; ogni altro indirizzo riceve index.html (il router React decide)."""
     if path.startswith("api/"):
+        return jsonify({"error": {"code": "not_found"}}), 404
+    if path.startswith("assets/") and not (WEB_DIST / path).is_file():
         abort(404)
     target = (WEB_DIST / path).resolve()
     if path and WEB_DIST.resolve() in target.parents and target.is_file():

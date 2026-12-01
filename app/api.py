@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import sqlite3
+import threading
 import time
 import traceback
 from urllib.parse import urlsplit
@@ -40,6 +42,19 @@ MILAN_BOX = (45.39, 9.04, 45.54, 9.28)  # s, w, n, e: stessa area del geocoding
 PUBLIC_ORIGINS = frozenset(
     h.strip().lower() for h in os.environ.get("OAM_PUBLIC_ORIGINS", "").split(",") if h.strip()
 )
+
+
+EMAIL_RX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+LOGIN_WINDOW_S, LOGIN_MAX_FAILS = 300, 8
+
+
+def _valid_email(email: str) -> bool:
+    return bool(EMAIL_RX.match(email))
+
+
+def _pw_ver(row) -> str:
+    """Impronta corta dell'hash: cambia quando cambia la password e invalida i cookie vecchi."""
+    return str(row["password_hash"])[-12:]
 
 
 class ApiError(Exception):
@@ -132,11 +147,30 @@ def create_api(M) -> Blueprint:
     def _require_user(conn):
         uid = session.get("user_id")
         row = get_user_by_id(conn, uid) if uid else None
-        if row is None:
-            session.pop("user_id", None)
-            session.pop("username", None)
+        if row is None or session.get("pw") != _pw_ver(row):
+            session.clear()
             raise ApiError("auth_required", 401)
         return row
+
+    def _start_session(row):
+        session.clear()
+        session["user_id"], session["username"], session["pw"] = row["id"], row["username"], _pw_ver(row)
+
+    fails: dict = {}
+    fails_lock = threading.Lock()
+
+    def _too_many(key: str) -> bool:
+        now = time.monotonic()
+        with fails_lock:
+            recent = [t for t in fails.get(key, []) if now - t < LOGIN_WINDOW_S]
+            fails[key] = recent
+            return len(recent) >= LOGIN_MAX_FAILS
+
+    def _fail(key: str):
+        with fails_lock:
+            fails.setdefault(key, []).append(time.monotonic())
+            if len(fails) > 5000:
+                fails.clear()
 
     # ------------------------------------------------------------------ stato pubblico
 
@@ -165,7 +199,7 @@ def create_api(M) -> Blueprint:
             row = get_user_by_id(conn, uid)
         finally:
             conn.close()
-        if row is None:
+        if row is None or session.get("pw") != _pw_ver(row):
             session.clear()
             return jsonify({"user": None})
         return jsonify({"user": _user_json(row)})
@@ -178,19 +212,21 @@ def create_api(M) -> Blueprint:
             raise ApiError("required", 400, "username")
         if not password:
             raise ApiError("required", 400, "password")
+        key = f"{request.remote_addr}|{username.lower()}"
+        if _too_many(key):
+            raise ApiError("too_many_attempts", 429)
         conn = get_connection()
         try:
             row = get_user_by_username(conn, username)
         finally:
             conn.close()
-        if not row:
-            raise ApiError("user_not_found", 401, "username")
-        ok = M.verify_password(password, row["password_hash"]) or (
-            password != password.strip() and M.verify_password(password.strip(), row["password_hash"]))
+        # Stesso codice per utente inesistente e password sbagliata: niente enumerazione.
+        ok = bool(row) and (M.verify_password(password, row["password_hash"]) or (
+            password != password.strip() and M.verify_password(password.strip(), row["password_hash"])))
         if not ok:
-            raise ApiError("wrong_password", 401, "password")
-        session.clear()
-        session["user_id"], session["username"] = row["id"], row["username"]
+            _fail(key)
+            raise ApiError("bad_credentials", 401)
+        _start_session(row)
         return jsonify({"user": _user_json(row)})
 
     @bp.post("/signup")
@@ -202,8 +238,12 @@ def create_api(M) -> Blueprint:
         for field, value in (("username", username), ("email", email), ("password", password)):
             if not value:
                 raise ApiError("required", 400, field)
-        if "@" not in email or "." not in email.split("@")[-1]:
+        if not _valid_email(email):
             raise ApiError("email_invalid", 400, "email")
+        prefs = data.get("prefs") if isinstance(data.get("prefs"), dict) else {}
+        speed = M.parse_speed(prefs.get("speed"), 4.0)
+        if speed is None:
+            raise ApiError("speed_range", 400, "speed")
         if len(password) < 8:
             raise ApiError("password_short", 400, "password")
         if len(password.encode("utf-8")) > 72:
@@ -217,12 +257,14 @@ def create_api(M) -> Blueprint:
             create_user(conn=conn, username=username, email=email,
                         password_hash=M.hash_password(password), mobility_problem=mobility)
             row = get_user_by_username(conn, username)
+            update_user_profile(conn, row["id"], username, email, mobility,
+                                bool(prefs.get("wheelchair", True)), bool(prefs.get("onFoot", False)), speed)
+            row = get_user_by_id(conn, row["id"])
         except sqlite3.IntegrityError:
             raise ApiError("username_taken", 409, "username")
         finally:
             conn.close()
-        session.clear()
-        session["user_id"], session["username"] = row["id"], row["username"]
+        _start_session(row)
         return jsonify({"user": _user_json(row)}), 201
 
     @bp.post("/logout")
@@ -245,7 +287,7 @@ def create_api(M) -> Blueprint:
             speed = M.parse_speed(prefs.get("speed"), current["speed"])
             if speed is None:
                 raise ApiError("speed_range", 400, "speed")
-            if "@" not in email:
+            if not _valid_email(email):
                 raise ApiError("email_invalid", 400, "email")
             other = get_user_by_username(conn, username)
             if other and other["id"] != row["id"]:
@@ -281,6 +323,7 @@ def create_api(M) -> Blueprint:
             if len(new.encode("utf-8")) > 72:
                 raise ApiError("password_long", 400, "new")
             update_user_password(conn, row["id"], M.hash_password(new))
+            _start_session(get_user_by_id(conn, row["id"]))  # questo dispositivo resta connesso, gli altri no
         finally:
             conn.close()
         return jsonify({"ok": True})
@@ -364,7 +407,7 @@ def create_api(M) -> Blueprint:
     # ------------------------------------------------------------------ percorsi
 
     def _compute(a, b, on_foot: bool, wheelchair: bool, speed_kmh: float):
-        if not M.attendi_otp(M.OTP_URL, timeout_minuti=3):
+        if not M.attendi_otp(M.OTP_URL, timeout_minuti=0):
             raise ApiError("otp_unavailable", 503)
         from_obj = {"coordinates": {"latitude": a[0], "longitude": a[1]}}
         to_obj = {"coordinates": {"latitude": b[0], "longitude": b[1]}}
@@ -428,6 +471,7 @@ def create_api(M) -> Blueprint:
         return jsonify(result)
 
     _cache: dict = {}
+    _cache_lock = threading.Lock()
 
     @bp.get("/examples/<int:ex_id>")
     def example(ex_id: int):
@@ -436,10 +480,12 @@ def create_api(M) -> Blueprint:
             raise ApiError("not_found", 404)
         a, b, on_foot, speed = M.DEBUG_INPUTS[ex_id]
         key = (ex_id, time.strftime("%Y%m%d%H"))
-        if key not in _cache:
-            if len(_cache) > 24:
-                _cache.clear()
-            _cache[key] = _compute(a, b, on_foot, True, float(speed))
+        # Un solo calcolo per esempio e per ora, anche con richieste simultanee.
+        with _cache_lock:
+            if key not in _cache:
+                if len(_cache) > 24:
+                    _cache.clear()
+                _cache[key] = _compute(a, b, on_foot, True, float(speed))
         out = dict(_cache[key])
         out["example"] = next((e for e in M.EXAMPLES if e["id"] == ex_id), None)
         return jsonify(out)

@@ -1,3 +1,42 @@
+# Architettura dell'interfaccia (v2, 2026-12-01)
+
+> Sostituisce la versione Flask + Jinja qui sotto (tenuta come storia). Decisione in
+> `docs/adr/006-react-vite-maplibre.md`.
+
+```
+app/                       backend Python (OTP, ORS, SQLite, monitor) + API
+  main.py                  logica, geocoding, servizio della SPA da web/dist
+  api.py                   /api/v2 JSON: sessione, account, profilo, luoghi, percorso, esempi, statistiche
+  maps.py                  mappa folium + copia geografica (getGeoData) per React
+web/                       interfaccia React (Vite)
+  src/api/client.ts        client tipizzato dell'API, errori come codici
+  src/state.tsx            sessione, luoghi, statistiche, avvisi (toast)
+  src/i18n/                base.json (testi storici EN/IT) + extra.ts (testi nuovi)
+  src/components/          cornice e barra (Frame), popup (Dialog), ricerca Ctrl K (CommandSearch),
+                           campi (Form: Field, Toggle, SpeedField, PlaceField), icone, segnali, marchio
+  src/signs/               sprite dei pittogrammi + registro (tipo OSM -> forma e pittogramma)
+  src/map/                 stile MapLibre, MapView, immagini dei segnali, livelli del percorso, modelli 3D
+  src/landing/             storia della copertina: dati, regia della camera, mappa, sezioni
+  src/pages/               Landing, Home, Planner, Result (anche esempi), Auth, Profile, Places, Info, 404
+  public/                  brand/ (logo), data/story.json, models/ (GLB opzionali), favicon
+  scripts/                 story.py (GeoJSON della copertina), brand.mjs (kit del logo)
+```
+
+## Pattern (e perché)
+- **Registro dei segnali** (Factory): tipo e nome OSM -> forma + pittogramma; mappe, elenchi e
+  legende chiedono qui. Un nuovo tipo è una riga.
+- **Funzioni pure di regia** (`landing/story.ts`): progresso 0-1 -> camera e stato dei livelli;
+  testabili senza browser, la mappa applica solo il risultato.
+- **Adapter** (`api/client.ts`): la UI non conosce URL né formati del backend.
+- **Miglioramento progressivo**: senza WebGL alternativa statica; senza movimento storia in elenco.
+
+## Test di estendibilità
+- Nuova lingua: una colonna in base.json/extra.ts e un valore in `Lang`.
+- Nuovo tipo di ostacolo: una regola nel registro dei segnali + un simbolo nello sprite.
+- Nuovo capitolo della copertina: un valore in `CHAPTERS`, una chiave di camera, un testo.
+
+---
+
 # Architettura dell'interfaccia
 
 **Tecnologia**: resta Flask + Jinja (il flusso funziona e il backend non cambia). Nessun

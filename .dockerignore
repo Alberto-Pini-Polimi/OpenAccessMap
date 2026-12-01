@@ -14,3 +14,7 @@ app/DB/database.db
 # progetto Remotion del film: non serve nell'immagine
 film/
 .impeccable/
+
+# interfaccia React: le dipendenze si installano nella fase Node
+web/node_modules/
+web/dist/

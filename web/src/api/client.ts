@@ -101,7 +101,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   session: () => request<{ user: User | null }>("GET", "/session"),
   login: (username: string, password: string) => request<{ user: User }>("POST", "/login", { username, password }),
-  signup: (b: { username: string; email: string; password: string; mobilityProblem?: string }) =>
+  signup: (b: { username: string; email: string; password: string; mobilityProblem?: string; prefs?: Prefs }) =>
     request<{ user: User }>("POST", "/signup", b),
   logout: () => request<{ user: null }>("POST", "/logout"),
   updateMe: (b: Partial<Pick<User, "username" | "email" | "mobilityProblem">> & { prefs?: Partial<Prefs> }) =>

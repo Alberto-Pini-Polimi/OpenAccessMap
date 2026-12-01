@@ -34,6 +34,7 @@ export function StoryMap({ data, progress, still = false }: { data: StoryData; p
       const kerb = signFor("obstacle", "Bordo Marciapiede");
       const metro = { container: "c-transit" as const, pictogram: "p-metro" as const, priority: 3, kindLabel: "" };
       await Promise.all([ensureSign(map, kerb, 40), ensureSign(map, signFor("obstacle", ""), 22), ensureSign(map, metro, 46)]);
+      if (!map.style) return; // mappa rimossa durante l'attesa
       map.addSource("s-usual", { type: "geojson", data: LINE([data.usual.coordinates[0], data.usual.coordinates[0]]) });
       map.addSource("s-access", { type: "geojson", data: LINE([data.access.coordinates[0], data.access.coordinates[0]]) });
       map.addSource("s-kerbs", {
@@ -74,7 +75,7 @@ export function StoryMap({ data, progress, still = false }: { data: StoryData; p
       map.addLayer({ id: "lima", type: "symbol", source: "s-lima", layout: { "icon-image": signKey(metro), "icon-allow-overlap": true, "icon-anchor": "bottom", "icon-size": 1.1 } });
       map.addLayer({ id: "points", type: "symbol", source: "s-points", layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true, "icon-anchor": "bottom" } });
       await addStoryModels(map, data).catch(() => null);
-      setReady(true);
+      if (map.style) setReady(true);
     })();
   };
 

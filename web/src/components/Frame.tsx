@@ -64,7 +64,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
           <Mark size={30} />
         </span>
       </Link>
-      <button type="button" className="bar__cell bar__search" onClick={onSearch} aria-label={t("bar_search_hint")}>
+      <button type="button" className="bar__cell bar__search" onClick={onSearch} aria-label={t("bar_search_hint")} data-short={t("bar_search")}>
         <Icon name="search" />
         <span className="bar__search-text">{t("pal_ph")}</span>
         <kbd className="bar__kbd">Ctrl K</kbd>
@@ -87,7 +87,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
       </nav>
       <button type="button" className="bar__cell bar__lang" onClick={() => setLang(lang === "en" ? "it" : "en")} aria-label={t("bar_lang")}>
         <Icon name="globe" />
-        <span aria-hidden="true">{lang === "en" ? "IT" : "EN"}</span>
+        <span className="bar__lang-code" aria-hidden="true">{lang === "en" ? "IT" : "EN"}</span>
       </button>
       <AccountCell />
     </header>

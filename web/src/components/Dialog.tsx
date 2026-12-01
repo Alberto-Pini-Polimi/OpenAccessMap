@@ -40,12 +40,8 @@ export function Dialog({
       className={`dialog dialog--${size}`}
       aria-labelledby={titleId}
       onClose={onClose}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (e.target === ref.current) ref.current?.close();
       }}
     >
       <div className="dialog__window">
@@ -54,7 +50,7 @@ export function Dialog({
           <h2 id={titleId} className="dialog__title">
             {title}
           </h2>
-          <button type="button" className="iconbtn" onClick={onClose} aria-label={t("close_dialog")}>
+          <button type="button" className="iconbtn" onClick={() => ref.current?.close()} aria-label={t("close_dialog")}>
             <Icon name="close" />
           </button>
         </header>
