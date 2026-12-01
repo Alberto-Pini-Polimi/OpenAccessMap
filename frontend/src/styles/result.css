@@ -8,12 +8,13 @@
 .result__meta { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-14); color: var(--ink-soft); }
 
 .stats3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: var(--frame-line) solid var(--line); }
-.stats3__cell { display: grid; justify-items: start; gap: 2px; padding: var(--s3) var(--s4); border-right: var(--frame-line) solid var(--line); background: var(--bg); }
+.stats3__cell { display: grid; justify-items: start; align-content: start; gap: 2px; min-width: 0; padding: var(--s3) var(--s4); border-right: var(--frame-line) solid var(--line); background: var(--bg); container-type: inline-size; }
 .stats3__cell:last-child { border-right: 0; }
-.stats3__cell strong { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-44); line-height: 0.95; }
+/* il numero si adatta alla larghezza del riquadro: non esce mai dal bordo */
+.stats3__cell strong { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.25rem, 26cqi, var(--fs-44)); line-height: 0.95; white-space: nowrap; min-width: 0; }
 .stats3__num { display: flex; align-items: center; gap: 6px; }
 .stats3__num .icon, .stats3__num .sign { flex: none; }
-.stats3__cell > span:not(.stats3__num) { font-size: var(--fs-14); font-weight: 700; color: var(--ink-soft); line-height: 1.25; }
+.stats3__cell > span:not(.stats3__num) { max-width: 100%; font-size: var(--fs-14); font-weight: 700; color: var(--ink-soft); line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
 .stats3__cell--warn { background: var(--rosso-chiaro); }
 .stats3__cell--ok { background: var(--verde-chiaro); }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -51,8 +52,9 @@
 
 @media (max-width: 480px) {
   .stats3__cell { padding: var(--s3) 10px; }
-  .stats3__cell strong { font-size: 2rem; }
-  .stats3__num { gap: 4px; }
+  /* su telefono l'icona va sopra il numero, così il numero ha tutta la larghezza */
+  .stats3__num { flex-direction: column; align-items: flex-start; gap: 4px; max-width: 100%; }
+  .stats3__cell strong { font-size: clamp(1.25rem, 34cqi, 2.25rem); }
   .stats3__num .icon { width: 18px; height: 18px; }
   .stats3__num .sign { width: 22px; height: 22px; }
 }
