@@ -24,6 +24,9 @@
 .legs > li { position: relative; display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s2) 0; }
 .legs__end { align-items: center !important; font-weight: 700; }
 .legs__icon { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; margin-left: -1px; border: 3px solid var(--surface); border-radius: 50%; background: var(--giallo); color: var(--asfalto); box-shadow: 0 0 0 var(--frame-line) var(--asfalto); flex: none; }
+/* il tratto sul mezzo prende il colore della linea */
+.legs__leg--transit::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 5px; background: var(--leg-color, var(--asfalto)); }
+.legs__line { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; flex: none; }
 .legs__leg--transit .legs__icon { background: var(--asfalto); color: var(--lastra); border-radius: 8px; }
 .legs__body { flex: 1; min-width: 0; padding-top: 4px; }
 .legs__what { font-weight: 700; }
@@ -53,3 +56,24 @@
   .stats3__num .icon { width: 18px; height: 18px; }
   .stats3__num .sign { width: 22px; height: 22px; }
 }
+
+/* distintivo della linea */
+.line {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 5px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--asfalto);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.line--sm { min-width: 24px; height: 22px; border-radius: 5px; font-size: 12px; box-shadow: none; }
+.line--lg { min-width: 60px; height: 60px; border-radius: 14px; font-size: 24px; box-shadow: none; }
+.line--tram, .line--bus { border-radius: 999px; }

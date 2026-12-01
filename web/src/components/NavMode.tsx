@@ -7,6 +7,8 @@ import { Icon } from "./Icon";
 import { Sign, Pict } from "./Sign";
 import { buildGuide, bearing, progressAt, stepAt, type Step, type TurnDir } from "../lib/steps";
 import { signFor, START_SIGN, END_SIGN } from "../signs/registry";
+import { LineBadge } from "./LineBadge";
+import { lineInfo } from "../lib/lines";
 
 /**
  * Navigatore passo-passo, come un navigatore stradale: "Gira a destra", "Alla rotonda esci a
@@ -80,7 +82,7 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
   }, [steps.length, onExit]);
 
   const vars: Record<string, string | number> = Object.fromEntries(
-    Object.entries(step.vars).map(([k, v]) => [k, k === "dir" ? t(String(v)) : v === "Origin" ? r.query.from.label || t("res_start") : v === "Destination" ? r.query.to.label || t("res_arrival") : v]),
+    Object.entries(step.vars).map(([k, v]) => [k, k === "dir" ? t(String(v)) : k === "line" && step.mode ? lineInfo(step.mode, String(v)).label : v === "Origin" ? r.query.from.label || t("res_start") : v === "Destination" ? r.query.to.label || t("res_arrival") : v]),
   );
   const toStep = Math.max(0, Math.round(step.distFromStart - progress));
   const left = Math.max(0, total - progress);
@@ -188,12 +190,14 @@ export function fmtDist(m: number, n: (v: number) => string): string {
 function StepIcon({ s }: { s: Step }) {
   if (s.kind === "start") return <Sign sign={START_SIGN} size={56} />;
   if (s.kind === "arrive") return <Sign sign={END_SIGN} size={56} />;
-  if (s.kind === "board" || s.kind === "alight")
+  if (s.kind === "board" || s.kind === "alight") {
+    if (s.mode) return <LineBadge mode={s.mode} line={s.lineRaw ?? String(s.vars.line ?? "")} size="lg" />;
     return (
       <span className="nav__pict">
         <Pict id="p-metro" size={32} />
       </span>
     );
+  }
   return (
     <span className="nav__turn" aria-hidden="true">
       <TurnArrow dir={s.dir ?? "straight"} round={s.kind === "roundabout"} />

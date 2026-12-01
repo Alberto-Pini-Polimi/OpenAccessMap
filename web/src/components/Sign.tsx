@@ -9,23 +9,16 @@ export function SignSprite() {
 /** Segnale (forma + pittogramma). Decorativo: il nome sta nel testo accanto. */
 export function Sign({ sign, size = 32 }: { sign: SignSpec; size?: number }) {
   const ob = sign.container === "c-obstacle";
+  // ostacolo: pannello con bordo rosso, scena 32x24 centrata (chi passa e cosa lo ferma)
+  const box = ob ? { x: 8, y: 12, w: 32, h: 24, vb: "0 0 32 24" } : { x: 10, y: 10, w: 28, h: 28, vb: "0 0 24 24" };
   return (
     <svg className="sign" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       <use href={`#${sign.container}`} />
       {sign.pictogram && (
-        <svg
-          x={ob ? 13 : 10}
-          y={ob ? 19.5 : 10}
-          width={ob ? 22 : 28}
-          height={ob ? 22 : 28}
-          viewBox="0 0 24 24"
-          style={{ color: ob ? "var(--sign-obstacle-pictogram)" : "var(--sign-pictogram)" }}
-        >
+        <svg x={box.x} y={box.y} width={box.w} height={box.h} viewBox={box.vb} style={{ color: ob ? "var(--sign-obstacle-pictogram)" : "var(--sign-pictogram)" }}>
           <use href={`#${sign.pictogram}`} />
         </svg>
       )}
-      {/* ostacolo: bollino rosso di divieto, "qui non si passa" */}
-      {ob && sign.pictogram && <use href="#x-blocked" />}
     </svg>
   );
 }

@@ -322,11 +322,25 @@
 .recent__meta { display: flex; align-items: center; gap: 6px; font-size: var(--fs-14); color: var(--ink-soft); }
 .recent__go { flex: none; color: var(--ink-soft); }
 .recent__del { flex: none; margin-right: var(--s1); color: var(--ink-soft); }
-.home__recent { max-width: 760px; }
+.home__recent { border-right: 0; border-bottom: var(--frame-line) solid var(--line); }
+.home__recent .recent { max-width: 760px; }
 
 /* orari stimati e avvisi per chi non ha l'account */
-.notice--schedule { border-color: var(--asfalto); background: var(--giallo-chiaro); }
+.notice--schedule { padding: var(--s2) var(--s3); border-color: var(--asfalto); background: var(--giallo-chiaro); font-size: var(--fs-14); line-height: 1.4; }
 .notice--schedule strong { font-weight: 700; }
 .result__guest { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--fs-14); color: var(--ink-soft); }
 .result__guest .icon { margin-top: 2px; }
 .result__guest a { font-weight: 700; color: var(--ink); }
+
+/* home su telefono: niente mappa alta e vuota sopra la domanda */
+@media (max-width: 900px) {
+  .home__hero { min-height: 0; }
+  .home__hero .mapview { display: none; }
+  .home__ask { position: static; width: auto; padding: var(--s4); border: 0; box-shadow: none; }
+  .home__title { font-size: 1.9rem; }
+  .home__sub { margin: 4px 0 var(--s3); font-size: var(--fs-16); }
+  .hcell { padding: var(--s4); gap: var(--s3); }
+  .saved__item { flex-wrap: wrap; }
+  .saved__name { flex: 1 1 calc(100% - 48px); }
+  .saved__item .chip { flex: 1; justify-content: center; }
+}
