@@ -309,7 +309,8 @@
 /* Un solo asse per tutte le icone del modulo: titoli, campi e righe delle opzioni.
    --ico-col è la colonna delle icone, --ico-pad il margine interno delle scatole, --ico-gap lo spazio prima del testo. */
 .planner { --ico-col: 44px; --ico-pad: var(--s4); --ico-gap: 12px; --ico-head: 34px; }
-.planner :is(.planner__title, .fieldset__legend, .planner__h2) { padding-left: calc(var(--frame-line) + var(--ico-pad)); }
+/* i titoli sporgono un poco a sinistra rispetto all'asse delle icone: si leggono come intestazioni */
+.planner :is(.planner__title, .fieldset__legend, .planner__h2) { padding-left: 4px; }
 .planner :is(.planner__title, .fieldset__legend, .planner__h2) .hicon {
   width: var(--ico-head); height: var(--ico-head); min-width: var(--ico-head); min-height: var(--ico-head);
   margin-left: calc((var(--ico-col) - var(--ico-head)) / 2);
