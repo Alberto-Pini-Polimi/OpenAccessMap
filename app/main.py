@@ -92,24 +92,126 @@ _GEO_CACHE: "dict[tuple[str, str], list]" = {}
 _GEO_LOCK = threading.Lock()
 _GEO_LAST = [0.0]
 GEO_UA = "OpenAccessMap/2.0 (+https://github.com/mchartt/OpenAccessMap)"
+GEO_LIMIT = 6
+# Area di Milano coperta dal motore: ovest, sud, est, nord
+GEO_BBOX = (9.04, 45.39, 9.28, 45.54)
+GEO_CENTER = (45.4642, 9.1900)
+# Una sola sessione HTTP: connessioni riusate e due nuovi tentativi se la connessione cade.
+_GEO_HTTP = requests.Session()
+_GEO_HTTP.headers["User-Agent"] = GEO_UA
+_GEO_HTTP.mount("https://", requests.adapters.HTTPAdapter(
+    max_retries=requests.adapters.Retry(total=2, backoff_factor=0.2, allowed_methods=["GET"],
+                                        status_forcelist=[502, 503, 504])))
+
+
+def _photon_label(props: dict) -> "tuple[str, str]":
+    """Etichetta leggibile da un risultato Photon, più la chiave per riconoscere i doppioni."""
+    name = (props.get("name") or "").strip()
+    street = (props.get("street") or "").strip()
+    number = (props.get("housenumber") or "").strip()
+    address = f"{street} {number}".strip() if street else ""
+    primary = name or address
+    parts = [primary]
+    if name and address and address.lower() != name.lower():
+        parts.append(address)
+    area = props.get("district") or props.get("locality")
+    if area and area.lower() not in primary.lower():
+        parts.append(area)
+    city = " ".join(x for x in (props.get("postcode"), props.get("city")) if x)
+    if city:
+        parts.append(city)
+    label = ", ".join(p for p in parts if p)
+    # Una via lunga è divisa in OSM in più tratti (anche con CAP diversi): un solo suggerimento.
+    key = f"{primary.lower()}|{(props.get('city') or '').lower()}"
+    return label, key
+
+
+def _geocode_photon(q: str, lang: str) -> list:
+    """Photon (komoot): dati OpenStreetMap, pensato per i suggerimenti mentre si scrive."""
+    w, s, e, n = GEO_BBOX
+    params = {
+        "q": q,
+        "limit": GEO_LIMIT * 2,
+        "bbox": f"{w},{s},{e},{n}",
+        "lat": GEO_CENTER[0],
+        "lon": GEO_CENTER[1],
+    }
+    # Photon accetta solo queste lingue; senza, restituisce i nomi locali (italiano a Milano).
+    if lang in ("en", "de", "fr"):
+        params["lang"] = lang
+    r = _GEO_HTTP.get("https://photon.komoot.io/api/", params=params, timeout=5)
+    r.raise_for_status()
+    out = []
+    for f in r.json().get("features", []):
+        lon, lat = f["geometry"]["coordinates"][:2]
+        label, key = _photon_label(f.get("properties") or {})
+        if label:
+            out.append({"label": label, "lat": float(lat), "lon": float(lon), "_key": key})
+    return out
+
+
+def _geocode_nominatim(q: str, lang: str) -> list:
+    """Nominatim, di riserva. Politica d'uso: al massimo una richiesta al secondo da questo server."""
+    with _GEO_LOCK:
+        wait = 1.0 - (time.monotonic() - _GEO_LAST[0])
+        if wait > 0:
+            time.sleep(wait)
+        _GEO_LAST[0] = time.monotonic()
+    w, s, e, n = GEO_BBOX
+    r = _GEO_HTTP.get(
+        "https://nominatim.openstreetmap.org/search",
+        params={
+            "q": q,
+            "format": "jsonv2",
+            "limit": GEO_LIMIT,
+            "countrycodes": "it",
+            "viewbox": f"{w},{n},{e},{s}",
+            "bounded": 1,
+            "accept-language": lang,
+        },
+        timeout=6,
+    )
+    r.raise_for_status()
+    # Quando blocca gli IP condivisi Nominatim risponde con una pagina HTML: .json() fallisce.
+    return [
+        {
+            # Senza regione e nazione: "Via X, Quartiere, Milano"
+            "label": ", ".join([p.strip() for p in (it.get("display_name") or "Risultato").split(",")
+                                if p.strip() not in ("Italia", "Lombardia")][:4]),
+            "lat": float(it["lat"]),
+            "lon": float(it["lon"]),
+            "_key": (it.get("display_name") or "").split(",")[0].strip().lower(),
+        }
+        for it in r.json()
+    ]
+
+
+def _merge_geo(*lists) -> list:
+    """Unisce i risultati togliendo i doppioni (stessa etichetta o punti a meno di ~30 m)."""
+    out, keys = [], set()
+    for lst in lists:
+        for it in lst:
+            key = it.pop("_key", None) or it["label"].lower()
+            near = any(abs(o["lat"] - it["lat"]) < 0.0003 and abs(o["lon"] - it["lon"]) < 0.0004
+                       and o["label"].split(",")[0].lower() == it["label"].split(",")[0].lower()
+                       for o in out)
+            if key in keys or near:
+                continue
+            keys.add(key)
+            out.append(it)
+            if len(out) >= GEO_LIMIT:
+                return out
+    return out
 
 
 @app.route("/api/geocode")
 @app.route("/api/v2/geocode")
 def api_geocode():
     """
-    Endpoint chiamato dal frontend (dashboard.js inline nel template).
+    Suggerimenti di indirizzi e luoghi per il campo di ricerca: [{label, lat, lon}].
 
-    Flusso:
-    1. l'utente scrive un indirizzo
-    2. il frontend chiama /api/geocode?q=...
-    3. qui interroghiamo Nominatim
-    4. restituiamo JSON semplificato con label / lat / lon
-
-    Il frontend poi usa quei risultati per:
-    - mostrare la lista
-    - far scegliere un punto
-    - salvare nei campi hidden del form
+    Fonte principale Photon (tollera parole a metà, nomi di luoghi). Nominatim solo se
+    Photon non risponde o non trova nulla. 502 solo se entrambe le fonti falliscono.
     """
     q = request.args.get("q", "").strip()[:200]
     lang = request.args.get("lang", "en")[:2]
@@ -118,53 +220,27 @@ def api_geocode():
     key = (q.lower(), lang)
     if key in _GEO_CACHE:
         return jsonify(_GEO_CACHE[key])
-    # Politica di Nominatim: al massimo una richiesta al secondo da questo server.
-    with _GEO_LOCK:
-        wait = 1.0 - (time.monotonic() - _GEO_LAST[0])
-        if wait > 0:
-            time.sleep(wait)
-        _GEO_LAST[0] = time.monotonic()
 
+    photon, nominatim, failures = [], [], 0
     try:
-        response = requests.get(
-            "https://nominatim.openstreetmap.org/search",
-            params={
-                "q": q,
-                "format": "jsonv2",
-                "limit": 5,
-                "addressdetails": 1,
-                "countrycodes": "it",
-                # solo l'area di Milano, coerente con la copertura del motore
-                "viewbox": "9.04,45.54,9.28,45.39",
-                "bounded": 1,
-                "accept-language": lang,
-            },
-            headers={
-                # Nominatim richiede uno User-Agent sensato
-                "User-Agent": GEO_UA
-            },
-            timeout=10,
-        )
-        response.raise_for_status()
-        data = response.json()
-
-        # Normalizziamo il formato dei risultati per il frontend
-        results = []
-        for item in data:
-            results.append({
-                "label": item.get("display_name", "Risultato"),
-                "lat": float(item["lat"]),
-                "lon": float(item["lon"]),
-            })
-
-        if len(_GEO_CACHE) > 2000:
-            _GEO_CACHE.clear()
-        _GEO_CACHE[key] = results
-        return jsonify(results)
-
+        photon = _geocode_photon(q, lang)
     except Exception as e:
-        print(f"Geocoding non riuscito: {e}")
+        failures += 1
+        print(f"Geocoding Photon non riuscito: {e}")
+    if not photon:
+        try:
+            nominatim = _geocode_nominatim(q, lang)
+        except Exception as e:
+            failures += 1
+            print(f"Geocoding Nominatim non riuscito: {e}")
+    if failures == 2:
         return jsonify({"error": "geocoding_unavailable"}), 502
+
+    results = _merge_geo(photon, nominatim)
+    if len(_GEO_CACHE) > 2000:
+        _GEO_CACHE.clear()
+    _GEO_CACHE[key] = results
+    return jsonify(results)
 
 
 # =========================
