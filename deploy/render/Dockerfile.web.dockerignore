@@ -1,5 +1,8 @@
 **
 !app/**
+!web/**
+web/node_modules
+web/dist
 !data/ORS_data/**
 !data/OTP_data/*.json
 !data/OTP_data/*.txt

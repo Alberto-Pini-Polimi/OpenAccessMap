@@ -1,4 +1,4 @@
-// Testi nuovi dell'interfaccia React (EN, IT). I testi storici stanno in base.json (da app/i18n.py).
+// Testi nuovi dell'interfaccia React (EN, IT). I testi storici stanno in base.json (esportati dal vecchio app/i18n.py, ora fonte unica).
 // Voce: diretta, concreta, un filo di ironia verso la città; solo fatti del progetto.
 export const EXTRA: Record<string, readonly [string, string]> = {
   // cornice e navigazione
@@ -65,6 +65,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   // collage
   col_h2: ["What the map knows that yours doesn't", "Cosa sa questa mappa che la tua non sa"],
   col_points: ["points from OpenStreetMap", "punti da OpenStreetMap"],
+  col_barriers: ["barriers mapped in OpenStreetMap", "barriere mappate in OpenStreetMap"],
   col_kerbs: ["kerbs not marked as lowered", "cordoli non segnati come ribassati"],
   col_lifts: ["lifts", "ascensori"],
   col_stations: ["metro stations, lifts checked every hour", "stazioni della metro, ascensori controllati ogni ora"],
@@ -128,6 +129,9 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   el_service: ["Service", "Servizio"],
 
   // errori dell'API
+  e_bad_credentials: ["Wrong username or password.", "Nome utente o password sbagliati."],
+  e_too_many_attempts: ["Too many attempts. Wait five minutes and try again.", "Troppi tentativi. Aspetta cinque minuti e riprova."],
+  pal_from_key: ["Shift + Enter: start here", "Maiusc + Invio: parti da qui"],
   e_required: ["This field is required.", "Questo campo è obbligatorio."],
   e_user_not_found: ["No account with this username.", "Nessun account con questo nome utente."],
   e_wrong_password: ["Wrong password.", "Password sbagliata."],

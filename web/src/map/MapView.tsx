@@ -40,7 +40,7 @@ export function MapView({
 }: {
   camera: Camera;
   interactive?: boolean;
-  onReady?: (map: MLMap) => void | (() => void);
+  onReady?: (map: MLMap) => void | (() => void) | Promise<void>;
   label: string;
   fallback?: ReactNode;
   className?: string;
@@ -48,6 +48,7 @@ export function MapView({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(() => typeof window !== "undefined" && !webglOk());
+  const [shown, setShown] = useState(false);
   const ready = useRef(onReady);
   ready.current = onReady;
 
@@ -64,7 +65,7 @@ export function MapView({
         bearing: camera.bearing ?? 0,
         maxPitch: 72,
         interactive,
-        attributionControl: { compact: true },
+        attributionControl: interactive ? { compact: true } : false,
         maxBounds: [
           [MILAN_BOUNDS[0][0] - 0.25, MILAN_BOUNDS[0][1] - 0.18],
           [MILAN_BOUNDS[1][0] + 0.25, MILAN_BOUNDS[1][1] + 0.18],
@@ -76,17 +77,28 @@ export function MapView({
       setFailed(true);
       return;
     }
+    // Mappa decorativa: fuori dall'ordine di tabulazione (il contenitore è aria-hidden).
+    if (!interactive) map.getCanvas().tabIndex = -1;
     if (interactive) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-    let cleanup: void | (() => void);
+    let cleanup: unknown;
+    let alive = true;
     map.on("load", async () => {
       await ensureCommonSigns(map).catch(() => null);
-      cleanup = ready.current?.(map);
+      if (!alive) return;
+      try {
+        cleanup = await ready.current?.(map);
+      } catch (e) {
+        if (alive) console.error(e);
+      }
     });
+    map.once("idle", () => setShown(true));
+    window.setTimeout(() => setShown(true), 6000);
     map.on("error", (e) => {
       if (String(e.error?.message ?? "").includes("WebGL")) setFailed(true);
     });
     return () => {
-      if (typeof cleanup === "function") cleanup();
+      alive = false;
+      if (typeof cleanup === "function") (cleanup as () => void)();
       map.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,8 +106,16 @@ export function MapView({
 
   if (failed) return <div className={`mapview mapview--fallback ${className}`}>{fallback}</div>;
   return (
-    <div className={`mapview ${className}`}>
-      <div ref={host} className="mapview__canvas" role="img" aria-label={label} />
+    <div className={`mapview ${className}${shown ? " is-shown" : ""}`}>
+      {interactive ? (
+        <div ref={host} className="mapview__canvas" role="region" aria-label={label} />
+      ) : (
+        <>
+          <div ref={host} className="mapview__canvas" aria-hidden="true" />
+          {label && <p className="sr-only">{label}</p>}
+          <p className="mapview__credit">© OpenStreetMap contributors · OpenFreeMap</p>
+        </>
+      )}
       {children}
     </div>
   );

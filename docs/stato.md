@@ -1,8 +1,8 @@
-# Stato del progetto: OpenAccessMap (redesign interfaccia)
+# Stato del progetto: OpenAccessMap (redesign interfaccia, v2 React)
 
 - **Modalità**: rapida
 - **Dove si lavora**: spazio di lavoro cloud, ambiente personale "OpenAccessMap"
-- **Repository GitHub**: mchartt/OpenAccessMap, branch `lucid-noether-4r7ok9`
+- **Repository GitHub**: mchartt/OpenAccessMap, branch `laughing-galileo-xqxec3` (v2, parte da `lucid-noether-4r7ok9`)
 - **Partito da una ricetta?**: no
 
 ## Mappa delle fasi
@@ -19,10 +19,24 @@
 - [ ] 10. Manuale e ricetta
 
 ## Fase corrente
-8 Verifica: revisione finale Impeccable e revisione del codice.
+v2 (2026-12-01): fasi 4-7 riaperte su richiesta della persona e chiuse; 8 Verifica in corso.
+- 4 Architettura: React + Vite servito da Flask, API `/api/v2` (ADR-006).
+- 5 Design: "Milano in cornice" (mappa 3D + voce/cornice Oatly), logo "Pin a rampa"; critica
+  indipendente in `docs/revisioni/logo-2026-12-01.md`; correzioni del critico sulle pagine applicate.
+- 6 Asset: kit del logo (`web/public/brand/`), pittogrammi ripresi da `feature/frontend-redesign`,
+  dati della storia (`web/public/data/story.json`). **Modelli Meshy approvati ma non generati**:
+  il login Meshy è scaduto due volte senza approvazione nel browser.
+- 7 Costruzione: copertina 3D guidata dallo scroll, home, planner, risultato ed esempi, accesso,
+  registrazione, profilo, luoghi, ricerca Ctrl K, come funziona, accessibilità, privacy, 404.
+- 8 Verifica: tipi e build ok, rilevatore Impeccable 0, axe 0 violazioni su 12 pagine, foto 1440 e
+  390 px in `docs/foto/v2/`, revisione del codice applicata (chiave di sessione, credenziali,
+  cookie Secure, OTP non bloccante, geocoding con cache e limite, effetti React).
 
 ## Prossima azione
-Applicare le correzioni materiali dei revisori, scrivere DESIGN.md dal costruito, commit e push.
+1. Collegare Meshy (`meshy auth login`) e generare i modelli `lift.glb` e `rider.glb` in
+   `web/public/models/` (la copertina li carica da sola).
+2. Provare un percorso vero con OTP acceso (qui non gira) e su un telefono reale.
+3. Impostare `FLASK_SECRET_KEY` nello stack Docker: il compose non ha più un valore predefinito.
 
 ## Misure (2026-12-01, container senza GPU)
 - Copertina, scroll con rotella: mediana 16,7 ms per fotogramma (59,9 fps). Telefono 390 px: 95-98% dei fotogrammi sotto 18,5 ms; desktop 1440 px: 85-90%. Disegno della mappa: 0,2-0,5 ms per fotogramma. Senza la mappa lo stesso container fa già 1,4% (telefono) e 6,8% (desktop) di fotogrammi lenti: il resto è il rendering software.

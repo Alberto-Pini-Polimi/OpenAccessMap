@@ -7,6 +7,8 @@ import { signFor, START_SIGN, END_SIGN, transitMode } from "../signs/registry";
 const MODE_COLOR: Record<string, string> = { METRO: "#7e4c8f", SUBWAY: "#7e4c8f", TRAM: "#1e7a4e", BUS: "#3d434a", RAIL: "#15181c" };
 
 type FC = GeoJSON.FeatureCollection;
+/** Elementi e callback dell'ultimo disegno per ogni mappa: il gestore del clic li legge da qui. */
+const current = new WeakMap<MLMap, { els: RouteElement[]; on?: (el: RouteElement) => void }>();
 const fc = (features: GeoJSON.Feature[]): FC => ({ type: "FeatureCollection", features });
 
 /** Disegna (o aggiorna) il percorso sulla mappa; restituisce i limiti per inquadrarlo. */
@@ -59,6 +61,7 @@ export async function drawRoute(map: MLMap, r: RouteResult, onElement?: (el: Rou
   set("r-stops", fc(stopFeatures));
   set("r-ends", ends);
 
+  current.set(map, { els: r.elements, on: onElement });
   if (!map.getLayer("r-walk-case")) {
     map.addLayer({ id: "r-transit-line", type: "line", source: "r-transit", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 17, 8], "line-dasharray": [1.2, 1.4] } });
     map.addLayer({ id: "r-walk-case", type: "line", source: "r-walk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 7, 17, 16] } });
@@ -66,11 +69,12 @@ export async function drawRoute(map: MLMap, r: RouteResult, onElement?: (el: Rou
     map.addLayer({ id: "r-stops", type: "symbol", source: "r-stops", layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true, "icon-size": 0.9 }, paint: { "icon-opacity": ["case", ["get", "off"], 0.45, 1] } });
     map.addLayer({ id: "r-elements", type: "symbol", source: "r-elements", layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": false, "icon-padding": 1, "symbol-sort-key": ["-", 10, ["get", "prio"]], "icon-anchor": "bottom", "icon-pitch-alignment": "viewport" } });
     map.addLayer({ id: "r-ends", type: "symbol", source: "r-ends", layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true } });
-    if (onElement) {
+    {
       map.on("click", "r-elements", (e) => {
         const idx = e.features?.[0]?.properties?.idx;
-        const el = typeof idx === "number" ? r.elements[idx] : undefined;
-        if (el) onElement(el);
+        const cur = current.get(map);
+        const el = typeof idx === "number" ? cur?.els[idx] : undefined;
+        if (el) cur?.on?.(el);
       });
       map.on("mouseenter", "r-elements", () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", "r-elements", () => (map.getCanvas().style.cursor = ""));

@@ -158,6 +158,8 @@ export function PlaceField({
   const found: Opt[] = geo.results.map((r) => ({ lat: r.lat, lon: r.lon, label: shortLabel(r.label), full: r.label, saved: false }));
   const options = [...saved, ...found];
 
+  useEffect(() => setActive((a) => Math.min(a, Math.max(options.length - 1, 0))), [options.length]);
+
   const pick = (o: (typeof options)[number]) => {
     onChange({ lat: o.lat, lon: o.lon, label: o.label });
     setText(o.label);
@@ -184,6 +186,7 @@ export function PlaceField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-e` : undefined}
           onFocus={() => setOpen(true)}
+          onBlur={() => window.setTimeout(() => setOpen(false), 120)}
           onChange={(e) => {
             setText(e.target.value);
             setOpen(true);

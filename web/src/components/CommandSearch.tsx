@@ -69,7 +69,6 @@ export function CommandSearch({ open, onClose }: { open: boolean; onClose: () =>
 
   const groups: Item["group"][] = ["places", "examples", "pages", "addresses"];
   const groupTitle = { places: t("pal_places"), examples: t("pal_examples"), pages: t("pal_pages"), addresses: t("pal_addresses") };
-  let idx = -1;
 
   return (
     <Dialog open={open} onClose={onClose} title={t("bar_search")} icon="search" size="lg">
@@ -100,7 +99,7 @@ export function CommandSearch({ open, onClose }: { open: boolean; onClose: () =>
                 setActive((a) => Math.max(a - 1, 0));
               } else if (e.key === "Enter" && items[active]) {
                 e.preventDefault();
-                go(items[active]);
+                go(items[active], e.shiftKey ? "from" : "to");
               }
             }}
           />
@@ -116,8 +115,7 @@ export function CommandSearch({ open, onClose }: { open: boolean; onClose: () =>
                   {groupTitle[g]}
                 </div>
                 {rows.map((item) => {
-                  idx = items.indexOf(item);
-                  const i = idx;
+                  const i = items.indexOf(item);
                   return (
                     <div
                       key={item.id}
@@ -169,12 +167,14 @@ export function CommandSearch({ open, onClose }: { open: boolean; onClose: () =>
               </div>
             );
           })}
+        </div>
+        <div role="status" className="palette__status">
           {q.trim().length < 3 && <p className="palette__note">{t("pal_empty")}</p>}
           {geo.status === "done" && !geo.results.length && <p className="palette__note">{t("geo_none")}</p>}
           {geo.status === "error" && <p className="palette__note palette__note--err">{t("geo_error")}</p>}
         </div>
         <p className="palette__hint">
-          <Icon name="info" size={16} /> {t("pal_hint")}
+          <Icon name="info" size={16} /> {t("pal_hint")}. {t("pal_from_key")}.
         </p>
       </div>
     </Dialog>

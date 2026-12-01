@@ -9,6 +9,7 @@ import "./styles/overlays.css";
 import "./styles/landing.css";
 import "./styles/sections.css";
 import "./styles/app.css";
+import "./styles/result.css";
 import { App } from "./App";
 
 createRoot(document.getElementById("root")!).render(
