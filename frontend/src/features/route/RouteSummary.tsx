@@ -117,7 +117,7 @@ export function Summary({ r, onFocus, exampleId, actions }: { r: RouteResult; on
                 )}
               </div>
               <span className="legs__time">
-                {l.start}
+                {l.estimated ? t("res_about", { time: l.start }) : l.start}
                 <small>{l.durationS ? `${n(Math.round(l.durationS / 60))} min` : ""}</small>
               </span>
             </li>
