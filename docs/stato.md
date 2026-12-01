@@ -34,9 +34,22 @@ v2 (2026-12-01): fasi 4-7 riaperte su richiesta della persona e chiuse; 8 Verifi
 
 ## Prossima azione
 1. **Sostituire il GTFS scaduto il 30/11/2026** (`data/OTP_data/staging/Milano-gtfs.zip`) e
-   ricostruire il grafo: senza, i percorsi su Render non usano i mezzi pubblici.
-2. Impostare `FLASK_SECRET_KEY` nello stack Docker.
-3. Collegare Meshy e generare `lift.glb`, `rider.glb` (facoltativo).
+   ricostruire il grafo: senza, i percorsi non usano i mezzi pubblici.
+2. Render: `openaccessmap` pubblica dal branch `claude/laughing-galileo-xqxec3` e
+   `openaccessmap-otp` da `claude/lucid-noether-4r7ok9`. Prima di cancellare quei branch,
+   nel pannello Render (Settings, Branch) impostare entrambi i servizi su `main`.
+3. Pulizia dei branch (comandi nel registro v2.2).
+4. Stack Docker su Portainer: impostare `FLASK_SECRET_KEY` (su Render è impostata).
+
+## Registro v2.2 (2026-12-01)
+- PR #4 e #5 unite a `main`.
+- `FLASK_SECRET_KEY` impostata sul servizio Render `openaccessmap` (valore solo su Render, mai nel repository).
+- Comandi di mappa semplificati, font Overpass + Atkinson Hyperlegible Next, icone accanto ai
+  titoli, testi italiani senza gergo né calchi, zoom della pagina bloccato solo sulle mappe.
+- Branch da archiviare e cancellare (la sessione non ha il permesso di farlo):
+  `git tag archivio/<nome> origin/<branch>` per `gifted-mayer`, `wizardly-heisenberg`,
+  `feature/frontend-redesign`; poi `git push origin --tags` e `git push origin --delete` dei
+  branch vecchi (vedi punto 2 per i due usati da Render).
 
 ## Registro v2.1 (2026-12-01)
 - PR #3 unita a `main` su richiesta della persona.
