@@ -35,6 +35,9 @@
   /* sulle pagine con la mappa i quadrati galleggiano sopra la mappa */
   .window:has(.split) .bar { margin-bottom: calc(-1 * var(--bar-h)); }
   .window:has(.split) .maptools { top: calc(var(--bar-h) + var(--s2)); }
+  /* tendina tirata su del tutto: in primo piano, i quadrati in alto si fanno da parte */
+  .window .bar { transition: opacity var(--t-fast) var(--ease-out); }
+  .window:has(.sheet--full) .bar { opacity: 0; visibility: hidden; }
   .window:has(.story) .bar { margin-bottom: calc(-1 * var(--bar-h)); }
   .story__stage { top: var(--frame-gap); }
 
@@ -90,7 +93,7 @@
   .split__map { position: absolute; inset: 0; min-height: 0; }
   .sheet {
     position: absolute;
-    z-index: 6;
+    z-index: 7;
     left: 0;
     right: 0;
     bottom: 0;

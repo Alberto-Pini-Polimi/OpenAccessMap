@@ -141,9 +141,26 @@
 [aria-checked="true"] > .mini-switch { background: var(--asfalto); }
 [aria-checked="true"] > .mini-switch::after { transform: translateX(16px); background: var(--giallo); }
 @media (max-width: 900px) {
-  .maptools { z-index: 8; }
+  /* la tendina sta sopra i pulsanti della mappa; il pannello della vista, quando è aperto, sta sopra tutto */
+  .maptools { z-index: 5; }
+  .maptools:has(.mapview-panel) { z-index: 9; }
+  /* pannello della vista: si apre a sinistra della colonna dei pulsanti, dall'alto verso il basso,
+     e scorre se lo spazio non basta, così non finisce sotto le schede in basso */
+  .maptools .mapview-panel {
+    position: absolute;
+    top: 0;
+    right: calc(100% + var(--s2));
+    max-height: calc(100svh - 2 * var(--frame-gap) - var(--tabs-total) - var(--bar-h) - var(--s5));
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  /* la colonna dei pulsanti resta sopra il bordo della tendina, a ogni altezza */
+  .split:has(.sheet--min) .maptools { top: auto; bottom: calc(44px + var(--s2)); }
+  .split:has(.sheet--peek) .maptools { top: auto; bottom: calc(132px + var(--s2)); }
+  .split:has(.sheet--half) .maptools { top: auto; bottom: calc(52% + var(--s2)); }
+  /* con la tendina bassa il pannello cresce verso l'alto, con la tendina a metà verso il basso */
+  .split:has(.sheet--min, .sheet--peek) .maptools .mapview-panel { top: auto; bottom: 0; }
   .split:has(.sheet--full) .maptools { display: none; }
-  .mapview-panel { max-height: calc(100svh - 260px); overflow: auto; }
   .maptools__view span { display: none; }
   .maptools__view { padding: 0 10px; }
   .mapview-panel { width: min(268px, calc(100vw - 48px)); }
