@@ -43,3 +43,12 @@ Senza `DATABASE_URL` gli account stanno in SQLite (`DATABASE_PATH`). Con `DATABA
 connessione PostgreSQL di Supabase, "Transaction pooler") stanno su Supabase; le tabelle si creano
 da sole. Per provare in locale con PostgreSQL:
 `DATABASE_URL=postgresql://postgres@localhost:5432/postgres python main.py`.
+
+## Aggiornamento automatico su Render
+`.github/workflows/aggiorna-orari.yml` ogni giorno alle 04:17 UTC controlla il GTFS del Comune
+(`https://dati.comune.milano.it/gtfs.zip`). Se è cambiato aggiorna `data/OTP_data/gtfs_coverage.json`
+e `data/OTP_data/gtfs_source.json`; se non è cambiato ma sono passati 7 giorni aggiorna solo il
+secondo. Il commit su `main` fa ricostruire a Render i servizi collegati a `main` (OTP scarica il
+GTFS e ricostruisce il grafo, il sito rilegge il periodo coperto). Si lancia anche a mano da GitHub,
+scheda Actions, "Aggiorna orari dei mezzi". Requisito: su Render i servizi `openaccessmap` e
+`openaccessmap-otp` devono essere collegati al branch `main`.
