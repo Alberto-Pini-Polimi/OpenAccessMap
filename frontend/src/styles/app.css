@@ -302,6 +302,9 @@
 .hicon .icon { width: 58%; height: 58%; }
 .result__h2, .fieldset__legend { display: flex; align-items: center; gap: 0; }
 .result__h2 .hicon, .fieldset__legend .hicon { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
+/* titoli delle sezioni del planner: stessa colonna per le icone, così i testi partono tutti alla stessa x */
+.planner :is(.planner__title, .fieldset__legend, .planner__h2) { display: flex; align-items: center; margin: 0; font-family: var(--font-display); font-size: var(--fs-22); font-weight: 800; letter-spacing: 0; line-height: 1.2; }
+.planner :is(.planner__title, .fieldset__legend, .planner__h2) .hicon { width: 34px; height: 34px; min-width: 34px; min-height: 34px; margin-right: 12px; }
 
 /* errore inatteso in una pagina: mai schermo bianco */
 .broken { flex: 1 0 auto; display: grid; align-content: center; justify-items: start; gap: var(--s3); padding: clamp(32px, 6vw, 96px) clamp(16px, 4vw, 56px); }

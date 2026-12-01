@@ -162,9 +162,11 @@ export default function Planner() {
           </div>
           <fieldset className="fieldset">
             <legend className="fieldset__legend"><span className="hicon" aria-hidden="true"><Icon name="speed" /></span>{t("opts_h")}</legend>
-            <Toggle checked={wheel} onChange={setWheel} label={t("opt_wheel")} hint={t("opt_wheel_hint")} pict="p-wheelchair" />
-            <Toggle checked={foot} onChange={setFoot} label={t("opt_foot")} hint={t("opt_foot_hint")} pict="p-walk" />
-            <SpeedField value={speed} onChange={setSpeed} />
+            <div className="optgroup">
+              <Toggle checked={wheel} onChange={setWheel} label={t("opt_wheel")} hint={t("opt_wheel_hint")} pict="p-wheelchair" />
+              <Toggle checked={foot} onChange={setFoot} label={t("opt_foot")} hint={t("opt_foot_hint")} pict="p-walk" />
+              <SpeedField value={speed} onChange={setSpeed} />
+            </div>
           </fieldset>
           <button type="submit" className="btn btn--primary btn--lg btn--block">
             <Icon name="route" />
@@ -173,13 +175,13 @@ export default function Planner() {
           {!user && <p className="field__hint planner__guest">{t("plan_guest_hint")}</p>}
           {user && recent.routes.length > 0 ? (
             <div className="planner__examples">
-              <h2 className="planner__h2">{t("recent_h")}</h2>
+              <h2 className="planner__h2"><span className="hicon" aria-hidden="true"><Icon name="clock" /></span>{t("recent_h")}</h2>
               <RecentRoutes routes={recent.routes} onRemove={recent.remove} limit={5} />
             </div>
           ) : (
             recent.ready && (
               <div className="planner__examples">
-                <h2 className="planner__h2">{t("home_examples")}</h2>
+                <h2 className="planner__h2"><span className="hicon" aria-hidden="true"><Icon name="eye" /></span>{t("home_examples")}</h2>
                 <ExampleCards limit={3} />
               </div>
             )
