@@ -128,7 +128,7 @@ export function StoryMap({ data, progress, still = false }: { data: StoryData; p
       onReady={onReady}
       label={t("map_3d_alt")}
       className="story-map"
-      fallback={<img src="/data/poster.jpg" alt={t("map_3d_alt")} className="story-map__poster" />}
+      fallback={<img src="/data/poster-wide.webp" alt={t("map_3d_alt")} className="story-map__poster" />}
     />
   );
 }
