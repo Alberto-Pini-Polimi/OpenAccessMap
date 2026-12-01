@@ -1,10 +1,10 @@
 import * as maplibregl from "maplibre-gl";
 import { type Map as MLMap, type GeoJSONSource } from "maplibre-gl";
 import type { RouteElement, RouteResult } from "../api/client";
-import { ensureSign, signKey } from "./signImages";
-import { signFor, START_SIGN, END_SIGN, transitMode } from "../signs/registry";
+import { ensureSign, ensureLineBadge, signKey } from "./signImages";
+import { signFor, START_SIGN, END_SIGN } from "../signs/registry";
 
-const MODE_COLOR: Record<string, string> = { METRO: "#7e4c8f", SUBWAY: "#7e4c8f", TRAM: "#1e7a4e", BUS: "#3d434a", RAIL: "#15181c" };
+import { lineInfo } from "../lib/lines";
 
 type FC = GeoJSON.FeatureCollection;
 /** Elementi e callback dell'ultimo disegno per ogni mappa: il gestore del clic li legge da qui. */
@@ -23,13 +23,13 @@ export async function drawRoute(map: MLMap, r: RouteResult, onElement?: (el: Rou
   const transit = fc(
     r.transit.map((t) => {
       t.coordinates.forEach((c) => bounds.extend(c));
-      return { type: "Feature", properties: { color: MODE_COLOR[t.mode] ?? "#3d434a" }, geometry: { type: "LineString", coordinates: t.coordinates } };
+      return { type: "Feature", properties: { color: lineInfo(t.mode, t.line).bg }, geometry: { type: "LineString", coordinates: t.coordinates } };
     }),
   );
   const elFeatures: GeoJSON.Feature[] = [];
   for (const el of r.elements) {
     const sign = signFor(el.kind, el.name);
-    await ensureSign(map, sign, el.kind === "obstacle" ? 40 : 32);
+    await ensureSign(map, sign, el.kind === "obstacle" ? 44 : 32);
     elFeatures.push({
       type: "Feature",
       id: elFeatures.length,
@@ -39,10 +39,9 @@ export async function drawRoute(map: MLMap, r: RouteResult, onElement?: (el: Rou
   }
   const stopFeatures: GeoJSON.Feature[] = [];
   for (const t of r.transit) {
-    const s = { container: "c-transit" as const, pictogram: transitMode(t.mode).pictogram, priority: 3, kindLabel: "" };
-    await ensureSign(map, s, 36);
+    const icon = await ensureLineBadge(map, lineInfo(t.mode, t.line));
     for (const st of [t.board, t.alight])
-      stopFeatures.push({ type: "Feature", properties: { icon: signKey(s), off: st.accessible === false }, geometry: { type: "Point", coordinates: [st.lon, st.lat] } });
+      stopFeatures.push({ type: "Feature", properties: { icon, off: st.accessible === false }, geometry: { type: "Point", coordinates: [st.lon, st.lat] } });
   }
   const ends = fc([
     { type: "Feature", properties: { icon: signKey(START_SIGN) }, geometry: { type: "Point", coordinates: [r.query.from.lon, r.query.from.lat] } },
@@ -63,7 +62,8 @@ export async function drawRoute(map: MLMap, r: RouteResult, onElement?: (el: Rou
 
   current.set(map, { els: r.elements, on: onElement });
   if (!map.getLayer("r-walk-case")) {
-    map.addLayer({ id: "r-transit-line", type: "line", source: "r-transit", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 17, 8], "line-dasharray": [1.2, 1.4] } });
+    map.addLayer({ id: "r-transit-case", type: "line", source: "r-transit", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 17, 13] } });
+    map.addLayer({ id: "r-transit-line", type: "line", source: "r-transit", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8] } });
     map.addLayer({ id: "r-walk-case", type: "line", source: "r-walk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#15181c", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 8, 17, 17] } });
     map.addLayer({ id: "r-walk", type: "line", source: "r-walk", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f2b705", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4.5, 17, 11] } });
     map.addLayer({ id: "r-stops", type: "symbol", source: "r-stops", layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true, "icon-size": 0.9 }, paint: { "icon-opacity": ["case", ["get", "off"], 0.45, 1] } });

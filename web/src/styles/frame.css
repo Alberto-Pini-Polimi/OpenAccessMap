@@ -65,7 +65,7 @@ main > * { flex: none; }
   transition: background var(--t-fast) var(--ease-out);
 }
 .bar__cell:last-child { border-right: 0; }
-.bar__cell:hover { background: var(--carta-scura); }
+@media (hover: hover) { .bar__cell:hover { background: var(--carta-scura); } }
 .bar__cell:focus-visible { outline-offset: -4px; }
 .bar__cell.active { background: var(--asfalto); color: var(--lastra); }
 
@@ -82,6 +82,7 @@ main > * { flex: none; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.bar__search-text--short { display: none; }
 .bar__kbd {
   margin-left: auto;
   padding: 2px 8px;
@@ -148,7 +149,7 @@ main > * { flex: none; }
   font-weight: 600;
 }
 .menu__item:last-child { border-bottom: 0; }
-.menu__item:hover { background: var(--carta-scura); }
+@media (hover: hover) { .menu__item:hover { background: var(--carta-scura); } }
 .menu__item--danger { color: var(--rosso); }
 @keyframes menu-in {
   from { opacity: 0; transform: translateY(-6px); }
@@ -168,46 +169,69 @@ main > * { flex: none; }
   .bar__account-btn { flex-direction: column; gap: 1px; padding: 0 var(--s2); }
   .bar__account-btn .avatar { width: 24px; height: 24px; font-size: var(--fs-14); }
 }
+@media (max-width: 900px) {
+  /* ricerca come campo: un solo punto per cercare, ben riconoscibile */
+  .bar__search { flex-direction: row; justify-content: flex-start; gap: var(--s2); padding: 0 var(--s3); color: var(--ink-soft); font-size: var(--fs-16); }
+  .bar__search-text { min-width: 0; white-space: nowrap; }
+  .bar__search-text--long { display: none; }
+  .bar__search-text--short { display: block; }
+}
 @media (max-width: 520px) {
   .bar__link--wide { display: none; }
-  .bar__search { padding: 0 var(--s2); gap: 6px; font-size: var(--fs-14); }
-  .bar__search-text { display: none; }
-  .bar__search::after { content: attr(data-short); font-size: 12px; font-weight: 700; }
-  .bar__search { flex: 1; flex-direction: column; justify-content: center; gap: 1px; color: var(--ink); }
 }
 
-/* ---------------------------------------------------------------- piè di pagina a tabella */
+/* ---------------------------------------------------------------- piè di pagina compatto */
 
 .foot {
   border-top: var(--frame-line) solid var(--line);
   background: var(--surface);
 }
-.foot__row {
-  display: flex;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
+.foot__links {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--line-soft);
 }
-.foot__row:last-child { border-bottom: 0; }
-.foot__cell {
-  flex: 1 1 200px;
+.foot__link {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--s2);
   min-height: 48px;
-  padding: var(--s2) var(--s4);
-  border-right: 1px solid var(--line);
+  padding: var(--s2) var(--s3);
+  border-right: 1px solid var(--line-soft);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: var(--fs-14);
   text-align: center;
 }
-.foot__cell:last-child { border-right: 0; }
-a.foot__cell:hover { background: var(--carta-scura); }
-.foot__row--top .foot__up { flex: 0 0 56px; }
-.foot__about { flex: 1 1 auto; justify-content: flex-start; font-weight: 400; }
-.foot__row--small .foot__cell { font-weight: 400; font-size: var(--fs-14); color: var(--ink-soft); }
-
+.foot__link:last-child { border-right: 0; }
+@media (hover: hover) { .foot__link:hover { background: var(--carta-scura); } }
+.foot__meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.foot__meta > svg { flex: none; }
 @media (max-width: 640px) {
-  .foot__cell { border-right: 0; border-bottom: 1px solid var(--line-soft); flex-basis: 100%; }
+  .foot { padding: var(--s3) var(--s3) var(--s2); }
+  .foot__links { grid-template-columns: 1fr 1fr; gap: var(--s2); border-bottom: 0; }
+  .foot__link {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 0 var(--s3);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-control);
+    background: var(--bg);
+    white-space: nowrap;
+  }
+  .foot__link:last-child { border-right: 1px solid var(--line-soft); }
+  .foot__link .icon { color: var(--ink-soft); }
+  .foot__meta { padding: var(--s3) 0 0; }
 }
 .bar__account .bar__label { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }

@@ -33,7 +33,8 @@ export function CommandSearch({ open, onClose }: { open: boolean; onClose: () =>
     if (open) {
       setQ("");
       setActive(0);
-      window.setTimeout(() => inputRef.current?.focus(), 30);
+      // Con mouse e tastiera si scrive subito; su telefono la tastiera si apre solo toccando il campo.
+      if (!window.matchMedia("(pointer: coarse)").matches) window.setTimeout(() => inputRef.current?.focus(), 30);
     }
   }, [open]);
 
