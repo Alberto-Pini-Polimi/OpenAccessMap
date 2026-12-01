@@ -8,6 +8,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 maplibregl.setWorkerUrl(workerUrl);
 import { baseStyle, MILAN_BOUNDS } from "./style";
 import { ensureCommonSigns } from "./signImages";
+import { MapTools } from "./MapTools";
 
 export interface Camera {
   center: LngLatLike;
@@ -37,6 +38,8 @@ export function MapView({
   fallback,
   className = "",
   children,
+  tools = interactive,
+  onFit,
 }: {
   camera: Camera;
   interactive?: boolean;
@@ -45,10 +48,14 @@ export function MapView({
   fallback?: ReactNode;
   className?: string;
   children?: ReactNode;
+  /** barra dei comandi (zoom, rotazione, 3D, edifici, posizione) */
+  tools?: boolean;
+  onFit?: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(() => typeof window !== "undefined" && !webglOk());
   const [shown, setShown] = useState(false);
+  const [mapObj, setMapObj] = useState<MLMap | null>(null);
   const ready = useRef(onReady);
   ready.current = onReady;
 
@@ -64,6 +71,8 @@ export function MapView({
         pitch: camera.pitch ?? 0,
         bearing: camera.bearing ?? 0,
         maxPitch: 72,
+        minZoom: 10.5,
+        maxZoom: 19.5,
         interactive,
         attributionControl: interactive ? { compact: true } : false,
         maxBounds: [
@@ -79,12 +88,12 @@ export function MapView({
     }
     // Mappa decorativa: fuori dall'ordine di tabulazione (il contenitore è aria-hidden).
     if (!interactive) map.getCanvas().tabIndex = -1;
-    if (interactive) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
     let cleanup: unknown;
     let alive = true;
     map.on("load", async () => {
       await ensureCommonSigns(map).catch(() => null);
       if (!alive) return;
+      setMapObj(map);
       try {
         cleanup = await ready.current?.(map);
       } catch (e) {
@@ -116,6 +125,7 @@ export function MapView({
           <p className="mapview__credit">© OpenStreetMap contributors · OpenFreeMap</p>
         </>
       )}
+      {tools && mapObj && <MapTools map={mapObj} onFit={onFit} />}
       {children}
     </div>
   );

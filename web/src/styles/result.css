@@ -41,3 +41,4 @@
 .elist__desc { display: block; font-size: var(--fs-14); color: var(--ink-soft); }
 .elist__sv { display: grid; place-items: center; width: 56px; border-left: 1px solid var(--line-soft); color: var(--ink); }
 .empty-ok { display: flex; gap: var(--s2); align-items: center; padding: var(--s3) var(--s4); border: var(--frame-line) solid var(--verde); background: var(--verde-chiaro); font-weight: 700; }
+.legs__what, .legs__stop, .legs__end span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

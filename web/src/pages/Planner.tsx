@@ -8,6 +8,7 @@ import { PlaceField, SpeedField, Toggle } from "../components/Form";
 import { Icon } from "../components/Icon";
 import { Sign } from "../components/Sign";
 import { ExampleCards } from "../components/ExampleCards";
+import { Sheet, type SheetState } from "../components/Sheet";
 import { MapView } from "../map/MapView";
 import { signKey } from "../map/signImages";
 import { START_SIGN, END_SIGN } from "../signs/registry";
@@ -25,6 +26,7 @@ export default function Planner() {
   const [speed, setSpeed] = useState(user?.prefs.speed ?? 4);
   const [errors, setErrors] = useState<{ from?: string; to?: string }>({});
   const mapRef = useRef<MLMap | null>(null);
+  const [sheet, setSheet] = useState<SheetState>("half");
 
   useEffect(() => {
     if (!user) return;
@@ -62,12 +64,16 @@ export default function Planner() {
     setErrors(errs);
     if (!from || !to) return;
     const q = new URLSearchParams({ from: encodePoint(from), to: encodePoint(to), wheel: wheel ? "1" : "0", foot: foot ? "1" : "0", speed: String(speed) });
+    if (!user) {
+      nav(`/signup?next=${encodeURIComponent(`/route?${q}`)}`);
+      return;
+    }
     nav(`/route?${q}`);
   };
 
   return (
     <div className="split">
-      <section className="split__panel">
+      <Sheet state={sheet} onState={setSheet} label={t("plan_h1")}>
         <form className="planner" onSubmit={submit} noValidate>
           <header className="planner__head">
             <h1 className="planner__title">{t("plan_h1")}</h1>
@@ -102,10 +108,11 @@ export default function Planner() {
             <Toggle checked={foot} onChange={setFoot} label={t("opt_foot")} hint={t("opt_foot_hint")} pict="p-walk" />
             <SpeedField value={speed} onChange={setSpeed} />
           </fieldset>
-          <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={!user}>
+          <button type="submit" className="btn btn--primary btn--lg btn--block">
             <Icon name="route" />
             {t("find_route")}
           </button>
+          {!user && <p className="field__hint">{t("plan_need_account")}</p>}
           {!user && (
             <div className="planner__examples">
               <h2 className="planner__h2">{t("home_examples")}</h2>
@@ -113,7 +120,7 @@ export default function Planner() {
             </div>
           )}
         </form>
-      </section>
+      </Sheet>
       <section className="split__map" aria-label={t("map_preview")}>
         <MapView
           camera={{ center: [9.19, 45.4642], zoom: 13.2, pitch: 45, bearing: -12 }}

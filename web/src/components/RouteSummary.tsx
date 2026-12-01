@@ -4,6 +4,7 @@ import { api, errorKey, type RouteElement, type RouteResult } from "../api/clien
 import { Icon } from "./Icon";
 import { Sign, Pict } from "./Sign";
 import { ElementList } from "./RouteParts";
+import { More } from "./More";
 import { signFor, transitMode, START_SIGN, END_SIGN } from "../signs/registry";
 
 /** Riepilogo del percorso: numeri, impostazioni, tratti collegati da una linea, ostacoli. */
@@ -113,12 +114,12 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
           {t("res_no_obstacles")}
         </p>
       ) : (
-        <ElementList items={obstacles} onFocus={onFocus} />
+        <More items={obstacles} limit={8} render={(xs) => <ElementList items={xs} onFocus={onFocus} />} />
       )}
       {helpers.length > 0 && (
         <>
           <h2 className="result__h2">{t("res_helpers")}</h2>
-          <ElementList items={helpers} onFocus={onFocus} />
+          <More items={helpers} limit={5} render={(xs) => <ElementList items={xs} onFocus={onFocus} />} />
         </>
       )}
       <p className="result__meta">

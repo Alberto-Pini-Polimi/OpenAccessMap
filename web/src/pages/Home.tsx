@@ -7,6 +7,7 @@ import { PlaceField } from "../components/Form";
 import { Icon } from "../components/Icon";
 import { Pict, Sign } from "../components/Sign";
 import { ExampleCards } from "../components/ExampleCards";
+import { More } from "../components/More";
 import { MapView } from "../map/MapView";
 import { END_SIGN } from "../signs/registry";
 import { encodePoint } from "../lib/points";
@@ -52,10 +53,17 @@ export default function Home() {
             </Link>
           </header>
           {places.length === 0 ? (
-            <p className="hcell__empty">{t("home_no_saved")}</p>
+            <div className="hcell__empty">
+              <p>{t("home_no_saved")}</p>
+              <Link to="/places" className="btn btn--primary btn--sm">
+                <Icon name="plus" size={18} />
+                {t("home_first_place")}
+              </Link>
+            </div>
           ) : (
+            <More items={places} limit={6} render={(xs) => (
             <ul className="saved">
-              {places.map((p) => (
+              {xs.map((p) => (
                 <li key={p.id} className="saved__item">
                   <span className="saved__pin">
                     <Icon name="pin" />
@@ -72,6 +80,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            )} />
           )}
         </section>
 
@@ -113,14 +122,16 @@ export default function Home() {
             </span>
           </header>
           {closed.length ? (
+            <More items={closed} limit={10} render={(xs) => (
             <ul className="stations stations--compact">
-              {closed.map((s) => (
+              {xs.map((s) => (
                 <li key={s}>
                   <Pict id="p-metro" size={18} />
                   {s}
                 </li>
               ))}
             </ul>
+            )} />
           ) : (
             <p className="hcell__empty">{t("st_empty")}</p>
           )}

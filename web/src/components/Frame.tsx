@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { Icon } from "./Icon";
 import { Lockup, Mark } from "./Brand";
 import { CommandSearch } from "./CommandSearch";
+import { BottomTabs } from "./BottomTabs";
 import { useI18n } from "../i18n";
 import { useSession, useToast } from "../state";
 import { api } from "../api/client";
@@ -46,6 +47,7 @@ export function Frame({ children, footer = true }: { children: ReactNode; footer
         </main>
         {footer && <Footer />}
       </div>
+      <BottomTabs onSearch={() => setSearchOpen(true)} />
       <CommandSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );

@@ -140,3 +140,9 @@ textarea::placeholder {
     scroll-behavior: auto !important;
   }
 }
+
+/* Testi degli utenti e dei dati aperti: possono essere lunghissimi e senza spazi. */
+h1, h2, h3, p, li, dd, dt, label, legend, figcaption, td, th, .tag, .chip {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
