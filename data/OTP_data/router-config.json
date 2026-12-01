@@ -22,7 +22,18 @@
     }
   },
   "transit": {
-    "maxNumberOfTransfers": 10
+    "maxNumberOfTransfers": 10,
+    "transferCacheRequests": [
+      {
+        "modes": "WALK",
+        "walk": {
+          "speed": 1.1
+        },
+        "wheelchairAccessibility": {
+          "enabled": true
+        }
+      }
+    ]
   },
   "updaters": []
 }
