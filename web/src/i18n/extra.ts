@@ -17,56 +17,32 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   hero_h1_b: ["you can actually take.", "che puoi fare davvero."],
   hero_scroll: ["Scroll to see how", "Scorri per vedere come"],
   ch1_h: ["Milan, from above", "Milano, dall'alto"],
-  ch1_p: [
-    "Start at Via Melchiorre Gioia, arrive at Lima metro station. Two kilometres, give or take.",
-    "Partenza da via Melchiorre Gioia, arrivo alla fermata Lima. Due chilometri, più o meno.",
-  ],
+  ch1_p: ["We start in Via Melchiorre Gioia and go to Lima metro station: about two kilometres.", "Partiamo da via Melchiorre Gioia e andiamo alla fermata Lima: circa due chilometri."],
   ch2_h: ["The shortest way", "La strada più corta"],
-  ch3_h: ["{k} kerbs", "{k} cordoli"],
+  ch3_h: ["{k} sidewalks without a ramp", "{k} marciapiedi senza rampa"],
   ch4_h: ["Lima: no step-free access", "Lima: niente accesso senza gradini"],
-  ch2_p: [
-    "{m} metres. Any map app would send you this way.",
-    "{m} metri. Qualsiasi app di mappe ti manderebbe di qui.",
-  ],
-  ch3_p: [
-    "On the way, {k} kerbs are not marked as lowered. In a wheelchair, any one of them can end the trip.",
-    "Lungo la strada {k} cordoli non sono segnati come ribassati. In sedia a rotelle, ognuno può chiudere il viaggio.",
-  ],
-  ch4_p: [
-    "In our data Lima has no step-free access. The lifts of {n} stations are checked every hour, because lifts have moods.",
-    "Nei nostri dati Lima non ha accesso senza gradini. Gli ascensori di {n} stazioni sono controllati ogni ora, perché gli ascensori hanno i loro umori.",
-  ],
-  ch6_p: [
-    "{m} metres: {d} more. None of those kerbs.",
-    "{m} metri: {d} in più. Nessuno di quei cordoli.",
-  ],
+  ch2_p: ["{m} metres. It is the route most map apps would suggest.", "{m} metri. È il percorso che propongono quasi tutte le app di mappe."],
+  ch3_p: ["On the way there are {k} sidewalks without a ramp. Each one is an obstacle that could block your trip.", "Lungo la strada ci sono {k} marciapiedi senza rampa. Ognuno è un ostacolo che potrebbe bloccare il tuo tragitto."],
+  ch4_p: ["In our data Lima has no step-free access. We check the lifts of {n} stations every hour, because a lift can break at any time.", "Nei nostri dati la fermata Lima non ha un accesso senza gradini. Controlliamo gli ascensori di {n} stazioni ogni ora, perché un ascensore si può guastare in qualsiasi momento."],
+  ch6_p: ["{m} metres, {d} more than the shortest way, with no sidewalks to climb.", "{m} metri, {d} in più della strada più corta, senza marciapiedi da salire."],
   ch5_h: ["{n} barriers in the city", "{n} barriere in città"],
-  ch5_p: [
-    "Each triangle is a barrier mapped in OpenStreetMap. Your usual map app does not show them.",
-    "Ogni triangolo è una barriera mappata in OpenStreetMap. La solita app di mappe non le mostra.",
-  ],
+  ch5_p: ["Each triangle is an obstacle mapped in OpenStreetMap. Most map apps do not show them.", "Ogni triangolo è un ostacolo segnalato su OpenStreetMap. La maggior parte delle app di mappe non li mostra."],
   ch6_h: ["The route you can take", "Il percorso che puoi fare"],
   ch7_h: ["Now your trip.", "Ora il tuo tragitto."],
-  ch7_p: [
-    "Tell us where you start, where you are going and how fast you move. The map does the rest.",
-    "Dicci da dove parti, dove vai e a che velocità ti muovi. Il resto lo fa la mappa.",
-  ],
+  ch7_p: ["Tell us where you start, where you are going and how fast you move: we find the route for you.", "Dicci da dove parti, dove vai e a che velocità ti muovi: il percorso lo troviamo noi."],
   story_label: ["The story of one route", "La storia di un percorso"],
   story_progress: ["Chapter {i} of {n}", "Capitolo {i} di {n}"],
-  map_3d_alt: [
-    "3D map of Milan between Via Melchiorre Gioia and Lima metro station, with the shortest route, its kerbs and the accessible route.",
-    "Mappa 3D di Milano tra via Melchiorre Gioia e la fermata Lima, con la strada più corta, i suoi cordoli e il percorso accessibile.",
-  ],
+  map_3d_alt: ["3D map of Milan between Via Melchiorre Gioia and Lima metro station, with the shortest route, its obstacles and the accessible route.", "Mappa 3D di Milano tra via Melchiorre Gioia e la fermata Lima, con la strada più corta, i suoi ostacoli e il percorso accessibile."],
   no_webgl: [
     "Your browser cannot draw the 3D map, so here is a picture of the same route.",
     "Il browser non riesce a disegnare la mappa 3D: ecco un'immagine dello stesso percorso.",
   ],
 
   // collage
-  col_h2: ["What the map knows that yours doesn't", "Cosa sa questa mappa che la tua non sa"],
+  col_h2: ["What you find on this map", "Cosa trovi su questa mappa"],
   col_points: ["points from OpenStreetMap", "punti da OpenStreetMap"],
   col_barriers: ["barriers mapped in OpenStreetMap", "barriere mappate in OpenStreetMap"],
-  col_kerbs: ["kerbs not marked as lowered", "cordoli non segnati come ribassati"],
+  col_kerbs: ["sidewalks without a ramp", "marciapiedi senza rampa"],
   col_lifts: ["lifts", "ascensori"],
   col_stations: ["metro stations, lifts checked every hour", "stazioni della metro, ascensori controllati ogni ora"],
   col_closed: ["stations without step-free access today", "stazioni senza accesso senza gradini oggi"],
@@ -93,7 +69,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   pal_hint: ["Arrows to move, Enter to choose, Esc to close", "Frecce per spostarti, Invio per scegliere, Esc per chiudere"],
 
   // planner e risultato
-  plan_sub: ["Start, arrival, how you move. That's it.", "Partenza, arrivo, come ti muovi. Tutto qui."],
+  plan_sub: ["Choose where you start, where you are going and how you move.", "Scegli da dove parti, dove vai e come ti muovi."],
   plan_from_ph: ["Where from?", "Da dove?"],
   plan_to_ph: ["Where to?", "Dove vai?"],
   plan_use_saved: ["Saved places", "Luoghi salvati"],
@@ -112,10 +88,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   res_station_ko: ["Step-free access not guaranteed", "Accesso senza gradini non garantito"],
   res_walk: ["{mode} {m} m", "{mode} {m} m"],
   res_loading_h: ["Working out the route", "Calcolo il percorso"],
-  res_loading_p: [
-    "Timetables, kerbs, lifts. A few seconds, sometimes more while the engine wakes up.",
-    "Orari, cordoli, ascensori. Qualche secondo, a volte di più se il motore si sta svegliando.",
-  ],
+  res_loading_p: ["We are checking timetables, sidewalks and lifts. It takes a few seconds.", "Stiamo controllando orari, marciapiedi e ascensori. Ci vuole qualche secondo."],
   res_retry: ["Try again", "Riprova"],
   res_edit: ["Change the route", "Modifica il percorso"],
   res_view_3d: ["3D view", "Vista 3D"],
@@ -229,10 +202,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   e_confirm_username: ["The username does not match.", "Il nome utente non corrisponde."],
   e_pick_from: ["Choose a start from the list.", "Scegli una partenza dall'elenco."],
   e_pick_to: ["Choose an arrival from the list.", "Scegli un arrivo dall'elenco."],
-  e_otp_unavailable: [
-    "The route engine is asleep or busy. Try again in a minute.",
-    "Il motore dei percorsi dorme o è occupato. Riprova tra un minuto.",
-  ],
+  e_otp_unavailable: ["The route calculation is not available right now. Try again in a minute.", "Il calcolo dei percorsi non è disponibile in questo momento. Riprova tra un minuto."],
   e_no_route: [
     "No route found between these points. Try points closer to a street, or allow public transport.",
     "Nessun percorso tra questi punti. Prova punti più vicini a una strada, o ammetti i mezzi pubblici.",
@@ -264,10 +234,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   places_count: ["{n} places", "{n} luoghi"],
 
   // pagine
-  how_page_p: [
-    "Two engines and one stubborn list of obstacles. Here is what happens when you ask for a route.",
-    "Due motori e un elenco ostinato di ostacoli. Ecco cosa succede quando chiedi un percorso.",
-  ],
+  how_page_p: ["What happens when you ask for a route, step by step.", "Cosa succede quando chiedi un percorso, passo per passo."],
   how_s1_h: ["Timetables", "Gli orari"],
   how_s1_p: [
     "OpenTripPlanner reads Milan's public transport timetable (GTFS) and finds the trip. In wheelchair mode it only uses stations marked step-free.",
@@ -284,10 +251,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
     "openrouteservice disegna ogni tratto a piedi. Se passa su una barriera mappata in OpenStreetMap, il tratto viene ricalcolato evitandola.",
   ],
   how_s4_h: ["You decide", "Decidi tu"],
-  how_s4_p: [
-    "Every obstacle that is still on the route is on the map, with a Street View link. You judge it, not us.",
-    "Ogni ostacolo rimasto sul percorso è sulla mappa, con il link a Street View. Lo giudichi tu, non noi.",
-  ],
+  how_s4_p: ["Every obstacle that is still on the route is shown on the map, with a Street View link, so you can see it before you leave.", "Ogni ostacolo che resta sul percorso è sulla mappa, con il link a Street View, così puoi vederlo prima di partire."],
   footer_made: ["Made in Milan, for Milan.", "Fatto a Milano, per Milano."],
   footer_code: ["Source code", "Codice sorgente"],
   back_top: ["Back to the top", "Torna su"],

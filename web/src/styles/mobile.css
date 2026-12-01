@@ -137,3 +137,5 @@
   .nav__follow-txt { display: none; }
 }
 .result__go { margin-top: calc(-1 * var(--s2)); }
+/* schermate con mappa: niente pizzico sulla pagina (la mappa gestisce i suoi gesti) */
+.no-page-zoom .split { touch-action: pan-x pan-y; }

@@ -5,6 +5,7 @@ import { useI18n } from "../i18n";
 import { api, errorKey, type RouteElement, type RouteResult } from "../api/client";
 import { Icon } from "../components/Icon";
 import { MapView } from "../map/MapView";
+import { useNoPageZoom } from "../lib/useNoPageZoom";
 import { drawRoute } from "../map/routeLayers";
 import { decodePoint, encodePoint } from "../lib/points";
 import { ElementCard } from "../components/RouteParts";
@@ -22,6 +23,7 @@ export default function Result() {
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<RouteElement | null>(null);
   const mapRef = useRef<MLMap | null>(null);
+  useNoPageZoom();
   const bounds = useRef<LngLatBounds | null>(null);
   const exampleId = id ? Number(id) : null;
   const [sheet, setSheet] = useState<SheetState>("half");
