@@ -1,6 +1,8 @@
 // mapkit.js: small helpers around Leaflet for the planner and the home map.
 (() => {
   const MILAN = [45.4642, 9.19];
+  // Leaflet writes string tooltips as HTML: always pass a text node (labels come from users and from OSM).
+  const textNode = (s) => { const el = document.createElement('span'); el.textContent = s == null ? '' : String(s); return el; };
   const icons = {
     from: () => L.divIcon({ className: '', html: '<div class="pin pin--from"></div>', iconSize: [28, 28], iconAnchor: [14, 14] }),
     to: () => L.divIcon({ className: '', html: '<svg class="pin pin--to" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.1 7-12.3A7 7 0 0 0 5 9.7C5 14.9 12 22 12 22Z" fill="currentColor" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="9.6" r="2.6" fill="#fff"/></svg>', iconSize: [34, 34], iconAnchor: [17, 32] }),
@@ -25,11 +27,11 @@
         if (markers[kind]) map.removeLayer(markers[kind]);
         if (lat == null) { delete markers[kind]; return; }
         markers[kind] = L.marker([lat, lon], { icon: icons[kind](), keyboard: false, title: label || '' }).addTo(map);
-        if (label) markers[kind].bindTooltip(label, { permanent: false, direction: 'top', className: 'pin-label', offset: [0, -18] });
+        if (label) markers[kind].bindTooltip(textNode(label), { permanent: false, direction: 'top', className: 'pin-label', offset: [0, -18] });
         this.fit();
       },
       addFav(lat, lon, label) {
-        L.marker([lat, lon], { icon: icons.fav(), keyboard: false, title: label }).bindTooltip(label, { className: 'pin-label', direction: 'top' }).addTo(map);
+        L.marker([lat, lon], { icon: icons.fav(), keyboard: false, title: label }).bindTooltip(textNode(label), { className: 'pin-label', direction: 'top' }).addTo(map);
       },
       fit(points) {
         const pts = points || Object.values(markers).map((m) => m.getLatLng());

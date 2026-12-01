@@ -19,6 +19,9 @@ const chapterBar = document.getElementById('chapter-bar');
 let lenis = null;
 if (!reduced && !shouldSkipSmoothScroll() && window.Lenis) {
   lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 0.9 });
+  // its own loop: wheel scrolling keeps working even if the map cannot start
+  const tick = (t) => { lenis.raf(t); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
   document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (ev) => {
     const target = document.querySelector(a.getAttribute('href'));
     if (!target) return;
@@ -43,18 +46,22 @@ function setChapter(p) {
 }
 
 async function start() {
-  let data;
+  let map;
   try {
     const res = await fetch(section.dataset.map);
-    data = await res.json();
+    if (!res.ok) throw new Error(`map data ${res.status}`);
+    const data = await res.json();
+    map = new LiveMap({ canvas, plane, data, isSmallScreen: small.matches });
+    map.prepare();
+    map.resize();
   } catch (e) {
+    // the poster image and the text stay; the page scrolls normally
     section.classList.add('is-static');
+    tracker.update(); tracker.notifyAll();
+    window.addEventListener('scroll', () => tracker.update(), { passive: true });
     markReady();
     return;
   }
-  const map = new LiveMap({ canvas, plane, data, isSmallScreen: small.matches });
-  map.prepare();
-  map.resize();
 
   const jump = readJumpTarget();
   if (jump !== null) window.scrollTo(0, jump);
@@ -70,7 +77,6 @@ async function start() {
   // ?perf records how long each map draw takes (used by the automated frame-rate check)
   const perf = new URLSearchParams(location.search).has('perf') ? (window.__renderTimes = []) : null;
   const frame = (time) => {
-    if (lenis) lenis.raf(time);
     const p = tracker.update();
     playhead.setTarget(p);
     playhead.step();

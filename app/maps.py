@@ -31,14 +31,14 @@ class Map:
             name='Etichette (vie/luoghi)',
             overlay=True,
             control=True,
-            show=True
+            show=False  # le tile OSM hanno già i nomi delle vie
         ).add_to(self.mappa)
         
         # Aggiunge il selettore in alto a destra
         folium.LayerControl().add_to(self.mappa)
 
     # tipicamente il segmento da percorrere
-    def aggiungiPolyline(self, coordinate, colore="blue", peso=5, opacità=0.7, tratteggio=None, tooltip="Percorso"):
+    def aggiungiPolyline(self, coordinate, colore="#0B4EA2", peso=6, opacità=0.9, tratteggio=None, tooltip="Percorso"):
         """Aggiunge una polyline alla mappa"""
         folium.PolyLine(
             locations=coordinate,
@@ -215,12 +215,12 @@ class Map:
         end   = (float(fine[0]), float(fine[1]))
 
         stile = {
-            "metro": {"color": "#8E44AD", "dash_array": "8,6", "weight": 6},
-            "bus":   {"color": "#2980B9", "dash_array": "4,6", "weight": 5},
-            "tram":  {"color": "#27AE60", "dash_array": "2,6", "weight": 5},
-            "treno": {"color": "#2C3E50", "dash_array": "10,8", "weight": 6},
+            "metro": {"color": "#7E4C8F", "dash_array": "8,6", "weight": 6},
+            "bus":   {"color": "#2B3036", "dash_array": "4,6", "weight": 5},
+            "tram":  {"color": "#00804A", "dash_array": "2,6", "weight": 5},
+            "treno": {"color": "#15181C", "dash_array": "10,8", "weight": 6},
         }
-        s = stile.get(mezzo, {"color": "#E67E22", "dash_array": "6,6", "weight": 5})
+        s = stile.get(mezzo, {"color": "#4A525B", "dash_array": "6,6", "weight": 5})
 
         # aggiungo la polyline col percorso che inizia e finisce in due punti diversi
         self.aggiungiPolyline(

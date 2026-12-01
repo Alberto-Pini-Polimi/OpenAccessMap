@@ -61,7 +61,11 @@ def ensure_user_prefs(conn: sqlite3.Connection) -> None:
         return  # tabella non ancora creata: ci pensa init_db
     for name, ddl in _PREF_COLUMNS.items():
         if name not in cols:
-            conn.execute(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
+            try:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
+            except sqlite3.OperationalError as e:
+                if "duplicate column" not in str(e):  # un'altra connessione l'ha appena aggiunta
+                    raise
     conn.commit()
 
 

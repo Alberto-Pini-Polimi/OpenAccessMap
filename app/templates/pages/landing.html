@@ -20,17 +20,24 @@
       <div class="panel panel--hero">
         <h1 id="hero-title">{{ t('hero_h1') }}</h1>
         <p class="lead">{{ t('hero_p') }}</p>
-        <div class="hero__trip" aria-hidden="true">
-          <span class="trip__row"><svg class="icon icon--access"><use href="#i-start"/></svg>Via Melchiorre Gioia</span>
-          <span class="trip__row"><svg class="icon icon--ink"><use href="#i-pin"/></svg>Lima (M1)</span>
+        <div class="hero__try">
+          <p class="hero__try-label">{{ t('hero_try') }}</p>
+          <a class="trip-link" href="{{ url_for('debug_route', path_id=1) }}" rel="nofollow" data-loading>
+            <span class="trip-link__ends"><svg class="icon icon--access" aria-hidden="true"><use href="#i-start"/></svg>Centrale<svg class="icon icon--ink" aria-hidden="true"><use href="#i-pin"/></svg>Lima</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="trip-link" href="{{ url_for('debug_route', path_id=5) }}" rel="nofollow" data-loading>
+            <span class="trip-link__ends"><svg class="icon icon--access" aria-hidden="true"><use href="#i-start"/></svg>Baracca<svg class="icon icon--ink" aria-hidden="true"><use href="#i-pin"/></svg>Ortomercato</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
         </div>
         <div class="actions">
-          <a class="btn btn--primary" href="#examples">{{ t('hero_try') }}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           {% if logged %}
-            <a class="btn btn--secondary" href="{{ url_for('dashboard') }}">{{ t('hero_open') }}</a>
+            <a class="btn btn--primary" href="{{ url_for('dashboard') }}">{{ t('hero_open') }}</a>
           {% else %}
-            <a class="btn btn--secondary" href="{{ url_for('signup') }}">{{ t('hero_plan') }}</a>
+            <a class="btn btn--primary" href="{{ url_for('signup') }}">{{ t('hero_plan') }}</a>
           {% endif %}
+          <a class="btn btn--ghost" href="#examples">{{ t('nav_examples') }}</a>
         </div>
       </div>
     </div>
@@ -77,7 +84,7 @@
   <section class="band how" aria-labelledby="how-title">
     <div class="wrap">
       <h2 id="how-title">{{ t('how_h2') }}</h2>
-      <ol class="steps">
+      <ol class="steps panel">
         <li class="step">
           <div class="step__ui" aria-hidden="true">
             <div class="mini-field"><svg class="icon icon--access"><use href="#i-start"/></svg><span>Via Melchiorre Gioia</span></div>
@@ -112,13 +119,13 @@
         <h2 id="data-title">{{ t('data_h2') }}</h2>
         <p class="muted">{{ t('data_note') }}</p>
       </div>
-      <dl class="figures">
-        <div class="figure figure--wide"><dt>{{ t('data_barriers', motor=fmt_int(stats.motor), visual=fmt_int(stats.visual)) }}</dt><dd class="num">{{ fmt_int(stats.barriers) }}</dd></div>
-        <div class="figure"><dt><svg class="icon icon--obstacle" aria-hidden="true"><use href="#i-kerb"/></svg>{{ t('data_kerbs') }}</dt><dd class="num">{{ fmt_int(stats.kerbs) }}</dd></div>
-        <div class="figure"><dt><svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg>{{ t('data_crossings') }}</dt><dd class="num">{{ fmt_int(stats.crossings) }}</dd></div>
-        <div class="figure"><dt><svg class="icon icon--access" aria-hidden="true"><use href="#i-lift"/></svg>{{ t('data_lifts') }}</dt><dd class="num">{{ fmt_int(stats.lifts) }}</dd></div>
-        <div class="figure"><dt><svg class="icon" aria-hidden="true"><use href="#i-metro"/></svg>{{ t('data_stations') }}</dt><dd class="num">{{ total_stations or 126 }}</dd></div>
-        <div class="figure figure--full"><dt>{{ t('data_points') }}</dt><dd class="num">{{ fmt_int(stats.points) }}</dd></div>
+      <dl class="legend-table">
+        <div class="lt-row"><dt><svg class="icon icon--obstacle" aria-hidden="true"><use href="#i-dots"/></svg>{{ t('data_barriers', motor=fmt_int(stats.motor), visual=fmt_int(stats.visual)) }}</dt><dd class="num">{{ fmt_int(stats.barriers) }}</dd></div>
+        <div class="lt-row"><dt><svg class="icon icon--obstacle" aria-hidden="true"><use href="#i-kerb"/></svg>{{ t('data_kerbs') }}</dt><dd class="num">{{ fmt_int(stats.kerbs) }}</dd></div>
+        <div class="lt-row"><dt><svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg>{{ t('data_crossings') }}</dt><dd class="num">{{ fmt_int(stats.crossings) }}</dd></div>
+        <div class="lt-row"><dt><svg class="icon icon--access" aria-hidden="true"><use href="#i-lift"/></svg>{{ t('data_lifts') }}</dt><dd class="num">{{ fmt_int(stats.lifts) }}</dd></div>
+        <div class="lt-row"><dt><svg class="icon icon--off" aria-hidden="true"><use href="#i-station-off"/></svg>{{ t('data_stations') }}</dt><dd class="num">{{ total_stations or 126 }}</dd></div>
+        <div class="lt-row lt-row--total"><dt>{{ t('data_points') }}</dt><dd class="num">{{ fmt_int(stats.points) }}</dd></div>
       </dl>
     </div>
   </section>
@@ -150,8 +157,8 @@
       <ul class="example-grid">
         {% for ex in examples %}
         <li>
-          <a class="example" href="{{ url_for('debug_route', path_id=ex.id) }}" data-loading>
-            <span class="example__n num">{{ ex.id }}</span>
+          <a class="example" href="{{ url_for('debug_route', path_id=ex.id) }}" rel="nofollow" data-loading>
+            <span class="example__n" aria-hidden="true"><svg class="icon"><use href="#{{ 'i-metro' if ex.transit else 'i-wheel' }}"/></svg></span>
             <span class="example__t">{{ t(ex.key ~ '_t') }}</span>
             <span class="example__d">{{ t(ex.key ~ '_d') }}</span>
             <span class="example__tags">

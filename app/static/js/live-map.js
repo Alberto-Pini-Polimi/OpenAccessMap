@@ -154,7 +154,7 @@ export class LiveMap {
     const F = (s) => s; // seconds
     return {
       span: kf(time, [0, F(5), F(10), F(15), F(19), F(26), F(28)], [9500, 2500, 2050, 1500, 2300, 2050, 2000]),
-      tilt: kf(time, [0, F(3), F(9), F(19), F(26)], [0, 0, 40, 32, 36]),
+      tilt: kf(time, [0, F(3), F(9), F(19), F(26)], [0, 0, 40, 32, 36]) * (this.isSmallScreen ? 0.55 : 1),
       rot: (kf(time, [0, F(1), F(9), F(28)], [0, 0, 160, 172]) * Math.PI) / 180,
       cx: kf(time, [0, F(5), F(11), F(13), F(15), F(19), F(26)], [mid[0] - 300, mid[0], mid[0], d.lima[0] - 60, d.lima[0] - 60, mid[0], mid[0]]),
       cy: kf(time, [0, F(5), F(11), F(13), F(15), F(19), F(26)], [mid[1] + 400, mid[1], mid[1], d.lima[1] - 200, d.lima[1] - 200, mid[1] - 60, mid[1] - 40]),

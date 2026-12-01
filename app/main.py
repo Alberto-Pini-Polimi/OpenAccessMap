@@ -10,6 +10,8 @@ import traceback
 import json
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlsplit
+import math
 
 from flask import (
     Flask,
@@ -42,6 +44,7 @@ from i18n import init_app as init_i18n, t, LANGS, get_lang
 
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-key-change-me")
+app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
 init_i18n(app)
 
 
@@ -67,8 +70,13 @@ def _inject_csrf():
 def _check_csrf():
     if request.method == "POST":
         sent = request.form.get("csrf_token", "")
-        if not sent or not secrets.compare_digest(sent, session.get("csrf", "")):
+        if not sent or not secrets.compare_digest(sent.encode(), session.get("csrf", "").encode()):
             abort(400)
+
+
+@app.errorhandler(400)
+def bad_request(_e):
+    return render_template("pages/error.html", message=t("err_csrf")), 400
 
 # URL di OpenTripPlanner
 OTP_URL = os.getenv("OTP_URL", "http://localhost:8080/otp/transmodel/v3")
@@ -308,12 +316,16 @@ EXAMPLES = [
 ]
 
 
+class FormError(Exception):
+    """Errore di compilazione del form: porta la chiave del messaggio da mostrare."""
+
+
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not session.get("user_id"):
             flash(t("need_login"), "info")
-            return redirect(url_for("login", next=request.path))
+            return redirect(url_for("login", next=request.full_path.rstrip("?")))
         return view(*args, **kwargs)
     return wrapped
 
@@ -334,8 +346,11 @@ def user_prefs(row):
 
 
 def safe_next(target):
-    """Accetta solo percorsi interni per il redirect dopo il login."""
-    if target and target.startswith("/") and not target.startswith("//"):
+    """Accetta solo percorsi interni per il redirect dopo il login (niente //host, \\host, caratteri di controllo)."""
+    if not target or "\\" in target or any(ord(c) < 32 for c in target):
+        return None
+    parts = urlsplit(target)
+    if target.startswith("/") and not target.startswith("//") and not parts.scheme and not parts.netloc:
         return target
     return None
 
@@ -400,7 +415,10 @@ def login():
 
         if not user:
             return render_template("pages/login.html", error_field="username", error=t("err_user_not_found"), username=username), 400
-        if not verify_password(password, user["password_hash"]):
+        # i vecchi form toglievano gli spazi ai bordi della password: accettiamo anche quella forma
+        ok = verify_password(password, user["password_hash"]) or (
+            password != password.strip() and verify_password(password.strip(), user["password_hash"]))
+        if not ok:
             return render_template("pages/login.html", error_field="password", error=t("err_wrong_password"), username=username), 400
 
         session["user_id"] = user["id"]
@@ -427,6 +445,8 @@ def signup():
             return fail("username" if not username else "email" if not email else "password", "err_required")
         if len(password) < 8:
             return fail("password", "err_password_short")
+        if len(password.encode("utf-8")) > 72:
+            return fail("password", "err_password_long")
 
         conn = get_connection()
         try:
@@ -489,7 +509,8 @@ def dashboard():
 
     if request.method == "GET":
         conn.close()
-        preset = {"from_favourite": request.args.get("from"), "to_favourite": request.args.get("to")}
+        own = {str(f["id"]) for f in favourites}
+        preset = {k: v for k, v in (("from_favourite", request.args.get("from")), ("to_favourite", request.args.get("to"))) if v in own}
         return render_template("pages/planner.html", favourites=favourites, prefs=prefs, form=preset)
 
     speed = parse_speed(request.form.get("speed"), prefs["speed"])
@@ -502,12 +523,12 @@ def dashboard():
             fav_id = request.form.get(f"{prefix}_favourite")
             selected = next((f for f in favourites if str(f["id"]) == str(fav_id)), None)
             if not selected:
-                raise LookupError("err_fav_invalid")
+                raise FormError("err_fav_invalid")
             return point_from_favourite(selected)
         try:
             obj = build_point_from_form(prefix)
         except ValueError:
-            raise LookupError("err_pick_from" if prefix == "from" else "err_pick_to")
+            raise FormError("err_pick_from" if prefix == "from" else "err_pick_to")
         if request.form.get(f"save_{prefix}"):
             label = request.form.get(f"{prefix}_label", "").strip()
             if label:
@@ -520,7 +541,7 @@ def dashboard():
     try:
         from_obj = point("from")
         to_obj = point("to")
-    except LookupError as e:
+    except FormError as e:
         return back(str(e.args[0]))
 
     if not attendi_otp(OTP_URL, timeout_minuti=3):
@@ -538,7 +559,7 @@ def dashboard():
     except Exception:
         details = traceback.format_exc()
         print("=== ERROR DETAILS ===\n" + details)
-        return back("err_route", details=details)
+        return back("err_route", details=details if app.debug else None)
 
     conn.close()
     input_vars = {
@@ -563,12 +584,29 @@ DEBUG_INPUTS = {
 }
 
 
+_EXAMPLE_CACHE = {}  # (path_id, ora) -> (html della mappa, dati dei tratti, ora di calcolo)
+
+
+@app.route("/robots.txt")
+def robots():
+    return app.response_class("User-agent: *\nDisallow: /debug-route\nDisallow: /api/\n", mimetype="text/plain")
+
+
 @app.route("/debug-route")
 def debug_route():
     path_id = request.args.get("path_id", type=int)
     if path_id not in DEBUG_INPUTS:
         abort(404)
     (a, b, on_foot, speed_kmh) = DEBUG_INPUTS[path_id]
+    example = next(e for e in EXAMPLES if e["id"] == path_id)
+    hour_key = (path_id, time.strftime("%Y%m%d%H"))
+    cached = _EXAMPLE_CACHE.get(hour_key)
+    if cached:
+        map_html, result_data, when = cached
+        return render_template("pages/result.html", inputQueryVars={
+            "from_coordinates": {"latitude": a[0], "longitude": a[1]}, "to_coordinates": {"latitude": b[0], "longitude": b[1]},
+            "from_label": "", "to_label": "", "on_foot": on_foot, "wheelchair": True, "speed": float(speed_kmh), "dateTime": when,
+        }, result=map_html, resultData=result_data, example=example)
     if not attendi_otp(OTP_URL, timeout_minuti=3):
         flash(t("err_otp"), "error")
         return redirect(url_for("home") + "#examples")
@@ -582,14 +620,17 @@ def debug_route():
         print("=== ERROR DETAILS ===\n" + traceback.format_exc())
         flash(t("err_route"), "error")
         return redirect(url_for("home") + "#examples")
-    example = next(e for e in EXAMPLES if e["id"] == path_id)
+    when = OTP_routing.get_now_local_iso()
+    map_html = result_map.getMappaInHTML()
+    _EXAMPLE_CACHE.clear() if len(_EXAMPLE_CACHE) > 24 else None
+    _EXAMPLE_CACHE[hour_key] = (map_html, result_data, when)
     input_vars = {
         "from_coordinates": from_obj["coordinates"], "to_coordinates": to_obj["coordinates"],
         "from_label": "", "to_label": "",
         "on_foot": on_foot, "wheelchair": True, "speed": float(speed_kmh),
-        "dateTime": OTP_routing.get_now_local_iso(),
+        "dateTime": when,
     }
-    return render_result(input_vars, result_map, result_data, example=example)
+    return render_template("pages/result.html", inputQueryVars=input_vars, result=map_html, resultData=result_data, example=example)
 
 
 @app.route("/profile", methods=["GET", "POST"])
@@ -635,6 +676,8 @@ def profile():
                     flash(t("err_current_wrong"), "error")
                 elif len(new) < 8:
                     flash(t("err_password_short"), "error")
+                elif len(new.encode("utf-8")) > 72:
+                    flash(t("err_password_long"), "error")
                 elif new != confirm:
                     flash(t("err_password_mismatch"), "error")
                 else:
@@ -652,9 +695,10 @@ def profile():
                         session["lang"] = lang
                     flash(t("ok_deleted"), "success")
                     return redirect(url_for("home"))
+        except sqlite3.IntegrityError:
+            flash(t("err_username_taken"), "error")
         finally:
-            pass
-        conn.close()
+            conn.close()
         return redirect(url_for("profile") + ("#" + action if action in ("password", "delete") else ""))
 
     prefs = user_prefs(row)
@@ -678,7 +722,7 @@ def places():
                 lat = lon = None
             if not label:
                 flash(t("err_place_name"), "error")
-            elif lat is None:
+            elif lat is None or not (math.isfinite(lat) and math.isfinite(lon)) or not (45.39 <= lat <= 45.54 and 9.04 <= lon <= 9.28):
                 flash(t("err_pick_place"), "error")
             else:
                 try:
@@ -694,11 +738,15 @@ def places():
                 try:
                     if rename_favourite_by_id(conn, user_id, request.form.get("id"), label):
                         flash(t("ok_place_renamed"), "success")
+                    else:
+                        flash(t("err_fav_invalid"), "error")
                 except sqlite3.IntegrityError:
                     flash(t("err_label_exists", label=label), "error")
         elif action == "delete":
             if delete_favourite_by_id(conn, user_id, request.form.get("id")):
                 flash(t("ok_place_deleted"), "success")
+            else:
+                flash(t("err_fav_invalid"), "error")
         conn.close()
         return redirect(url_for("places"))
 
