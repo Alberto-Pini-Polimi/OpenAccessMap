@@ -23,8 +23,8 @@ v2 (2026-12-01): fasi 4-7 riaperte su richiesta della persona e chiuse; 8 Verifi
 - 4 Architettura: React + Vite servito da Flask, API `/api/v2` (ADR-006).
 - 5 Design: "Milano in cornice" (mappa 3D + voce/cornice Oatly), logo "Pin a rampa"; critica
   indipendente in `docs/revisioni/logo-2026-12-01.md`; correzioni del critico sulle pagine applicate.
-- 6 Asset: kit del logo (`web/public/brand/`), pittogrammi ripresi da `feature/frontend-redesign`,
-  dati della storia (`web/public/data/story.json`). **Modelli Meshy approvati ma non generati**:
+- 6 Asset: kit del logo (`frontend/public/brand/`), pittogrammi ripresi da `feature/frontend-redesign`,
+  dati della storia (`frontend/public/data/story.json`). **Modelli Meshy approvati ma non generati**:
   il login Meshy è scaduto due volte senza approvazione nel browser.
 - 7 Costruzione: copertina 3D guidata dallo scroll, home, planner, risultato ed esempi, accesso,
   registrazione, profilo, luoghi, ricerca Ctrl K, come funziona, accessibilità, privacy, 404.
@@ -99,3 +99,11 @@ API key, proxy di rete, Remotion, mipmap, CSRF
 
 ## Registro sessioni
 - 2026-12-01: catture dei 6 siti di riferimento, fasi 1-4, PRODUCT.md, due direzioni criticate da `critico-design`; direzione fissata dalla persona; mappa viva in copertina (al posto dei fotogrammi, per i 60 fps richiesti); costruzione e verifiche.
+- 2026-12-01 (sera): cartella `web/` rinominata `frontend/` e riordinata per funzione (`app`,
+  `api`, `components`, `features/*`, `lib`, `pages`, `styles`, `assets`); backend con la stessa
+  struttura. Tolti `film/`, `app/static/`, vecchie schermate e il workflow GitHub degli orari: il
+  controllo del GTFS lo fa l'app (`app/gtfs_watch.py`, deploy hook in `OAM_DEPLOY_HOOKS`).
+  Navigatore con le indicazioni di OpenTripPlanner e openrouteservice: nomi di vie e piazze,
+  ponti, sottopassi, attraversamenti, rotonde con l'uscita, "poi prosegui per X m fino a Y".
+  Corretto un crash della registrazione (effetto React che restituiva la Promise di
+  `window.scrollTo` nei Chromium recenti). README nuovo con foto in cornici di iPhone e MacBook.

@@ -42,7 +42,7 @@ def callToORS(inizio, fine, elementi_da_evitare=None, waypoints=None, preferenza
 
     body = {
         "coordinates": coordinates,
-        "instructions": False,
+        "instructions": True,  # indicazioni svolta per svolta (via, rotonde) per il navigatore
         "preference": preferenza
     }
     
@@ -132,7 +132,7 @@ def callToORS(inizio, fine, elementi_da_evitare=None, waypoints=None, preferenza
 
 
 
-def calculateWalkingLegAndAddResultToMap(coordinateInizio, coordinateFine, percorsoPolyline, mappaSuCuiAggiungereLaWalkLegDaCalcolare, wheelchair=False):
+def calculateWalkingLegAndAddResultToMap(coordinateInizio, coordinateFine, percorsoPolyline, mappaSuCuiAggiungereLaWalkLegDaCalcolare, wheelchair=False, passiOTP=None):
     """ritorna l'oggetto mappa aggiornato con percorso, barriere, infrastrutture e facilitatori a seconda che l'utente ha richiesto wheelchair"""
 
     # se il percorso è già stato calcolato da OTP allora skippo la call a ORS:
@@ -146,6 +146,7 @@ def calculateWalkingLegAndAddResultToMap(coordinateInizio, coordinateFine, perco
             "bbox": computeBbox(percorsoPolyline),
             "geometry": percorsoPolyline # to be decoded
         })
+        percorso.passi = passiOTP or []  # indicazioni di OTP per lo stesso tracciato
         #print("calcolato percorso con OTP")
     else: 
         # ------------ CALCOLO PERCORSO STANDARD ------------

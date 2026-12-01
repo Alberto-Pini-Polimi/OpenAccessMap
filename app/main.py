@@ -34,9 +34,9 @@ if _hops > 0:
     from werkzeug.middleware.proxy_fix import ProxyFix
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=_hops, x_proto=_hops)
 
-# Interfaccia React compilata (web/dist). In sviluppo Vite serve la stessa app su :5173 e
+# Interfaccia React compilata (frontend/dist). In sviluppo Vite serve la stessa app su :5173 e
 # inoltra /api a questo server.
-WEB_DIST = Path(os.getenv("OAM_WEB_DIST", Path(__file__).resolve().parent.parent / "web" / "dist"))
+WEB_DIST = Path(os.getenv("OAM_WEB_DIST", Path(__file__).resolve().parent.parent / "frontend" / "dist"))
 
 # URL di OpenTripPlanner
 OTP_URL = os.getenv("OTP_URL", "http://localhost:8080/otp/transmodel/v3")
@@ -329,7 +329,7 @@ def _load_osm_stats():
 
 OSM_STATS = _load_osm_stats()
 
-# Numeri del film della copertina (calcolati da film/scripts/estrai.py sullo stesso grafo OSM)
+# Numeri della storia della copertina (calcolati una volta sullo stesso grafo OSM)
 FILM_STATS = {"usualM": 1878, "usualKerbs": 17, "accessM": 2157}
 
 
@@ -394,7 +394,7 @@ def robots():
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 def spa(path):
-    """File compilati da web/dist; ogni altro indirizzo riceve index.html (il router React decide)."""
+    """File compilati da frontend/dist; ogni altro indirizzo riceve index.html (il router React decide)."""
     if path.startswith("api/"):
         return jsonify({"error": {"code": "not_found"}}), 404
     if path.startswith("assets/") and not (WEB_DIST / path).is_file():
@@ -406,7 +406,7 @@ def spa(path):
             resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return resp
     if not (WEB_DIST / "index.html").is_file():
-        return ("Interfaccia non compilata: esegui `npm run build` in web/.", 503)
+        return ("Interfaccia non compilata: esegui `npm run build` in frontend/.", 503)
     resp = send_from_directory(WEB_DIST, "index.html")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
@@ -418,6 +418,16 @@ def _security_headers(resp):
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     resp.headers.setdefault("X-Frame-Options", "DENY")
     return resp
+
+
+import gtfs_watch  # noqa: E402
+
+
+@app.before_request
+def _gtfs_watch():
+    """Controllo degli orari dei mezzi in background (vedi gtfs_watch.py)."""
+    if not request.path.startswith("/assets/"):
+        gtfs_watch.maybe_check()
 
 
 from api import create_api  # noqa: E402
