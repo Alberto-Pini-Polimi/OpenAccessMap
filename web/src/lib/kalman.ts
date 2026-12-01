@@ -29,7 +29,11 @@ export interface Estimate {
 
 const M_PER_DEG = 111_320;
 
+/** Movimento dai sensori: fermo, cammina (i passi spostano già la stima) o non noto. */
+export type Motion = "still" | "walking" | "unknown";
+
 export class PositionFilter {
+  private motion: Motion = "unknown";
   private lat = 0;
   private lon = 0;
   /** varianza della stima in m² (negativa = nessuna stima) */
@@ -42,6 +46,26 @@ export class PositionFilter {
    * @param maxSpeed oltre questa velocità apparente un salto è considerato un errore
    */
   constructor(private q = 3, private maxSpeed = 15) {}
+
+  /** Stato di movimento dai sensori: cambia quanto ci si fida del nuovo punto GPS. */
+  setMotion(m: Motion) {
+    this.motion = m;
+  }
+
+  /**
+   * Sposta la stima di (east, north) metri, per esempio di un passo nella direzione della bussola.
+   * `sigma` è l'incertezza dello spostamento in metri. Restituisce la nuova stima.
+   */
+  predict(east: number, north: number, sigma: number, t: number): Estimate | null {
+    if (this.v < 0) return null;
+    this.lat += north / M_PER_DEG;
+    this.lon += east / (M_PER_DEG * Math.cos((this.lat * Math.PI) / 180));
+    this.v += sigma * sigma;
+    // `t` resta quello dell'ultimo punto GPS: serve a giudicare se il prossimo punto è un salto
+    // impossibile. Spostarlo qui faceva scartare il GPS che torna dopo un buco.
+    void t;
+    return this.estimate();
+  }
 
   reset() {
     this.v = -1;
@@ -70,7 +94,13 @@ export class PositionFilter {
     this.rejected = 0;
 
     // Previsione: l'incertezza cresce con il tempo trascorso.
-    const q = Math.max(this.q, f.speed ?? 0);
+    // Fermi: il GPS che trema non deve spostare il pallino. Camminando i passi muovono
+    // già la stima, il GPS corregge solo la deriva.
+    // "Fermo" vale solo se anche il GPS è d'accordo: in tram o in carrozzina il telefono può
+    // stare immobile mentre la persona si muove.
+    const gpsMoving = (f.speed ?? 0) > 0.8 || dist > 2 * sigma;
+    const motion = this.motion === "still" && gpsMoving ? "unknown" : this.motion;
+    const q = motion === "still" ? 0.15 : motion === "walking" ? 1.2 : Math.max(this.q, f.speed ?? 0);
     this.v += dt * q * q;
     // Correzione.
     const k = this.v / (this.v + acc * acc);
