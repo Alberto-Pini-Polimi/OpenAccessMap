@@ -10,6 +10,7 @@ import { Sign } from "../components/Sign";
 import { ExampleCards } from "../components/ExampleCards";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { MapView } from "../map/MapView";
+import { useNoPageZoom } from "../lib/useNoPageZoom";
 import { signKey } from "../map/signImages";
 import { START_SIGN, END_SIGN } from "../signs/registry";
 import { decodePoint, encodePoint } from "../lib/points";
@@ -26,6 +27,7 @@ export default function Planner() {
   const [speed, setSpeed] = useState(user?.prefs.speed ?? 4);
   const [errors, setErrors] = useState<{ from?: string; to?: string }>({});
   const mapRef = useRef<MLMap | null>(null);
+  useNoPageZoom();
   const [sheet, setSheet] = useState<SheetState>("half");
 
   useEffect(() => {
@@ -76,7 +78,7 @@ export default function Planner() {
       <Sheet state={sheet} onState={setSheet} label={t("plan_h1")}>
         <form className="planner" onSubmit={submit} noValidate>
           <header className="planner__head">
-            <h1 className="planner__title">{t("plan_h1")}</h1>
+            <h1 className="planner__title"><span className="hicon" aria-hidden="true"><Icon name="route" /></span>{t("plan_h1")}</h1>
             <p className="planner__sub">{t("plan_sub")}</p>
           </header>
           {!user && (
@@ -103,7 +105,7 @@ export default function Planner() {
             <PlaceField label={t("f_to")} placeholder={t("plan_to_ph")} value={to} onChange={setTo} places={places} icon={<Sign sign={END_SIGN} size={30} />} error={errors.to} />
           </div>
           <fieldset className="fieldset">
-            <legend className="fieldset__legend">{t("opts_h")}</legend>
+            <legend className="fieldset__legend"><span className="hicon" aria-hidden="true"><Icon name="speed" /></span>{t("opts_h")}</legend>
             <Toggle checked={wheel} onChange={setWheel} label={t("opt_wheel")} hint={t("opt_wheel_hint")} pict="p-wheelchair" />
             <Toggle checked={foot} onChange={setFoot} label={t("opt_foot")} hint={t("opt_foot_hint")} pict="p-walk" />
             <SpeedField value={speed} onChange={setSpeed} />

@@ -36,7 +36,7 @@
   border-bottom: var(--frame-line) solid var(--line);
   background: var(--bg);
 }
-.dialog__title { flex: 1; font-family: var(--font-text); font-stretch: 100%; font-size: var(--fs-18); font-weight: 700; line-height: 1.2; letter-spacing: 0; }
+.dialog__title { flex: 1; font-family: var(--font-text); font-size: var(--fs-18); font-weight: 700; line-height: 1.2; letter-spacing: 0; }
 .dialog__body { padding: var(--s5); overflow: auto; }
 .dialog__lead { margin-bottom: var(--s4); }
 .dialog__actions {

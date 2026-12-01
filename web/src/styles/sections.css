@@ -13,7 +13,7 @@
   gap: var(--s4) var(--s6);
   margin-bottom: clamp(24px, 4vw, 48px);
 }
-.sect__title { max-width: 16ch; font-size: clamp(2.6rem, 6vw, 5rem); }
+.sect__title { max-width: 16ch; font-size: clamp(2.1rem, 4.4vw, 3.6rem); }
 .sect__lead { max-width: 46ch; font-size: var(--fs-18); color: var(--ink-soft); }
 
 /* collage */
@@ -36,19 +36,19 @@
   border-bottom: var(--frame-line) solid var(--line);
   overflow: hidden;
 }
-.cell .sign { position: absolute; top: var(--s5); left: var(--s5); }
+.cell .sign { margin-bottom: auto; }
 .cell .tag { position: absolute; top: var(--s5); right: var(--s5); }
 .cell__num {
   font-family: var(--font-display);
-  font-stretch: 75%;
+ 
   font-weight: 800;
-  font-size: clamp(3rem, 6vw, 5.4rem);
+  font-size: clamp(2.6rem, 4.8vw, 4.4rem);
   line-height: 0.9;
   letter-spacing: -0.01em;
 }
 .cell__cap { max-width: 30ch; font-weight: 700; }
 .cell--barriers { grid-column: span 5; grid-row: span 2; background: var(--rosso-chiaro); }
-.cell--barriers .cell__num { font-size: clamp(4.5rem, 11vw, 9.5rem); }
+.cell--barriers .cell__num { font-size: clamp(3.6rem, 8vw, 7rem); }
 .cell--kerbs { grid-column: span 4; background: var(--surface); }
 .cell--lifts { grid-column: span 3; background: var(--verde-chiaro); }
 .cell--stations { grid-column: span 4; background: var(--giallo); }
@@ -159,7 +159,7 @@
   background: var(--giallo);
   color: var(--asfalto);
 }
-.band__title { font-size: clamp(2.8rem, 6.4vw, 6rem); }
+.band__title { font-size: clamp(2.2rem, 4.8vw, 4.2rem); }
 .band__p { max-width: 44ch; margin-top: var(--s4); font-size: var(--fs-18); }
 .band__acts { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: flex-end; }
 .band__note { grid-column: 1 / -1; display: flex; gap: var(--s2); align-items: center; padding-top: var(--s4); border-top: 1px solid var(--line-on-accent); }
