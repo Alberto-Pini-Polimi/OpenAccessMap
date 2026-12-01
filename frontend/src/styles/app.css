@@ -317,6 +317,10 @@
   vertical-align: -0.12em;
 }
 .hicon .icon { width: 58%; height: 58%; }
+/* titolo con icona: icona e testo in due colonne, così il testo che va a capo resta allineato
+   alla prima parola invece di ripartire sotto l'icona. L'icona sta al centro della prima riga. */
+:is(h1, h2, h3, legend):has(> .hicon) { display: flex; align-items: flex-start; }
+:is(h1, h2, h3, legend) > .hicon { margin-top: calc((1lh - max(1.15em, 34px)) / 2); }
 .result__h2, .fieldset__legend { display: flex; align-items: center; gap: 0; }
 .result__h2 .hicon, .fieldset__legend .hicon { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
 /* titoli delle sezioni del planner: stessa colonna per le icone, così i testi partono tutti alla stessa x */
@@ -330,6 +334,7 @@
 .planner :is(.planner__title, .fieldset__legend, .planner__h2) { padding-left: 4px; }
 .planner :is(.planner__title, .fieldset__legend, .planner__h2) .hicon {
   width: var(--ico-head); height: var(--ico-head); min-width: var(--ico-head); min-height: var(--ico-head);
+  margin-top: 0;
   margin-left: calc((var(--ico-col) - var(--ico-head)) / 2);
   margin-right: calc((var(--ico-col) - var(--ico-head)) / 2 + var(--ico-gap));
 }
