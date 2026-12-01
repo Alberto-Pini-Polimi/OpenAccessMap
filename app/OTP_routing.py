@@ -151,7 +151,7 @@ def route_OTP(from_obj, to_obj, on_foot, wheelchair, walkSpeed, numberOfPatterns
         url=URL,  # URL del server OTP
         json={"query": QUERY, "variables": variables},  # Payload GraphQL con query e variabili
         headers=HEADERS,  # Headers con Content-Type application/json
-        timeout=float(os.getenv("OAM_OTP_TIMEOUT", "150"))  # con le cache pronte all'avvio bastano pochi secondi
+        timeout=float(os.getenv("OAM_OTP_TIMEOUT", "150"))  # ricerca a piedi fino a 30 s per tratta sulla CPU del piano gratuito
     )
     otp_request.raise_for_status()  # If there is any error, raise it
     responce_data = otp_request.json() # parsing the data
