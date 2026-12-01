@@ -1,0 +1,14 @@
+# Copia continua del database su Supabase Storage (API S3). Valori dalle variabili d'ambiente.
+dbs:
+  - path: /app/data/database.db
+    replicas:
+      - type: s3
+        bucket: ${LITESTREAM_BUCKET}
+        path: openaccessmap/database.db
+        endpoint: ${LITESTREAM_ENDPOINT}
+        region: ${LITESTREAM_REGION}
+        force-path-style: true
+        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+        sync-interval: 10s
+        retention: 168h

@@ -1,0 +1,21 @@
+# OpenTripPlanner per il piano GRATUITO di Render (512 MB): grafo costruito durante la build,
+# a ogni build con il GTFS aggiornato dallo script del team (stazioni non accessibili da ATM).
+# Misurato (2026-11-30): con questi parametri carica il grafo di Milano e calcola percorsi
+# restando a ~420 MB di memoria complessiva.
+FROM python:3.10-slim AS gtfs
+WORKDIR /w
+COPY app/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY app/ app/
+COPY data/OTP_data/ data/OTP_data/
+# Stesso passo della serverRoutine del team; se la fonte non risponde si usano i dati del repository.
+RUN cd /w && (python app/dailyGTFSzipUpdater.py || echo "[otp] aggiornamento GTFS non riuscito: uso i dati del repository")
+
+FROM opentripplanner/opentripplanner:2.7.0
+COPY --from=gtfs /w/data/OTP_data/staging/MyMilan.osm.pbf /w/data/OTP_data/staging/Milano-gtfs.zip /var/opentripplanner/
+COPY data/OTP_data/build-config.json data/OTP_data/otp-config.json data/OTP_data/router-config.json /var/opentripplanner/
+RUN JAVA_OPTS="-Xmx3g" /docker-entrypoint.sh --build --save \
+ && rm -f /var/opentripplanner/MyMilan.osm.pbf /var/opentripplanner/Milano-gtfs.zip
+ENV JAVA_OPTS="-Xmx300m -Xss512k -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1"
+EXPOSE 8080
+CMD ["--load", "--port", "8080"]

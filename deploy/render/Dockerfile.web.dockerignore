@@ -1,0 +1,9 @@
+**
+!app/**
+!data/ORS_data/**
+!data/OTP_data/*.json
+!data/OTP_data/*.txt
+!deploy/render/start.sh
+!deploy/render/litestream.yml
+**/__pycache__
+**/*.pyc
