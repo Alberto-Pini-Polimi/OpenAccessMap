@@ -9,10 +9,14 @@
   top: calc(var(--frame-gap) + var(--bar-h));
   height: calc(100svh - 2 * var(--frame-gap) - var(--bar-h));
   overflow: hidden;
-  background: var(--carta);
+  /* foto della prima vista della mappa, visibile subito mentre la mappa si carica */
+  background: var(--carta) url("/data/poster-wide.webp") center / cover no-repeat;
+}
+@media (max-aspect-ratio: 1/1) {
+  .story__stage { background-image: url("/data/poster-tall.webp"); }
 }
 .mapview { position: absolute; inset: 0; }
-.mapview__canvas { width: 100%; height: 100%; opacity: 0; transition: opacity 700ms var(--ease-out); }
+.mapview__canvas { width: 100%; height: 100%; opacity: 0; transition: opacity 400ms var(--ease-out); }
 .mapview.is-shown .mapview__canvas { opacity: 1; }
 .mapview__credit { position: absolute; z-index: 2; right: 6px; bottom: 6px; margin: 0; padding: 1px 6px; background: var(--lastra); font-size: 11px; color: var(--ink-soft); }
 .story-map__poster { width: 100%; height: 100%; object-fit: cover; }
