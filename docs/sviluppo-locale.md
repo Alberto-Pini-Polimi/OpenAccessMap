@@ -14,14 +14,14 @@ java -Xmx4g -jar otp.jar --load --port 8080 graph  # resta acceso
 
 ## 2. Interfaccia e API
 ```bash
-cd web && npm ci && npm run build && cd ..
+cd frontend && npm ci && npm run build && cd ..
 python -m venv .venv && .venv/bin/pip install -r app/requirements.txt
 cd app
 FLASK_SECRET_KEY=una-chiave-lunga ORS_API_KEY=la-tua-chiave-openrouteservice \
 OTP_URL=http://127.0.0.1:8080/otp/transmodel/v3 ../.venv/bin/python main.py
 ```
 Il sito risponde su http://127.0.0.1:5000. Per lavorare sull'interfaccia con il ricaricamento
-automatico: `cd web && npm run dev` (porta 5173, inoltra `/api` a Flask).
+automatico: `cd frontend && npm run dev` (porta 5173, inoltra `/api` a Flask).
 
 ## Orari dei mezzi (GTFS) e giorni scoperti
 Il Comune di Milano pubblica gli orari a blocchi di qualche settimana. `app/dailyGTFSzipUpdater.py`
@@ -44,11 +44,18 @@ connessione PostgreSQL di Supabase, "Transaction pooler") stanno su Supabase; le
 da sole. Per provare in locale con PostgreSQL:
 `DATABASE_URL=postgresql://postgres@localhost:5432/postgres python main.py`.
 
-## Aggiornamento automatico su Render
-`.github/workflows/aggiorna-orari.yml` ogni giorno alle 04:17 UTC controlla il GTFS del Comune
-(`https://dati.comune.milano.it/gtfs.zip`). Se è cambiato aggiorna `data/OTP_data/gtfs_coverage.json`
-e `data/OTP_data/gtfs_source.json`; se non è cambiato ma sono passati 7 giorni aggiorna solo il
-secondo. Il commit su `main` fa ricostruire a Render i servizi collegati a `main` (OTP scarica il
-GTFS e ricostruisce il grafo, il sito rilegge il periodo coperto). Si lancia anche a mano da GitHub,
-scheda Actions, "Aggiorna orari dei mezzi". Requisito: su Render i servizi `openaccessmap` e
-`openaccessmap-otp` devono essere collegati al branch `main`.
+## Aggiornamento automatico degli orari
+Lo fa l'app stessa (`app/gtfs_watch.py`), senza workflow esterni. A ogni richiesta controlla, al
+massimo ogni `OAM_GTFS_CHECK_HOURS` ore (12) e in un thread a parte, se il Comune ha pubblicato un
+GTFS nuovo (ETag / Last-Modified dello ZIP). Se è cambiato lo scarica e aggiorna subito
+`data/OTP_data/gtfs_coverage.json`, così il sito smette di mostrare "orari stimati".
+
+Poi, se il file è cambiato o sono passati `OAM_GTFS_REBUILD_DAYS` giorni (7), chiama i deploy hook
+elencati in `OAM_DEPLOY_HOOKS` (URL separati da virgole): su Render quelli dei servizi
+`openaccessmap-otp` (ricostruisce il grafo con gli orari nuovi) e `openaccessmap`. Gli URL si
+copiano da Render, Settings del servizio, "Deploy Hook", e vanno messi solo nelle variabili
+d'ambiente del servizio web, mai nel codice. Senza `OAM_DEPLOY_HOOKS` si aggiorna solo il periodo
+coperto.
+
+Lo stato dell'ultimo controllo è in `/api/v2/stats`, campo `timetableCheck`. A mano:
+`python app/gtfs_watch.py` (controllo) o `python app/gtfs_watch.py --rebuild` (anche ricostruzione).
