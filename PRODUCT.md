@@ -27,7 +27,8 @@ Flow: register / log in, pick origin and destination (address via Nominatim or a
 
 ## Brand Commitments
 - Name: OpenAccessMap, written in full.
-- Voice: direct and human. Honest and concrete, a light touch of irony toward the city, never pitiful, never corporate.
+- Voice: everyday language anyone understands at first read. Simple, concrete, kind; no technical terms (say "marciapiede senza rampa", not "cordolo"), no rhetorical or witty lines, never pitiful, never corporate.
+- UX first: every screen must be simple and immediate for everyone; when in doubt, fewer controls and plainer words.
 
 ## Evidence on Hand
 Real data in `data/` (snapshot 2026-12-01): 15,115 mapped points from OSM; 3,738 barriers (3,303 for motor disability, 435 for visual); 3,599 kerbs; 1,782 pedestrian crossings; 173 lifts; 395 public toilets; 126 metro stations monitored, 71 accessible in the daily baseline. Real screenshots of the current UI in `assets/`. No testimonials, user counts or press exist: never invent them.
