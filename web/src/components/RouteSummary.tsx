@@ -37,20 +37,21 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
         <div className="stats3__cell">
           <Icon name="clock" />
           <strong>{n(Math.max(1, Math.round(total / 60)))}</strong>
-          <span>min</span>
+          <span>{t("res_stat_min")}</span>
         </div>
         <div className="stats3__cell">
           <Icon name="ruler" />
           <strong>{n(Math.round(dist / 100) / 10)}</strong>
-          <span>km</span>
+          <span>{t("res_stat_km")}</span>
         </div>
         <div className={`stats3__cell${obstacles.length ? " stats3__cell--warn" : " stats3__cell--ok"}`}>
           <Sign sign={signFor("obstacle", "")} size={26} />
           <strong>{n(obstacles.length)}</strong>
-          <span>{t("el_obstacle").toLowerCase()}</span>
+          <span>{t("res_stat_obs")}</span>
         </div>
       </div>
       <div className="chips">
+        <span className="chips__label">{t("res_settings")}:</span>
         {r.query.wheelchair && (
           <span className="tag">
             <Pict id="p-wheelchair" size={16} />
