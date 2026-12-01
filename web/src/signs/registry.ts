@@ -3,7 +3,7 @@
  * categoria → forma e pittogramma. I renderer (mappa, linea, elenchi) chiedono qui e non conoscono
  * colori né forme. Nuovo tipo o categoria = una riga qui.
  */
-import type { ElementKind } from "@/domain/route";
+export type ElementKind = "obstacle" | "facilitator" | "service";
 
 export type Container = "c-obstacle" | "c-facilitator" | "c-service" | "c-terminal" | "c-transit";
 export type Pictogram =
@@ -30,7 +30,7 @@ export interface Sign {
   readonly pictogram: Pictogram | null;
   /** Priorità sulla mappa: chi vince nelle sovrapposizioni. */
   readonly priority: number;
-  /** Nome del tipo nell'interfaccia. */
+  /** Chiave dei testi del tipo nell'interfaccia. */
   readonly kindLabel: string;
 }
 
@@ -40,10 +40,11 @@ const CONTAINER: Record<ElementKind, Container> = {
   service: "c-service",
 };
 const PRIORITY: Record<ElementKind, number> = { obstacle: 4, facilitator: 3, service: 2 };
+/** Chiave dei testi (i18n) del tipo. */
 const KIND_LABEL: Record<ElementKind, string> = {
-  obstacle: "Ostacolo",
-  facilitator: "Facilitatore",
-  service: "Servizio",
+  obstacle: "el_obstacle",
+  facilitator: "el_facilitator",
+  service: "el_service",
 };
 
 type Rule = readonly [RegExp, Partial<Record<ElementKind, Pictogram>>];
@@ -71,23 +72,23 @@ export const START_SIGN: Sign = {
   container: "c-terminal",
   pictogram: "p-start",
   priority: 5,
-  kindLabel: "Partenza",
+  kindLabel: "res_start",
 };
 export const END_SIGN: Sign = {
   container: "c-terminal",
   pictogram: "p-arrive",
   priority: 5,
-  kindLabel: "Arrivo",
+  kindLabel: "res_arrival",
 };
 
 const MODE: Record<string, { label: string; pictogram: Pictogram }> = {
-  TRAM: { label: "Tram", pictogram: "p-tram" },
-  BUS: { label: "Bus", pictogram: "p-bus" },
-  TROLLEYBUS: { label: "Filobus", pictogram: "p-bus" },
-  METRO: { label: "Metro", pictogram: "p-metro" },
-  SUBWAY: { label: "Metro", pictogram: "p-metro" },
-  RAIL: { label: "Treno", pictogram: "p-tram" },
+  TRAM: { label: "m_TRAM", pictogram: "p-tram" },
+  BUS: { label: "m_BUS", pictogram: "p-bus" },
+  TROLLEYBUS: { label: "m_BUS", pictogram: "p-bus" },
+  METRO: { label: "m_METRO", pictogram: "p-metro" },
+  SUBWAY: { label: "m_METRO", pictogram: "p-metro" },
+  RAIL: { label: "m_RAIL", pictogram: "p-tram" },
 };
 export function transitMode(mode: string): { label: string; pictogram: Pictogram } {
-  return MODE[mode.toUpperCase()] ?? { label: "Mezzo", pictogram: "p-bus" };
+  return MODE[mode.toUpperCase()] ?? { label: "m_OTHER", pictogram: "p-bus" };
 }

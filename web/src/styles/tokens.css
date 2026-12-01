@@ -1,0 +1,98 @@
+/* Token di OpenAccessMap v2 "Milano in cornice": primitivi -> semantici -> componenti.
+   Contrasti (calcolati): asfalto su carta 14,9:1; asfalto su lastra 16,5:1; bianco su blu 8,6:1;
+   blu su carta 6,9:1; rosso su lastra 5,7:1; verde su lastra 5,3:1; asfalto su giallo 10,9:1;
+   asfalto su lilla 5,9:1; inchiostro tenue su carta 7,1:1. */
+
+@import "@fontsource-variable/bricolage-grotesque/standard.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+
+:root {
+  /* primitivi */
+  --asfalto: #15181c;
+  --asfalto-70: #3d434a;
+  --asfalto-55: #545b63;
+  --carta: #e7e8e3;
+  --carta-scura: #d9dbd4;
+  --lastra: #f3f4f1;
+  --blu: #0b4ea2;
+  --blu-scuro: #083d80;
+  --blu-chiaro: #d6e2f3;
+  --rosso: #b8312f;
+  --rosso-chiaro: #f4dcda;
+  --verde: #1e7a4e;
+  --verde-chiaro: #d7ebdf;
+  --giallo: #f2b705;
+  --lilla: #9c7bc4;
+  --acqua: #bfd7e6;
+  --parco: #d3e3cb;
+
+  /* semantici */
+  --bg: var(--carta);
+  --surface: var(--lastra);
+  --surface-sunk: var(--carta-scura);
+  --ink: var(--asfalto);
+  --ink-soft: var(--asfalto-70);
+  --ink-muted: var(--asfalto-55);
+  --line: var(--asfalto);
+  --line-soft: rgb(21 24 28 / 0.16);
+  --accent: var(--blu);
+  --accent-ink: #fff;
+  --accent-hover: var(--blu-scuro);
+  --danger: var(--rosso);
+  --ok: var(--verde);
+  --focus: var(--blu);
+
+  /* tipografia */
+  --font-display: "Bricolage Grotesque Variable", "Arial Narrow", sans-serif;
+  --font-text: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-22: 1.375rem;
+  --fs-30: 1.875rem;
+  --fs-44: 2.75rem;
+  --fs-72: 4.5rem;
+  --fs-poster: clamp(3.4rem, 9.2vw, 6rem);
+
+  /* spazio, forme */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 72px;
+  --frame-gap: 12px;
+  --frame-line: 1.5px;
+  --r-panel: 14px;
+  --r-control: 10px;
+  --r-pill: 999px;
+  --bar-h: 56px;
+  --hit: 44px;
+  --on-blue-dot: rgb(255 255 255 / 0.55);
+  --on-blue-line: rgb(243 244 241 / 0.4);
+  --scrim: rgb(21 24 28 / 0.55);
+  --scrim-hatch: repeating-linear-gradient(-45deg, rgb(231 232 227 / 0.14) 0 1px, transparent 1px 7px);
+  --shadow-dialog: 0 24px 60px -20px rgb(21 24 28 / 0.6);
+  --shadow-panel: 0 10px 30px -12px rgb(21 24 28 / 0.35), 0 2px 6px -2px rgb(21 24 28 / 0.18);
+
+  /* movimento */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 140ms;
+  --t-med: 260ms;
+
+  /* componenti */
+  --hatch: repeating-linear-gradient(-45deg, var(--asfalto) 0 1px, transparent 1px 7px);
+  --sign-pictogram: #fff;
+  --sign-obstacle-pictogram: var(--asfalto);
+
+  color-scheme: light;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --frame-gap: 6px;
+    --bar-h: 52px;
+  }
+}
