@@ -8,7 +8,7 @@ interface SessionCtx {
   ready: boolean;
   setUser: (u: User | null) => void;
   places: Place[];
-  setPlaces: (p: Place[]) => void;
+  setPlaces: React.Dispatch<React.SetStateAction<Place[]>>;
   stats: Stats | null;
 }
 const Session = createContext<SessionCtx | null>(null);

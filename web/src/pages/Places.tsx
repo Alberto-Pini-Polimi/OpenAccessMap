@@ -9,6 +9,7 @@ import { Field, PlaceField } from "../components/Form";
 import { Icon } from "../components/Icon";
 import { Dialog } from "../components/Dialog";
 import { MapView } from "../map/MapView";
+import { Sheet, type SheetState } from "../components/Sheet";
 import { ensureSign, signKey } from "../map/signImages";
 import { encodePoint } from "../lib/points";
 
@@ -27,6 +28,7 @@ export default function Places() {
   const [toDelete, setToDelete] = useState<Place | null>(null);
   const mapRef = useRef<MLMap | null>(null);
   const [ready, setReady] = useState(false);
+  const [sheet, setSheet] = useState<SheetState>("half");
 
   useEffect(() => {
     const map = mapRef.current;
@@ -83,7 +85,7 @@ export default function Places() {
 
   return (
     <div className="split">
-      <section className="split__panel">
+      <Sheet state={sheet} onState={setSheet} label={t("places_h1")}>
         <div className="placespage">
           <header className="planner__head">
             <h1 className="planner__title">{t("places_h1")}</h1>
@@ -171,7 +173,7 @@ export default function Places() {
             </ul>
           )}
         </div>
-      </section>
+      </Sheet>
       <section className="split__map" aria-label={t("places_h1")}>
         <MapView
           camera={{ center: [9.19, 45.4642], zoom: 12.8, pitch: 40 }}
