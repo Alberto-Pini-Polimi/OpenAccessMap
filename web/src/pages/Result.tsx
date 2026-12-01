@@ -12,7 +12,6 @@ import { ElementCard } from "../components/RouteParts";
 import { Summary } from "../components/RouteSummary";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { NavMode } from "../components/NavMode";
-import { TimetableNotice } from "../components/TimetableNotice";
 
 type State = { status: "loading" } | { status: "error"; key: string } | { status: "done"; r: RouteResult };
 
@@ -105,12 +104,34 @@ export default function Result() {
           )}
           {state.status === "done" && (
             <>
-              {state.r.legs.some((l) => l.mode !== "FOOT") && <TimetableNotice />}
-              <button type="button" className="btn btn--primary btn--lg btn--block result__go" onClick={() => setNav(true)} disabled={!mapReady}>
-                <Icon name="arrow" />
-                {t("nav_go")}
-              </button>
-              <Summary r={state.r} onFocus={focus} exampleId={exampleId} />
+              <Summary
+                r={state.r}
+                onFocus={focus}
+                exampleId={exampleId}
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--lg btn--block result__go"
+                      onClick={() => {
+                        setPicked(null);
+                        setNav(true);
+                      }}
+                      disabled={!mapReady}
+                    >
+                      <Icon name="arrow" />
+                      {t("nav_go")}
+                    </button>
+                    {exampleId && (
+                      <Link className="btn btn--paper btn--block" to={`/plan?from=me&to=${encodeURIComponent(encodePoint(state.r.query.to))}`}>
+                        <Icon name="locate" />
+                        {t("ex_from_me")}
+                      </Link>
+                    )}
+                    {state.r.schedule?.estimated && <ScheduleNotice s={state.r.schedule} />}
+                  </>
+                }
+              />
             </>
           )}
         </div>
@@ -126,17 +147,19 @@ export default function Result() {
           }}
           fallback={<div className="map-missing">{t("no_webgl")}</div>}
         >
-          {picked && !nav && <ElementCard el={picked} onClose={() => setPicked(null)} />}
           {nav && state.status === "done" && mapRef.current && (
             <NavMode
               map={mapRef.current}
               r={state.r}
+              onElement={focus}
               onExit={() => {
                 setNav(false);
+                setPicked(null);
                 fit();
               }}
             />
           )}
+          {picked && <ElementCard el={picked} onClose={() => setPicked(null)} inNav={nav} />}
           {state.status === "loading" && <div className="map-busy" aria-hidden="true" />}
         </MapView>
       </section>
@@ -144,6 +167,19 @@ export default function Result() {
   );
 }
 
+
+function ScheduleNotice({ s }: { s: NonNullable<RouteResult["schedule"]> }) {
+  const { t, lang } = useI18n();
+  const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return (
+    <p className="notice notice--schedule" role="note">
+      <Icon name="clock" />
+      <span>
+        <strong>{t("sched_h")}</strong> {t("sched_p", { day: fmt(s.basedOn) })}
+      </span>
+    </p>
+  );
+}
 
 /** Margini per inquadrare il percorso: su telefono si toglie lo spazio coperto dal foglio. */
 function routePadding(map: MLMap) {

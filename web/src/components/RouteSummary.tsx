@@ -1,3 +1,4 @@
+import { Link, useLocation } from "react-router";
 import { useI18n } from "../i18n";
 import { useSession, useToast } from "../state";
 import { api, errorKey, type RouteElement, type RouteResult } from "../api/client";
@@ -6,12 +7,15 @@ import { Sign, Pict } from "./Sign";
 import { ElementList } from "./RouteParts";
 import { More } from "./More";
 import { signFor, transitMode, START_SIGN, END_SIGN } from "../signs/registry";
+import { LineBadge } from "./LineBadge";
+import { lineInfo } from "../lib/lines";
 
 /** Riepilogo del percorso: numeri, impostazioni, tratti collegati da una linea, ostacoli. */
-export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e: RouteElement) => void; exampleId: number | null }) {
+export function Summary({ r, onFocus, exampleId, actions }: { r: RouteResult; onFocus: (e: RouteElement) => void; exampleId: number | null; actions?: React.ReactNode }) {
   const { t, n, lang } = useI18n();
   const { user, setPlaces } = useSession();
   const toast = useToast();
+  const here = useLocation();
   const total = r.legs.reduce((s, l) => s + (l.durationS ?? 0), 0);
   const dist = r.legs.reduce((s, l) => s + (l.distanceM ?? 0), 0);
   const obstacles = r.elements.filter((e) => e.kind === "obstacle");
@@ -35,21 +39,28 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
       <h1 className="result__title">{title}</h1>
       <div className="stats3">
         <div className="stats3__cell">
-          <Icon name="clock" />
-          <strong>{n(Math.max(1, Math.round(total / 60)))}</strong>
+          <span className="stats3__num">
+            <Icon name="clock" />
+            <strong>{n(Math.max(1, Math.round(total / 60)))}</strong>
+          </span>
           <span>{t("res_stat_min")}</span>
         </div>
         <div className="stats3__cell">
-          <Icon name="ruler" />
-          <strong>{n(Math.round(dist / 100) / 10)}</strong>
+          <span className="stats3__num">
+            <Icon name="ruler" />
+            <strong>{n(Math.round(dist / 100) / 10)}</strong>
+          </span>
           <span>{t("res_stat_km")}</span>
         </div>
         <div className={`stats3__cell${obstacles.length ? " stats3__cell--warn" : " stats3__cell--ok"}`}>
-          <Sign sign={signFor("obstacle", "")} size={26} />
-          <strong>{n(obstacles.length)}</strong>
+          <span className="stats3__num">
+            <Sign sign={signFor("obstacle", "")} size={26} />
+            <strong>{n(obstacles.length)}</strong>
+          </span>
           <span>{t("res_stat_obs")}</span>
         </div>
       </div>
+      {actions}
       <div className="chips">
         <span className="chips__label">{t("res_settings")}:</span>
         {r.query.wheelchair && (
@@ -79,13 +90,23 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
           const tm = transitMode(l.mode);
           const tr = walk ? null : r.transit.find((x) => x.board.name === l.from);
           return (
-            <li key={i} className={`legs__leg legs__leg--${walk ? "walk" : "transit"}`}>
-              <span className="legs__icon">
-                <Pict id={walk ? (r.query.wheelchair ? "p-wheelchair" : "p-walk") : tm.pictogram} size={20} />
-              </span>
+            <li
+              key={i}
+              className={`legs__leg legs__leg--${walk ? "walk" : "transit"}`}
+              style={walk ? undefined : ({ "--leg-color": lineInfo(l.mode, l.line ?? tr?.line).bg } as React.CSSProperties)}
+            >
+              {walk ? (
+                <span className="legs__icon">
+                  <Pict id={r.query.wheelchair ? "p-wheelchair" : "p-walk"} size={20} />
+                </span>
+              ) : (
+                <span className="legs__line">
+                  <LineBadge mode={l.mode} line={l.line ?? tr?.line} />
+                </span>
+              )}
               <div className="legs__body">
                 <p className="legs__what">
-                  {walk ? t("res_walk", { mode: r.query.wheelchair ? t("m_FOOT_wheel") : t("m_FOOT"), m: n(l.distanceM ?? 0) }) : t("res_board", { line: l.line ?? t(tm.label), stop: place(l.from) })}
+                  {walk ? t("res_walk", { mode: r.query.wheelchair ? t("m_FOOT_wheel") : t("m_FOOT"), m: n(l.distanceM ?? 0) }) : t("res_board", { line: l.line || tr?.line ? lineInfo(l.mode, l.line ?? tr?.line).label : t(tm.label), stop: place(l.from) })}
                 </p>
                 {!walk && <p className="legs__stop">{t("res_alight", { stop: place(l.to) })}</p>}
                 {tr && r.query.wheelchair && (
@@ -132,6 +153,14 @@ export function Summary({ r, onFocus, exampleId }: { r: RouteResult; onFocus: (e
           <Icon name="places" />
           {t("res_save_place")}
         </button>
+      )}
+      {!user && !exampleId && (
+        <p className="result__guest">
+          <Icon name="places" size={18} />
+          <span>
+            {t("res_guest_save")} <Link to={`/login?next=${encodeURIComponent(here.pathname + here.search)}`}>{t("nav_login")}</Link>
+          </span>
+        </p>
       )}
     </>
   );

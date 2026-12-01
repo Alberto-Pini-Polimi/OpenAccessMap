@@ -53,6 +53,26 @@ export interface RouteResult {
   transit: { mode: string; line: string; coordinates: [number, number][]; board: Stop; alight: Stop }[];
   elements: RouteElement[];
   example?: Example | null;
+  /** orari stimati: il Comune non ha ancora pubblicato quelli di oggi */
+  schedule?: { estimated: boolean; basedOn: string; coverageEnd: string | null } | null;
+}
+export interface TransitStop {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  mode: "metro" | "rail" | "tram" | "bus";
+  lines: string[];
+  /** true accessibile, false no, null non si sa (metro: stato degli ascensori dell'ultima ora) */
+  wheelchair: boolean | null;
+}
+export interface RecentRoute {
+  id: number;
+  from: GeoPoint;
+  to: GeoPoint;
+  wheelchair: boolean;
+  onFoot: boolean;
+  speed: number;
 }
 export interface Example {
   id: number;
@@ -66,7 +86,6 @@ export interface Stats {
   story: { usualM: number; usualKerbs: number; accessM: number };
   stations: { total: number; closed: string[] };
   examples: Example[];
-  timetable: { officialUntil: string; validUntil: string; estimated: boolean; checkedAt: string } | null;
 }
 
 export class ApiError extends Error {
@@ -114,9 +133,12 @@ export const api = {
   renamePlace: (id: number, label: string) => request<{ places: Place[] }>("PATCH", `/places/${id}`, { label }),
   deletePlace: (id: number) => request<{ places: Place[] }>("DELETE", `/places/${id}`),
   stats: () => request<Stats>("GET", "/stats"),
+  stops: () => request<{ stops: TransitStop[]; updatedAt: number }>("GET", "/stops"),
   route: (b: { from: GeoPoint; to: GeoPoint; wheelchair: boolean; onFoot: boolean; speed: number }) =>
     request<RouteResult>("POST", "/route", b),
   example: (id: number) => request<RouteResult>("GET", `/examples/${id}`),
+  recent: () => request<{ routes: RecentRoute[] }>("GET", "/recent"),
+  deleteRecent: (id: number) => request<{ routes: RecentRoute[] }>("DELETE", `/recent/${id}`),
   geocode: async (q: string, lang: string, signal?: AbortSignal): Promise<GeoPoint[]> => {
     const res = await fetch(`/api/v2/geocode?q=${encodeURIComponent(q)}&lang=${lang}`, { signal });
     if (!res.ok) throw new ApiError("geocode", res.status);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { Lockup, Mark } from "./Brand";
 import { CommandSearch } from "./CommandSearch";
 import { BottomTabs } from "./BottomTabs";
@@ -47,7 +47,7 @@ export function Frame({ children, footer = true }: { children: ReactNode; footer
         </main>
         {footer && <Footer />}
       </div>
-      <BottomTabs onSearch={() => setSearchOpen(true)} />
+      <BottomTabs />
       <CommandSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
@@ -66,9 +66,10 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
           <Mark size={30} />
         </span>
       </Link>
-      <button type="button" className="bar__cell bar__search" onClick={onSearch} aria-label={t("bar_search_hint")} data-short={t("bar_search")}>
+      <button type="button" className="bar__cell bar__search" onClick={onSearch} aria-label={t("bar_search_hint")}>
         <Icon name="search" />
-        <span className="bar__search-text">{t("pal_ph")}</span>
+        <span className="bar__search-text bar__search-text--long">{t("pal_ph")}</span>
+        <span className="bar__search-text bar__search-text--short">{t("bar_search_short")}</span>
         <kbd className="bar__kbd">Ctrl K</kbd>
       </button>
       <nav className="bar__nav" aria-label={t("nav_main")}>
@@ -172,40 +173,34 @@ function AccountCell() {
 
 function Footer() {
   const { t } = useI18n();
+  const links: [string, IconName, string, boolean][] = [
+    ["/how-it-works", "book", t("nav_how"), false],
+    ["/accessibility", "shield", t("nav_a11y"), false],
+    ["/privacy", "key", t("nav_privacy"), false],
+    ["https://github.com/mchartt/OpenAccessMap", "external", t("footer_code"), true],
+  ];
   return (
     <footer className="foot">
-      <div className="foot__row foot__row--top">
-        <a href="#main" className="foot__cell foot__up" aria-label={t("back_top")}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M12 19.5v-15m-6 6 6-6 6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </a>
-        <p className="foot__cell foot__about">
-          <Mark size={22} /> {t("footer_about")}
+      <nav className="foot__links" aria-label={t("footer_nav")}>
+        {links.map(([to, icon, label, ext]) =>
+          ext ? (
+            <a key={to} className="foot__link" href={to} rel="noopener">
+              <Icon name={icon} size={20} />
+              <span>{label}</span>
+            </a>
+          ) : (
+            <Link key={to} className="foot__link" to={to}>
+              <Icon name={icon} size={20} />
+              <span>{label}</span>
+            </Link>
+          ),
+        )}
+      </nav>
+      <div className="foot__meta">
+        <Mark size={18} />
+        <p>
+          {t("footer_osm")} {t("footer_engines")}
         </p>
-      </div>
-      <div className="foot__row">
-        <Link className="foot__cell" to="/how-it-works">
-          <Icon name="book" size={18} />
-          {t("nav_how")}
-        </Link>
-        <Link className="foot__cell" to="/accessibility">
-          <Icon name="shield" size={18} />
-          {t("nav_a11y")}
-        </Link>
-        <Link className="foot__cell" to="/privacy">
-          <Icon name="key" size={18} />
-          {t("nav_privacy")}
-        </Link>
-        <a className="foot__cell" href="https://github.com/mchartt/OpenAccessMap" rel="noopener">
-          <Icon name="external" size={18} />
-          {t("footer_code")}
-        </a>
-      </div>
-      <div className="foot__row foot__row--small">
-        <span className="foot__cell">{t("footer_osm")}</span>
-        <span className="foot__cell">{t("footer_engines")}</span>
-        <span className="foot__cell">{t("footer_made")}</span>
       </div>
     </footer>
   );

@@ -1,12 +1,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n";
 
-export type SheetState = "peek" | "half" | "full";
-const ORDER: SheetState[] = ["peek", "half", "full"];
+export type SheetState = "min" | "peek" | "half" | "full";
+const ORDER: SheetState[] = ["min", "peek", "half", "full"];
+const MIN_H = 44;
 
 /**
  * Pannello dell'app. Su computer è la colonna a sinistra; su telefono diventa un foglio sopra la
- * mappa, come nelle app di mappe: tre altezze, si trascina dalla maniglia o si tocca per cambiare.
+ * mappa, come nelle app di mappe: quattro altezze (solo maniglia, sbirciata, metà, tutto), si
+ * trascina dalla maniglia; un tocco sulla maniglia alterna metà e chiuso.
  */
 export function Sheet({ children, state, onState, label }: { children: ReactNode; state: SheetState; onState: (s: SheetState) => void; label: string }) {
   const { t } = useI18n();
@@ -25,20 +27,21 @@ export function Sheet({ children, state, onState, label }: { children: ReactNode
     if (!d) return;
     const dy = d.y - e.clientY;
     if (Math.abs(dy) > 6) d.moved = true;
-    if (d.moved) setDragH(Math.max(96, d.h + dy));
+    if (d.moved) setDragH(Math.max(MIN_H, d.h + dy));
   };
   const onUp = () => {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
     if (!d.moved) {
-      onState(ORDER[(ORDER.indexOf(state) + 1) % ORDER.length]);
+      onState(state === "min" || state === "peek" ? "half" : "min");
       return;
     }
     const parent = ref.current?.parentElement?.getBoundingClientRect().height ?? 800;
-    const f = (dragH ?? d.h) / parent;
+    const h = dragH ?? d.h;
+    const f = h / parent;
     setDragH(null);
-    onState(f < 0.3 ? "peek" : f < 0.72 ? "half" : "full");
+    onState(h < 110 ? "min" : f < 0.3 ? "peek" : f < 0.72 ? "half" : "full");
   };
 
   return (
@@ -47,7 +50,7 @@ export function Sheet({ children, state, onState, label }: { children: ReactNode
         type="button"
         className="sheet__handle"
         aria-label={t("sheet_toggle")}
-        aria-expanded={state !== "peek"}
+        aria-expanded={state !== "min"}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -56,13 +59,13 @@ export function Sheet({ children, state, onState, label }: { children: ReactNode
           setDragH(null);
         }}
         onKeyDown={(e) => {
-          if (e.key === "ArrowUp") onState(ORDER[Math.min(ORDER.indexOf(state) + 1, 2)]);
+          if (e.key === "ArrowUp") onState(ORDER[Math.min(ORDER.indexOf(state) + 1, ORDER.length - 1)]);
           if (e.key === "ArrowDown") onState(ORDER[Math.max(ORDER.indexOf(state) - 1, 0)]);
         }}
       >
         <i />
       </button>
-      <div className="sheet__body">{children}</div>
+      <div className="sheet__body" inert={state === "min" ? true : undefined}>{children}</div>
     </section>
   );
 }

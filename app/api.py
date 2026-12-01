@@ -12,19 +12,25 @@ Il modulo riceve `M`, il modulo `main` già caricato (funziona anche quando main
 """
 from __future__ import annotations
 
+import gzip
 import math
 import os
 import re
-import sqlite3
 import threading
 import time
 import traceback
 from urllib.parse import urlsplit
 
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, Response, jsonify, request, session
+
+import stops as stops_data
 
 from DB.database import (
+    IntegrityError,
     add_favourite,
+    add_recent_route,
+    delete_recent_route,
+    get_recent_routes,
     create_user,
     delete_favourite_by_id,
     delete_user,
@@ -46,6 +52,8 @@ PUBLIC_ORIGINS = frozenset(
 
 EMAIL_RX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 LOGIN_WINDOW_S, LOGIN_MAX_FAILS = 300, 8
+# Percorsi senza account: ogni calcolo usa OTP e la chiave openrouteservice, quindi un tetto per indirizzo.
+GUEST_WINDOW_S, GUEST_MAX_ROUTES = 600, 20
 MAX_PLACES = 100
 
 
@@ -102,6 +110,15 @@ def _user_json(row) -> dict:
     }
 
 
+def _recent_json(r) -> dict:
+    return {
+        "id": int(r["id"]),
+        "from": {"lat": float(r["from_lat"]), "lon": float(r["from_lon"]), "label": r["from_label"] or ""},
+        "to": {"lat": float(r["to_lat"]), "lon": float(r["to_lon"]), "label": r["to_label"] or ""},
+        "wheelchair": bool(r["wheelchair"]), "onFoot": bool(r["on_foot"]), "speed": float(r["speed"]),
+    }
+
+
 def _place_json(f) -> dict:
     return {"id": int(f["id"]), "label": f["label"], "lat": float(f["latitude"]), "lon": float(f["longitude"])}
 
@@ -142,7 +159,8 @@ def create_api(M) -> Blueprint:
 
     @bp.after_request
     def _no_store(resp):
-        resp.headers["Cache-Control"] = "no-store"
+        # fermate: il browser le tiene e le riconvalida con l'ETag (la mappa le rilegge spesso)
+        resp.headers["Cache-Control"] = "no-cache" if request.path.endswith("/stops") else "no-store"
         return resp
 
     def _require_user(conn):
@@ -186,8 +204,20 @@ def create_api(M) -> Blueprint:
             "osm": M.OSM_STATS, "story": M.FILM_STATS,
             "stations": {"total": total, "closed": closed},
             "examples": M.EXAMPLES,
-            "timetable": M.load_gtfs_status(),
         })
+
+    @bp.get("/stops")
+    def stops():
+        """Fermate di metro, tram, bus e treno con l'accessibilità attuale (la mappa la rilegge)."""
+        gz, etag = stops_data.get_stops_payload()
+        if request.headers.get("If-None-Match") == etag:
+            return Response(status=304, headers={"ETag": etag})
+        if "gzip" in (request.headers.get("Accept-Encoding") or ""):
+            body, enc = gz, {"Content-Encoding": "gzip"}
+        else:
+            body, enc = gzip.decompress(gz), {}
+        return Response(body, mimetype="application/json",
+                        headers={"ETag": etag, "Vary": "Accept-Encoding", **enc})
 
     # ------------------------------------------------------------------ sessione e account
 
@@ -262,7 +292,7 @@ def create_api(M) -> Blueprint:
             update_user_profile(conn, row["id"], username, email, mobility,
                                 bool(prefs.get("wheelchair", True)), bool(prefs.get("onFoot", False)), speed)
             row = get_user_by_id(conn, row["id"])
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             raise ApiError("username_taken", 409, "username")
         finally:
             conn.close()
@@ -306,7 +336,7 @@ def create_api(M) -> Blueprint:
             )
             session["username"] = username
             return jsonify({"user": _user_json(get_user_by_id(conn, row["id"]))})
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             raise ApiError("username_taken", 409, "username")
         finally:
             conn.close()
@@ -371,7 +401,7 @@ def create_api(M) -> Blueprint:
                 raise ApiError("too_many_places", 409)
             try:
                 add_favourite(conn, row["id"], label, float(lat), float(lon))
-            except sqlite3.IntegrityError:
+            except IntegrityError:
                 raise ApiError("label_exists", 409, "label")
             places = [_place_json(f) for f in get_user_favourites(conn, row["id"])]
         finally:
@@ -389,7 +419,7 @@ def create_api(M) -> Blueprint:
             try:
                 if not rename_favourite_by_id(conn, row["id"], place_id, label):
                     raise ApiError("not_found", 404)
-            except sqlite3.IntegrityError:
+            except IntegrityError:
                 raise ApiError("label_exists", 409, "label")
             places = [_place_json(f) for f in get_user_favourites(conn, row["id"])]
         finally:
@@ -443,6 +473,8 @@ def create_api(M) -> Blueprint:
                 for l in (legs or [])
             ],
             "walk": geo["walk"], "transit": geo["transit"], "elements": geo["elements"],
+            # orari stimati quando il Comune non ha ancora pubblicato quelli dei giorni correnti
+            "schedule": getattr(result_map, "schedule", None),
         }
 
     def _point(data: dict, key: str):
@@ -457,22 +489,68 @@ def create_api(M) -> Blueprint:
             raise ApiError("outside_area", 400, key)
         return lat, lon
 
+    guest_hits: dict = {}
+
+    def _guest_allowed() -> bool:
+        now = time.monotonic()
+        key = request.remote_addr or "?"
+        with fails_lock:
+            recent = [t for t in guest_hits.get(key, []) if now - t < GUEST_WINDOW_S]
+            if len(recent) >= GUEST_MAX_ROUTES:
+                guest_hits[key] = recent
+                return False
+            recent.append(now)
+            guest_hits[key] = recent
+            if len(guest_hits) > 5000:
+                guest_hits.clear()
+        return True
+
     @bp.post("/route")
     def route():
+        """Percorso su misura: aperto a tutti. Con l'account finisce anche tra i recenti."""
         data = _body()
-        conn = get_connection()
-        try:
-            _require_user(conn)
-        finally:
-            conn.close()
         a, b = _point(data, "from"), _point(data, "to")
         speed = M.parse_speed(data.get("speed"), 4.0)
         if speed is None:
             raise ApiError("speed_range", 400, "speed")
-        result = _compute(a, b, bool(data.get("onFoot")), bool(data.get("wheelchair", True)), speed)
+        uid = session.get("user_id")
+        if not uid and not _guest_allowed():
+            raise ApiError("too_many_routes", 429)
+        on_foot, wheelchair = bool(data.get("onFoot")), bool(data.get("wheelchair", True))
+        result = _compute(a, b, on_foot, wheelchair, speed)
         result["query"]["from"]["label"] = _str(data["from"], "label", 200)
         result["query"]["to"]["label"] = _str(data["to"], "label", 200)
+        if uid:
+            conn = get_connection()
+            try:
+                row = get_user_by_id(conn, uid)
+                if row is not None and session.get("pw") == _pw_ver(row):
+                    add_recent_route(conn, row["id"], result["query"]["from"], result["query"]["to"], wheelchair, on_foot, speed)
+            except Exception:
+                print("=== RECENT ROUTE NOT SAVED ===\n" + traceback.format_exc())
+            finally:
+                conn.close()
         return jsonify(result)
+
+    @bp.get("/recent")
+    def list_recent():
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            return jsonify({"routes": [_recent_json(r) for r in get_recent_routes(conn, row["id"])]})
+        finally:
+            conn.close()
+
+    @bp.delete("/recent/<int:route_id>")
+    def remove_recent(route_id: int):
+        conn = get_connection()
+        try:
+            row = _require_user(conn)
+            if not delete_recent_route(conn, row["id"], route_id):
+                raise ApiError("not_found", 404)
+            return jsonify({"routes": [_recent_json(r) for r in get_recent_routes(conn, row["id"])]})
+        finally:
+            conn.close()
 
     _cache: dict = {}
     _cache_lock = threading.Lock()

@@ -109,8 +109,64 @@ def update_stops_file(stationsDictionary, stops_file_path):
     print("✅ stops.txt aggiornato con successo.")
     return True
 
+# Orari nuovi dal portale Open Data del Comune di Milano (CKAN). OAM_GTFS_URL, se impostata,
+# indica direttamente lo ZIP; altrimenti si cerca il dataset GTFS più recente sul portale.
+CKAN_SEARCH = "https://dati.comune.milano.it/api/3/action/package_search"
+
+
+def _find_gtfs_url():
+    import requests
+    direct = os.getenv("OAM_GTFS_URL", "").strip()
+    if direct:
+        return direct
+    r = requests.get(CKAN_SEARCH, params={"q": "gtfs", "rows": 20}, timeout=30)
+    r.raise_for_status()
+    best = None
+    for pkg in r.json().get("result", {}).get("results", []):
+        for res in pkg.get("resources", []):
+            url = res.get("url") or ""
+            fmt = (res.get("format") or "").lower()
+            name = ((res.get("name") or "") + " " + url).lower()
+            if "gtfs" in name and (fmt == "zip" or url.lower().endswith(".zip")):
+                when = res.get("last_modified") or res.get("created") or ""
+                if best is None or when > best[0]:
+                    best = (when, url)
+    return best[1] if best else None
+
+
+def download_latest_gtfs():
+    """Scarica il GTFS pubblicato e sostituisce quello in staging solo se copre giorni più avanti.
+    Ritorna True se il file è stato sostituito. Ogni errore lascia il file attuale com'è."""
+    import requests
+    import gtfs_coverage
+    try:
+        url = _find_gtfs_url()
+        if not url:
+            print("ℹ️ Nessun GTFS trovato sul portale del Comune.")
+            return False
+        tmp = STAGING_FOLDER / "Milano-gtfs.download.zip"
+        STAGING_FOLDER.mkdir(parents=True, exist_ok=True)
+        with requests.get(url, stream=True, timeout=120) as r:
+            r.raise_for_status()
+            with open(tmp, "wb") as fh:
+                for chunk in r.iter_content(1 << 20):
+                    fh.write(chunk)
+        new = gtfs_coverage.coverage_from_zip(tmp)
+        old = gtfs_coverage.coverage_from_zip(GTFS_FILE_PATH) if GTFS_FILE_PATH.exists() else None
+        if new and (old is None or new[1] > old[1]):
+            os.replace(tmp, GTFS_FILE_PATH)
+            print(f"✅ GTFS nuovo: copre dal {new[0]} al {new[1]}.")
+            return True
+        tmp.unlink(missing_ok=True)
+        print(f"ℹ️ Il GTFS pubblicato non è più recente di quello in uso (fine {old[1] if old else '?'}).")
+    except Exception as e:  # rete, portale, file rotto: si continua con il file attuale
+        print(f"⚠️ Download del GTFS non riuscito: {e}")
+    return False
+
+
 def onceEach24H():
     print("🚀 Avvio procedura di aggiornamento giornaliera...")
+    download_latest_gtfs()
     data = getData(DATA_URL)
     if not data:
         print("❌ Impossibile recuperare i dati. Abortito.")
@@ -154,6 +210,16 @@ def onceEach24H():
         if extraction_folder.exists():
             shutil.rmtree(extraction_folder)
             print("🧹 File temporanei rimossi.")
+        try:
+            import gtfs_coverage
+            gtfs_coverage.write_coverage_json(GTFS_FILE_PATH)
+        except Exception as e:
+            print(f"⚠️ Periodo del GTFS non registrato: {e}")
+        try:
+            import build_stops
+            print(f"🚏 Fermate per la mappa: {build_stops.build(GTFS_FILE_PATH)}")
+        except Exception as e:
+            print(f"⚠️ Fermate per la mappa non aggiornate: {e}")
 
 def main():
     onceEach24H()
