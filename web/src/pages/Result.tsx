@@ -57,7 +57,7 @@ export default function Result() {
       .then((b) => {
         if (!alive || !map.style) return;
         bounds.current = b;
-        map.fitBounds(b, { padding: routePadding(map), pitch: 52, bearing: -14, duration: 1600, maxZoom: 17 });
+        map.fitBounds(b, { padding: routePadding(map), pitch: 45, bearing: 0, duration: 1600, maxZoom: 17 });
       })
       .catch((e) => console.error(e));
     return () => {
