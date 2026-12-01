@@ -13,8 +13,8 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   frame_status: ["Milan only, for now", "Solo Milano, per ora"],
 
   // copertina
-  hero_h1_a: ["The right route in Milan,", "Il percorso giusto a Milano,"],
-  hero_h1_b: ["for the way you move.", "per come ti muovi."],
+  hero_h1_a: ["Step-free routes", "Percorsi senza barriere"],
+  hero_h1_b: ["in Milan.", "a Milano."],
   hero_scroll: ["Scroll to see how", "Scorri per vedere come"],
   ch1_h: ["Milan, from above", "Milano, dall'alto"],
   ch1_p: ["We start in Via Melchiorre Gioia and go to Lima metro station: about two kilometres.", "Partiamo da via Melchiorre Gioia e andiamo alla fermata Lima: circa due chilometri."],
