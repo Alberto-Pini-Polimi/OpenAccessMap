@@ -114,17 +114,10 @@ export function MapView({
         if (alive) console.error(e);
       }
     });
-    // si mostra quando i riquadri visibili della mappa di base sono pronti (non aspetta
-    // edifici, icone e il resto); fino ad allora sotto c'è la foto della prima vista
-    const onData = (e: { sourceId?: string; isSourceLoaded?: boolean }) => {
-      if (e.sourceId === "omt" && e.isSourceLoaded) {
-        setShown(true);
-        map.off("sourcedata", onData);
-      }
-    };
-    map.on("sourcedata", onData);
+    // si mostra completa (edifici 3D compresi) quando ha finito di caricare; nell'attesa sotto
+    // c'è la foto della prima vista, quindi niente schermo vuoto
     map.once("idle", () => setShown(true));
-    window.setTimeout(() => setShown(true), 10000);
+    window.setTimeout(() => setShown(true), 6000);
     map.on("error", (e) => {
       if (String(e.error?.message ?? "").includes("WebGL")) setFailed(true);
     });
