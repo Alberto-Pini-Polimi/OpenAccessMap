@@ -23,6 +23,11 @@ PY
 ( while true; do sleep 3600; python app/hourlyMonitor.py || LOG "controllo orario non riuscito"; done ) &
 
 APP="waitress-serve --listen=0.0.0.0:${PORT} --threads=8 --channel-timeout=240 --call main:create_app"
+if [ -n "${DATABASE_URL:-}" ]; then
+  # Account su Supabase (PostgreSQL): niente da ripristinare, il database vive fuori dal server.
+  LOG "database degli account: Supabase (DATABASE_URL)"
+  cd /app/app && exec $APP
+fi
 if [ -n "${LITESTREAM_ACCESS_KEY_ID:-}" ] && [ -n "${LITESTREAM_SECRET_ACCESS_KEY:-}" ]; then
   LOG "ripristino del database da Supabase (se esiste una copia)"
   litestream restore -config deploy/litestream.yml -if-db-not-exists -if-replica-exists /app/data/database.db

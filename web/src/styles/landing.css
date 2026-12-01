@@ -47,34 +47,26 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
-  margin-top: var(--s6);
-  padding: 6px 14px 6px 8px;
+  margin-top: var(--s5);
+  padding: 4px 16px 4px 4px;
+  border: 0;
   border-radius: var(--r-pill);
   background: var(--asfalto);
   color: var(--lastra);
   font-weight: 700;
   font-size: var(--fs-14);
 }
-.hero__mouse {
-  position: relative;
-  width: 18px;
-  height: 26px;
-  border: 2px solid currentColor;
-  border-radius: 10px;
+.hero__scroll-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--giallo);
+  color: var(--asfalto);
+  animation: nudge 2.2s var(--ease-out) infinite;
 }
-.hero__mouse::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  width: 3px;
-  height: 6px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: currentColor;
-  animation: wheel 1.8s var(--ease-out) infinite;
-}
-@keyframes wheel { 60%, 100% { transform: translateY(8px); opacity: 0; } }
+@keyframes nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(3px); } }
 
 /* ---------------------------------------------------------------- capitoli */
 .beat {
@@ -86,10 +78,9 @@
   background: var(--lastra);
   border: var(--frame-line) solid var(--line);
   box-shadow: var(--shadow-panel);
-  transition: opacity 420ms var(--ease-out), transform 520ms var(--ease-out), clip-path 620ms var(--ease-out), visibility 0s 520ms;
-  clip-path: inset(0 0 0 0);
+  transition: opacity 380ms ease, transform 480ms var(--ease-out), visibility 0s 480ms;
 }
-.beat:not(.is-on) { opacity: 0; transform: translateY(22px); clip-path: inset(100% 0 0 0); visibility: hidden; }
+.beat:not(.is-on) { opacity: 0; transform: translateY(8px); visibility: hidden; }
 .beat.is-on { transition-delay: 0s; }
 .beat__bar {
   display: flex;
@@ -156,7 +147,7 @@
   transform: translateX(8px);
   transition: opacity var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out);
 }
-.rail__stop.is-now .rail__name, .rail:hover .rail__name { opacity: 1; transform: none; }
+@media (hover: hover) { .rail__stop.is-now .rail__name, .rail:hover .rail__name { opacity: 1; transform: none; } }
 @media (min-width: 1200px) {
   .rail__name { opacity: 0.78; transform: none; }
   .rail__stop.is-now .rail__name { background: var(--asfalto); color: var(--lastra); opacity: 1; }
@@ -191,6 +182,7 @@
   .rail { display: none; }
   .beat { left: 8px; right: 8px; bottom: 8px; width: auto; }
   .hero__lead { font-size: var(--fs-16); }
+  .hero__acts .btn { flex: 1 1 100%; white-space: normal; text-align: center; }
   .story__credit { display: none; }
 }
 

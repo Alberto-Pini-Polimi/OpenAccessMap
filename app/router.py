@@ -3,6 +3,7 @@ from typing import Dict
 import OTP_routing
 import ORS_routing
 import maps
+import gtfs_coverage
 
 
 # Main Function that main.py (server) calls
@@ -25,6 +26,27 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
         walkSpeed        = walkSpeed,
         numberOfPatterns = 1
     )
+
+    # Giorni non coperti dagli orari (il Comune non ha ancora pubblicato il file nuovo): se oggi è
+    # dopo la fine del GTFS e OTP non trova mezzi, si ricalcola con gli orari dello stesso giorno
+    # della settimana nell'ultima settimana coperta. Il risultato è segnato come "orari stimati".
+    map.schedule = None
+    if not on_foot and not _has_transit(otp_patterns):
+        now = OTP_routing.get_now_local()
+        moved = gtfs_coverage.fallback_moment(now)
+        if moved is not None:
+            estimated = OTP_routing.route_OTP(
+                from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
+                walkSpeed=walkSpeed, numberOfPatterns=1, when=moved,
+            )
+            if _has_transit(estimated):
+                otp_patterns = estimated
+                _start, end = gtfs_coverage.coverage()
+                map.schedule = {
+                    "estimated": True,
+                    "basedOn": moved.date().isoformat(),
+                    "coverageEnd": end.isoformat() if end else None,
+                }
 
     # check if no error occured
     if otp_patterns is None:
@@ -121,6 +143,14 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
 
     return map, outputData
 
+
+
+def _has_transit(patterns) -> bool:
+    for p in patterns or []:
+        for leg in p.get("legs") or []:
+            if str(leg.get("mode", "")).upper() != "FOOT":
+                return True
+    return False
 
 
 # ==== LEG DATA EXTRACTORS ====

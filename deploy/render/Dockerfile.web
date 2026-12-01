@@ -22,6 +22,6 @@ COPY --from=web /web/dist /app/web/dist
 COPY data/ORS_data/ /app/data/ORS_data/
 COPY data/OTP_data/*.json data/OTP_data/*.txt /app/data/OTP_data/
 COPY deploy/render/start.sh deploy/render/litestream.yml /app/deploy/
-ENV OAM_SECURE_COOKIES=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DATABASE_PATH=/app/data/database.db
+ENV OAM_SECURE_COOKIES=1 OAM_PROXY_HOPS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DATABASE_PATH=/app/data/database.db
 EXPOSE 10000
 CMD ["/bin/sh", "/app/deploy/start.sh"]

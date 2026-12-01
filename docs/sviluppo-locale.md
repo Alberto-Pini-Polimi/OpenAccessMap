@@ -23,11 +23,23 @@ OTP_URL=http://127.0.0.1:8080/otp/transmodel/v3 ../.venv/bin/python main.py
 Il sito risponde su http://127.0.0.1:5000. Per lavorare sull'interfaccia con il ricaricamento
 automatico: `cd web && npm run dev` (porta 5173, inoltra `/api` a Flask).
 
-## Attenzione: il GTFS scade
-`data/OTP_data/staging/Milano-gtfs.zip` copre dal 26/10/2026 al **30/11/2026**. Dopo quella data
-OTP non trova corse e i percorsi diventano solo a piedi, anche su Render, che costruisce il grafo
-dallo stesso file. Va sostituito con il GTFS aggiornato di AMAT/ATM (portale Open Data del Comune
-di Milano) e il grafo ricostruito.
+## Orari dei mezzi (GTFS) e giorni scoperti
+Il Comune di Milano pubblica gli orari a blocchi di qualche settimana. `app/dailyGTFSzipUpdater.py`
+(serverRoutine ogni 4 ore, build di OTP su Render) cerca sul portale Open Data del Comune il GTFS
+più recente e sostituisce `data/OTP_data/staging/Milano-gtfs.zip` solo se copre giorni più avanti;
+poi scrive il periodo coperto in `data/OTP_data/gtfs_coverage.json`. Con `OAM_GTFS_URL` si indica
+direttamente lo ZIP da scaricare.
 
-Per provare comunque con il file vecchio: `OAM_ROUTING_TIME=2026-11-27T09:30` (ora di Milano) fa
-calcolare i percorsi come in quel momento. Solo per prove, mai in produzione.
+Nei giorni dopo la fine del file (es. dal 1/12/2026 con il file che finisce il 30/11) i percorsi
+usano gli **orari stimati**: se OTP non trova mezzi, si ricalcola con lo stesso giorno della
+settimana e la stessa ora dell'ultima settimana coperta, e l'interfaccia lo dice con un avviso
+(`schedule.estimated` nella risposta di `/api/v2/route`). Il grafo di OTP va comunque ricostruito
+quando arriva il file nuovo.
+
+`OAM_ROUTING_TIME=2026-11-27T09:30` (ora di Milano) resta per le prove: calcola come in quel momento.
+
+## Account: SQLite o Supabase
+Senza `DATABASE_URL` gli account stanno in SQLite (`DATABASE_PATH`). Con `DATABASE_URL` (stringa di
+connessione PostgreSQL di Supabase, "Transaction pooler") stanno su Supabase; le tabelle si creano
+da sole. Per provare in locale con PostgreSQL:
+`DATABASE_URL=postgresql://postgres@localhost:5432/postgres python main.py`.

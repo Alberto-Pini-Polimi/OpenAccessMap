@@ -29,11 +29,11 @@ export function ElementList({ items, onFocus }: { items: RouteElement[]; onFocus
   );
 }
 
-export function ElementCard({ el, onClose }: { el: RouteElement; onClose: () => void }) {
+export function ElementCard({ el, onClose, inNav = false }: { el: RouteElement; onClose: () => void; inNav?: boolean }) {
   const { t } = useI18n();
   const sign = signFor(el.kind, el.name);
   return (
-    <div className="mapcard" role="dialog" aria-label={el.name}>
+    <div className={`mapcard${inNav ? " mapcard--nav" : ""}`} role="dialog" aria-label={el.name}>
       <header className="mapcard__bar">
         <Sign sign={sign} size={28} />
         <span className="mapcard__kind">{t(sign.kindLabel)}</span>

@@ -17,7 +17,15 @@ momento ogni push sul branch si ripubblica.
 
 ## Variabili (già impostate nel pannello, restano valide)
 `OTP_URL`, `OAM_OTP_PING_TIMEOUT=20`, `ORS_API_KEY`, `FLASK_SECRET_KEY`, `LITESTREAM_BUCKET`.
-Facoltative, per non perdere account e luoghi a ogni riavvio: `LITESTREAM_ENDPOINT`,
+
+**Account su Supabase (consigliato)**: `DATABASE_URL` = stringa di connessione del progetto
+Supabase (Project Settings → Database → Connection string → "Transaction pooler", porta 6543,
+con la password del database al posto di `[YOUR-PASSWORD]`). Le tabelle `users`, `favourites` e
+`recent_routes` si creano da sole al primo avvio, con Row Level Security attiva (nessun accesso
+dalle API pubbliche di Supabase: le legge solo il server). Valore segreto solo nel pannello di
+Render, mai nel repository. Con `DATABASE_URL` impostata Litestream non serve.
+
+In alternativa (SQLite copiato su Supabase Storage), per non perdere account e luoghi a ogni riavvio: `LITESTREAM_ENDPOINT`,
 `LITESTREAM_REGION`, `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY` (Supabase →
 Project Settings → Storage → S3 Connection). Valori segreti solo nel pannello, mai nel repository.
 
