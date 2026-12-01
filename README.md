@@ -1,6 +1,6 @@
 # OpenAccessMap
 
-**Accessible routes in Milan, for the way you move.**
+**Step-free routes in Milan.**
 
 OpenAccessMap plans a trip from A to B in Milan for people who use a wheelchair, walk slowly or
 just want to avoid steps. It looks for high sidewalks, steps and stations with a broken lift, and
