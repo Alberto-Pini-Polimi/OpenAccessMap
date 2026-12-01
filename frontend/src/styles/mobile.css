@@ -272,7 +272,9 @@
   .auth { grid-template-rows: auto 1fr; }
   .auth .auth__side { min-height: 0; }
   .auth__side .mapview { display: none; }
-  .auth__poster { position: static; padding: var(--s4); border: 0; }
+  .auth__poster { position: static; padding: var(--s4); padding-top: calc(var(--bar-h) + var(--s2)); border: 0; }
+  /* la fascia gialla arriva al bordo in alto: niente striscia grigia dietro i due quadrati */
+  .window:has(.auth) .bar { margin-bottom: calc(-1 * var(--bar-h)); }
   .auth__claim { font-size: 1.5rem; }
   .auth__claim-p { margin-top: var(--s2); font-size: var(--fs-14); }
   .auth__panel { padding: var(--s5) var(--s4); place-items: start stretch; }
