@@ -50,7 +50,8 @@
   font-size: var(--fs-18);
 }
 .hero__acts { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
-/* indicatore "scorri": pillola in vetro in basso al centro, con un punto che scende nel binario */
+/* indicatore "scorri": pillola chiara in basso al centro con la freccia. Niente backdrop-filter:
+   sopra la mappa WebGL costringe a risfocare lo sfondo a ogni fotogramma e rallenta lo scroll */
 .scroll-cue {
   position: absolute;
   z-index: 5;
@@ -63,9 +64,7 @@
   padding: 6px 6px 6px 18px;
   border: 1px solid color-mix(in srgb, var(--asfalto) 14%, transparent);
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--lastra) 78%, transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
+  background: color-mix(in srgb, var(--lastra) 94%, transparent);
   box-shadow: 0 6px 24px -10px rgb(0 0 0 / 0.35);
   color: var(--asfalto);
   font-size: var(--fs-14);
