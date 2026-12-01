@@ -89,6 +89,7 @@ export default function Result() {
               <span className="spinner spinner--lg" aria-hidden="true" />
               <h1 className="result__title">{t("res_loading_h")}</h1>
               <p>{t("res_loading_p")}</p>
+              <LoadingClock />
             </div>
           )}
           {state.status === "error" && (
@@ -167,6 +168,18 @@ export default function Result() {
   );
 }
 
+
+/** Dopo 20 s di attesa dice che il calcolo continua, con i secondi trascorsi. */
+function LoadingClock() {
+  const { t } = useI18n();
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setS((x) => x + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (s < 20) return null;
+  return <p className="result__slow">{t("res_loading_slow", { s })}</p>;
+}
 
 function ScheduleNotice({ s }: { s: NonNullable<RouteResult["schedule"]> }) {
   const { t, lang } = useI18n();
