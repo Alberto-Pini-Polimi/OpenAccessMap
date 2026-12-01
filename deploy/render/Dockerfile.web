@@ -11,6 +11,17 @@ RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
+# Orari e fermate: stesso passo del servizio OTP (GTFS aggiornato del Comune), così le fermate della
+# mappa e lo stato degli ascensori corrispondono al grafo dei percorsi. Senza rete restano quelli
+# del repository.
+FROM python:3.10-slim AS gtfs
+WORKDIR /w
+COPY app/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY app/ app/
+COPY data/OTP_data/ data/OTP_data/
+RUN cd /w && (python app/dailyGTFSzipUpdater.py || echo "[web] aggiornamento GTFS non riuscito: uso i dati del repository")
+
 FROM python:3.10-slim
 WORKDIR /app
 COPY app/requirements.txt /tmp/requirements.txt
@@ -20,7 +31,7 @@ COPY app/ /app/app/
 COPY --from=web /web/dist /app/web/dist
 # Dati letti dal backend e dalla copertina (non i file pesanti di OTP, che vivono nell'altro servizio)
 COPY data/ORS_data/ /app/data/ORS_data/
-COPY data/OTP_data/*.json data/OTP_data/*.txt /app/data/OTP_data/
+COPY --from=gtfs /w/data/OTP_data/*.json /w/data/OTP_data/*.txt /app/data/OTP_data/
 COPY deploy/render/start.sh deploy/render/litestream.yml /app/deploy/
 ENV OAM_SECURE_COOKIES=1 OAM_PROXY_HOPS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DATABASE_PATH=/app/data/database.db
 EXPOSE 10000

@@ -9,7 +9,7 @@ import { lineInfo } from "../lib/lines";
 
 export const REFRESH_MS = 2 * 60 * 1000;
 const SRC = "transit-stops";
-export const STOP_LAYERS = ["stops-ring", "stops-dot", "stops-metro-ring", "stops-metro", "stops-label"] as const;
+export const STOP_LAYERS = ["stops-ring", "stops-dot", "stops-metro-ring", "stops-metro", "stops-label", "stops-label-minor"] as const;
 
 type Labels = { yes: string; no: string; unknown: string; lines: string };
 
@@ -41,7 +41,7 @@ function toFeatures(stops: TransitStop[]): GeoJSON.FeatureCollection {
 const ACC_RING: maplibregl.ExpressionSpecification = ["match", ["get", "acc"], 1, "#1E8E3E", 0, "#C5221F", "#8A9097"];
 
 /** Aggiunge le fermate sotto il percorso (se c'è) e avvia l'aggiornamento automatico. */
-export function addStops(map: MLMap, labels: Labels): () => void {
+export function addStops(map: MLMap, getLabels: () => Labels): () => void {
   let alive = true;
   let timer = 0;
 
@@ -107,22 +107,34 @@ export function addStops(map: MLMap, labels: Labels): () => void {
       },
     },
   );
+  const labelLayout = (size: maplibregl.ExpressionSpecification): maplibregl.SymbolLayerSpecification["layout"] => ({
+    "text-field": ["case", ["==", ["get", "mode"], "metro"], ["format", ["get", "name"], {}, "\n", {}, ["get", "code"], { "font-scale": 0.82 }], ["get", "name"]],
+    "text-font": ["Noto Sans Bold"],
+    "text-size": size,
+    "text-offset": [0, 1.1],
+    "text-anchor": "top",
+    "text-max-width": 9,
+    "symbol-sort-key": ["get", "rank"],
+    "text-optional": true,
+  });
+  const labelPaint = { "text-color": "#1f252b", "text-halo-color": "rgba(255,255,255,0.95)", "text-halo-width": 1.8, "text-halo-blur": 0.3 };
   map.addLayer({
     id: "stops-label",
     type: "symbol",
     source: SRC,
-    filter: ["any", ["all", ["==", ["get", "mode"], "metro"], [">=", ["zoom"], 12.5]], [">=", ["zoom"], 16.5]],
-    layout: {
-      "text-field": ["case", ["==", ["get", "mode"], "metro"], ["format", ["get", "name"], {}, "\n", {}, ["get", "code"], { "font-scale": 0.82 }], ["get", "name"]],
-      "text-font": ["Noto Sans Bold"],
-      "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10.5, 17, 13],
-      "text-offset": [0, 1.1],
-      "text-anchor": "top",
-      "text-max-width": 9,
-      "symbol-sort-key": ["get", "rank"],
-      "text-optional": true,
-    },
-    paint: { "text-color": "#1f252b", "text-halo-color": "rgba(255,255,255,0.95)", "text-halo-width": 1.8, "text-halo-blur": 0.3 },
+    minzoom: 12.5,
+    filter: ["==", ["get", "mode"], "metro"],
+    layout: labelLayout(["interpolate", ["linear"], ["zoom"], 12.5, 10.5, 17, 13]),
+    paint: labelPaint,
+  });
+  map.addLayer({
+    id: "stops-label-minor",
+    type: "symbol",
+    source: SRC,
+    minzoom: 16.5,
+    filter: ["!=", ["get", "mode"], "metro"],
+    layout: labelLayout(["interpolate", ["linear"], ["zoom"], 16.5, 11, 19, 13]),
+    paint: labelPaint,
   });
 
   const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "260px", className: "stop-popup" });
@@ -130,6 +142,7 @@ export function addStops(map: MLMap, labels: Labels): () => void {
     const f = e.features?.[0];
     if (!f) return;
     const p = f.properties as { name: string; lines: string; acc: number };
+    const labels = getLabels();
     const acc = p.acc === 1 ? labels.yes : p.acc === 0 ? labels.no : labels.unknown;
     const el = document.createElement("div");
     const h = document.createElement("strong");

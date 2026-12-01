@@ -67,11 +67,6 @@ def _match(stop_id: str, status: dict[str, bool]) -> bool | None:
     return best[1] if best else None
 
 
-def get_stops() -> list[dict]:
-    """Fermate con l'accessibilità attuale delle stazioni metro."""
-    return json.loads(gzip.decompress(get_stops_payload()[0]))["stops"]
-
-
 def get_stops_payload() -> tuple[bytes, str]:
     """(JSON compresso con gzip, etag). Ricalcolato solo quando cambia uno dei tre file."""
     key = tuple(_mtime(p) for p in (STOPS_FILE, BASELINE, BROKEN))

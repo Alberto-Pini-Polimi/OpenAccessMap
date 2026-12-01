@@ -59,7 +59,8 @@ export function MapView({
   stops?: boolean;
 }) {
   const { t } = useI18n();
-  const labels = useRef({ yes: t("stop_acc_yes"), no: t("stop_acc_no"), unknown: t("stop_acc_unknown"), lines: t("stop_lines") });
+  const labels = useRef(() => ({ yes: t("stop_acc_yes"), no: t("stop_acc_no"), unknown: t("stop_acc_unknown"), lines: t("stop_lines") }));
+  labels.current = () => ({ yes: t("stop_acc_yes"), no: t("stop_acc_no"), unknown: t("stop_acc_unknown"), lines: t("stop_lines") });
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(() => typeof window !== "undefined" && !webglOk());
   const [shown, setShown] = useState(false);
@@ -103,7 +104,7 @@ export function MapView({
       await ensureCommonSigns(map).catch(() => null);
       if (!alive) return;
       if (stops) {
-        stopCleanup = addStops(map, labels.current);
+        stopCleanup = addStops(map, () => labels.current());
         setStopsVisible(map, stopsPref());
       }
       setMapObj(map);
