@@ -32,6 +32,12 @@
         "wheelchairAccessibility": {
           "enabled": true
         }
+      },
+      {
+        "modes": "WALK",
+        "walk": {
+          "speed": 1.1
+        }
       }
     ]
   },

@@ -17,40 +17,24 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
     # |  OTP part   |
     # ===============
 
-    # first I call OTP with all the variables
-    otp_patterns = OTP_routing.route_OTP(
-        from_obj         = from_obj,
-        to_obj           = to_obj,
-        on_foot          = on_foot,
-        wheelchair       = wheelchair,
-        walkSpeed        = walkSpeed,
-        numberOfPatterns = 1
-    )
-
-    # Giorni non coperti dagli orari (il Comune non ha ancora pubblicato il file nuovo): se oggi è
-    # dopo la fine del GTFS e OTP non trova mezzi, si ricalcola con gli orari dello stesso giorno
-    # della settimana nell'ultima settimana coperta. Il risultato è segnato come "orari stimati".
+    # Giorni non coperti dagli orari (il Comune non ha ancora pubblicato il file nuovo): si calcola
+    # con gli orari dello stesso giorno della settimana nell'ultima settimana coperta, segnato come
+    # "orari stimati". Se oggi è già fuori dal GTFS si va diretti alla data di ripiego: una sola
+    # chiamata a OTP invece di due (sul piano gratuito ognuna può richiedere decine di secondi).
     map.schedule = None
-    if not on_foot and not _has_transit(otp_patterns):
-        now = OTP_routing.get_now_local()
-        moved = gtfs_coverage.fallback_moment(now)
-        if moved is not None:
-            try:
-                estimated = OTP_routing.route_OTP(
-                    from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
-                    walkSpeed=walkSpeed, numberOfPatterns=1, when=moved,
-                )
-            except Exception as e:  # OTP lento o in riavvio: resta il percorso calcolato con gli orari di oggi
-                print(f"⚠️ Orari stimati non disponibili: {e}")
-                estimated = None
-            if _has_transit(estimated):
-                otp_patterns = estimated
-                _start, end = gtfs_coverage.coverage()
-                map.schedule = {
-                    "estimated": True,
-                    "basedOn": moved.date().isoformat(),
-                    "coverageEnd": end.isoformat() if end else None,
-                }
+    moved = None if on_foot else gtfs_coverage.fallback_moment(OTP_routing.get_now_local())
+
+    otp_patterns = OTP_routing.route_OTP(
+        from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
+        walkSpeed=walkSpeed, numberOfPatterns=1, when=moved,
+    )
+    if moved is not None and _has_transit(otp_patterns):
+        _start, end = gtfs_coverage.coverage()
+        map.schedule = {
+            "estimated": True,
+            "basedOn": moved.date().isoformat(),
+            "coverageEnd": end.isoformat() if end else None,
+        }
 
     # check if no error occured
     if otp_patterns is None:
