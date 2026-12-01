@@ -87,31 +87,26 @@ OTP_URL = os.getenv("OTP_URL", "http://localhost:8080/otp/transmodel/v3")
 
 def attendi_otp(url_otp, timeout_minuti=10):
     """
-    Aspetta finché OTP non risponde.
-    Utile perché il routing non può partire se il servizio OTP non è ancora pronto.
+    Aspetta finché OTP non risponde. Restituisce True se è pronto, False dopo il timeout
+    (mai sys.exit: viene chiamata dentro le richieste e non deve fermare il processo web).
+    OAM_OTP_PING_TIMEOUT: secondi di attesa per ogni verifica (sul piano gratuito di Render
+    OTP si sveglia lentamente).
     """
     print(f"⏳ Attendo che OpenTripPlanner sia pronto all'indirizzo: {url_otp}")
-
-    inizio = time.time()
-    timeout_secondi = timeout_minuti * 60
-
+    ping_timeout = float(os.getenv("OAM_OTP_PING_TIMEOUT", "5"))
+    ping_url = url_otp.split("/otp/")[0] + "/otp/" if "/otp/" in url_otp else "http://otp:8080/otp/"
+    fine = time.time() + timeout_minuti * 60
     while True:
         try:
-            # Qui facciamo una richiesta semplice per verificare se OTP è vivo
-            ping_url = url_otp.split("/otp/")[0] + "/otp/" if "/otp/" in url_otp else "http://otp:8080/otp/"
-            response = requests.get(ping_url, timeout=5)
-            if response.status_code < 500:
+            if requests.get(ping_url, timeout=ping_timeout).status_code < 500:
                 print("✅ OTP pronto.")
                 return True
         except requests.RequestException:
             pass
-
-        tempo_trascorso = time.time() - inizio
-        if tempo_trascorso > timeout_secondi:
-            print("\n❌ Timeout: OTP non sembra essere partito o c'è un errore")
-            sys.exit(1)
-
-        time.sleep(10)
+        if time.time() > fine:
+            print("❌ Timeout: OTP non risponde")
+            return False
+        time.sleep(5)
 
 
 # =========================
@@ -774,6 +769,11 @@ def privacy():
 @app.errorhandler(404)
 def not_found(_e):
     return render_template("pages/404.html"), 404
+
+
+def create_app():
+    """Punto d'ingresso per un server WSGI (waitress su Render)."""
+    return app
 
 
 if __name__ == "__main__":
