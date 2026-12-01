@@ -1,0 +1,99 @@
+# Design: concept e direzione
+
+## Derivazione (metodo Impeccable, mondo nuovo)
+
+**Meccanismo**: un percorso che aggira le barriere mappate in OSM e scarta le stazioni con
+l'ascensore fermo, controllate ogni ora. **Scena**: una persona in sedia a rotelle a Milano che
+prepara il tragitto a casa o lo controlla per strada. **Casa culturale**: Milano, la sua rete di
+trasporto e le sue superfici. **Il solito**: landing da app di mappe (titolo, campo di ricerca,
+telefono, card blu). **Il suo opposto prevedibile**: "tech for good" scuro con neon.
+
+Sette sistemi visivi del mondo del pubblico, in ordine di risonanza:
+
+1. **Segnaletica della metropolitana di Bob Noorda (1964)**: la fascia colorata continua ad
+   altezza corrimano con i nomi delle stazioni. Porta il percorso come linea.
+2. **Tavole di rilievo e cianografie dell'Ufficio tecnico**: tratteggi, quote, linee di richiamo.
+   Porta le annotazioni sugli ostacoli.
+3. **Superfici della città**: cordoli in granito, cubetti di porfido, lastre di beola. Porta
+   l'ostacolo come materia.
+4. **Segnaletica orizzontale e percorsi tattili**: vernice gialla e bianca, stencil, piastre
+   loges. Porta la guida a terra.
+5. **Il tram Ventotto e le tendine di destinazione**: livrea arancione, cartelli smaltati, rulli
+   di tela che scorrono i nomi delle fermate. Porta lo scorrimento e la destinazione.
+6. **Modernismo grafico milanese** (Olivetti, Pirelli, Max Huber): sovrastampe, griglia, colori
+   pieni.
+7. **I cartelli "Ascensore fuori servizio"** fotocopiati e attaccati col nastro. Porta la voce
+   onesta del guasto.
+
+Famiglie di materiali: segnaletica (1, 5), superfici urbane (3, 4), carta e rilievo (2, 7),
+grafica (6).
+
+**Tiro di Impeccable** (`seed:63fe492acd053ba5`, modalità Persuadere, **degradato**: il servizio
+dei mondi di catalogo non è raggiungibile da qui, quindi niente sfidanti né tavole di qualità):
+assegnato il candidato **5**. La nostra prima scelta per risonanza (1) entra come "scelta di
+Impeccable".
+
+## Critica indipendente (cancello 5)
+
+`critico-design` con contesto pulito (rapporto in `docs/revisioni/concept-2026-12-01.md`): A
+memorabile ma fragile (contrasti su arancio, contraddizione del tram, tendina inadatta al
+planner), B chiara e solidissima sulle pagine app ma poco distinta. Angolo nuovo proposto:
+**camera a 110 cm**, l'altezza dello sguardo di chi siede. Ho applicato tutte le correzioni
+qui sotto; l'angolo dei 110 cm entra in B come rilancio (Impeccable ammette una sola scelta
+oltre all'assegnata).
+
+## Direzione A, assegnata: "Ventotto" (rilanciata)
+
+**Mondo**. Il tram 1928 e le sue tendine di destinazione. **La contraddizione è la trama**: il
+Ventotto è il mezzo più amato di Milano e ha tre gradini; la camera non sale mai a bordo.
+
+| Ruolo | Hex | Contrasto |
+|---|---|---|
+| Arancio livrea (campi del racconto) | `#E8701F` | testo inchiostro 5,97:1; **mai testo bianco** (3,1:1) |
+| Nero tendina | `#171513` | lettere tela `#F2EDE4` 15,6:1; arancio su nero 5,87:1 |
+| Grigio carrozzeria (app) | `#E4E2DD` | inchiostro 14,3:1 |
+| Verde palina (accessibile) | `#1E6B43` | 5,0:1 su grigio; **mai su arancio** |
+| Rosso segnale (barriera) | `#B3261A` | 5,1:1 su grigio; **mai su arancio** |
+
+**Tipografia**: Sofia Sans Extra Condensed (tendine, titoli), Sofia Sans (testo e interfaccia).
+**Prima schermata**: tendina in alto che rulla fino a una destinazione (nome in testo vero, non
+nel fotogramma), frase del prodotto, "Prova un percorso" e "Crea un account".
+**Film**: 0-5 s la tendina si ferma su DUOMO, la porta del tram si apre sui tre gradini, la camera
+resta a terra; 5-15 s la linea arancio si stacca dai binari e corre lungo il marciapiede tra
+cordoli con la quota; 15-22 s il beat dei dati veri (3.738 barriere, 126 stazioni); 22-28 s
+arrivo, la tendina finale mostra una destinazione raggiunta.
+**App**: campi di ricerca standard (la tendina resta solo nella copertina e nei titoli);
+l'arancio diventa accento (bordo del tratto attivo, intestazioni), non un altro mondo.
+**Rischio onesto**: un tema nostalgico che va tenuto a bada; lavoro Remotion medio-alto.
+
+## Direzione B, scelta di Impeccable: "Linea a 110 cm" (rilanciata)
+
+**Mondo**. La fascia continua di Noorda ad altezza corrimano, letta **dall'altezza di chi siede**:
+110 cm. Una sola linea attraversa tutte le pagine (navigazione, titoli, e nel risultato il
+percorso). Sulla fascia compaiono le **quote degli ostacoli** ("CORDOLO 12 cm") e il guasto ha la
+voce del cartello "FUORI SERVIZIO" fotocopiato.
+
+| Ruolo | Hex | Contrasto |
+|---|---|---|
+| Carta (fondo app) | `#F1EFEA` | inchiostro `#1B1B1A` 15,0:1 |
+| Ceppo (fondo racconto) | `#D6D3CB` | inchiostro 11,5:1 |
+| Fascia, rosso M1 | `#C8231B` | bianco 5,7:1 |
+| Metro M2 / M3 / M5, solo se il tratto è su quella linea | `#00804A` / `#F2B10E` / `#7E4C8F` | bianco 5,0 / **inchiostro** 9,1 / bianco 6,3 |
+| A piedi | inchiostro, tratteggio | |
+| Barriera e "fuori servizio" | arancio cartello `#F26B1D` con inchiostro, triangolo | 5,7:1 |
+
+**Tipografia**: grottesco neutro alla Noorda (Schibsted Grotesk) bianco su fascia, inchiostro su
+carta.
+**Prima schermata**: la fascia rossa taglia lo schermo a 110 cm con il nome del prodotto; sopra
+la frase grande; subito sotto "Prova un percorso" (esempio), poi il campo Da/A vero.
+**Film**: la camera a 110 cm scorre lungo la parete di una stazione seguendo la fascia; esce in
+superficie, la fascia scende a terra e diventa la linea del percorso; incontra un cordolo
+(quota 12 cm, deviazione), un ascensore "fuori servizio" (stazione scartata), arriva.
+Trasformazione continua: è sempre la stessa linea.
+**Rischio onesto**: il linguaggio della segnaletica dei trasporti è il più familiare della
+categoria; la distinzione la portano i 110 cm, le quote e la voce del guasto.
+
+## Uscita standard (sempre disponibile)
+
+Landing da app di mappe fatta bene: titolo e campo di ricerca a sinistra, telefono con la mappa
+a destra, tre card di funzionalità, palette chiara con un blu. Prevedibile, sicura.
