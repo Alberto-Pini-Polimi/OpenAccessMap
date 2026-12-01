@@ -109,7 +109,7 @@
 .nav__pict { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--giallo); color: var(--asfalto); flex: none; }
 .nav__text { min-width: 0; display: grid; gap: 4px; }
 .nav__count { font-size: var(--fs-14); font-weight: 700; color: var(--giallo); }
-.nav__instr { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.02; overflow-wrap: anywhere; }
+.nav__instr { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.4rem, 4.4vw, 1.9rem); line-height: 1.1; overflow-wrap: anywhere; }
 .nav__sv { display: inline-flex; align-items: center; gap: 6px; color: var(--giallo); font-weight: 700; }
 .nav__warn { display: flex; gap: 6px; align-items: center; font-size: var(--fs-14); font-weight: 700; color: var(--giallo); }
 .nav__bar {
@@ -127,7 +127,7 @@
   box-shadow: var(--shadow-panel);
 }
 .nav__left { margin-right: auto; font-weight: 700; }
-.nav__left strong { font-family: var(--font-display); font-stretch: 75%; font-size: var(--fs-30); }
+.nav__left strong { font-family: var(--font-display); font-size: var(--fs-30); }
 .nav__step { display: flex; gap: var(--s2); }
 .nav__step .btn { padding: 0 var(--s4); }
 .nav-me { width: 20px; height: 20px; border-radius: 50%; background: var(--giallo); border: 4px solid var(--asfalto); box-shadow: 0 0 0 6px rgb(242 183 5 / 0.35); }
@@ -137,3 +137,5 @@
   .nav__follow-txt { display: none; }
 }
 .result__go { margin-top: calc(-1 * var(--s2)); }
+/* schermate con mappa: niente pizzico sulla pagina (la mappa gestisce i suoi gesti) */
+.no-page-zoom .split { touch-action: pan-x pan-y; }

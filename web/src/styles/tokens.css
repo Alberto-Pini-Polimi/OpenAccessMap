@@ -4,7 +4,7 @@
    il giallo non si usa mai come testo su carta (1,4:1);
    asfalto su lilla 5,9:1; inchiostro tenue su carta 7,1:1. */
 
-@import "@fontsource-variable/bricolage-grotesque/standard.css";
+@import "@fontsource-variable/overpass/index.css";
 @import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 
 :root {
@@ -44,7 +44,8 @@
   --focus: var(--asfalto);
 
   /* tipografia */
-  --font-display: "Bricolage Grotesque Variable", "Arial Narrow", sans-serif;
+  /* Overpass: dal carattere dei cartelli stradali (Highway Gothic), leggibile da lontano */
+  --font-display: "Overpass Variable", "Atkinson Hyperlegible Next Variable", sans-serif;
   --font-text: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   --fs-14: 0.875rem;
   --fs-16: 1rem;
@@ -53,7 +54,7 @@
   --fs-30: 1.875rem;
   --fs-44: 2.75rem;
   --fs-72: 4.5rem;
-  --fs-poster: clamp(3.4rem, 9.2vw, 6rem);
+  --fs-poster: clamp(2.8rem, 7vw, 5rem);
 
   /* spazio, forme */
   --s1: 4px;

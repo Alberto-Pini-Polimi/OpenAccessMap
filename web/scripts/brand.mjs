@@ -4,7 +4,7 @@
 import opentype from 'opentype.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 const [,, fontDir] = process.argv;
-const cond = opentype.parse(readFileSync(`${fontDir}/brico-cond-800.ttf`).buffer);
+const cond = opentype.parse(readFileSync(`${fontDir}/overpass-900.ttf`).buffer);
 const INK = '#15181C', YELLOW = '#F2B705', WHITE = '#FFFFFF';
 // Marchio su griglia 64: pin (foro = la O di Open) e piano con rampa a destra; 2 unità d'aria tra punta e piano.
 export const PIN = 'M30 2c10.5 0 18 7.6 18 17.4 0 8.2-5 13.8-10.2 18.9L30 46l-7.8-7.7C17 33.2 12 27.6 12 19.4 12 9.6 19.5 2 30 2Zm0 10a7.4 7.4 0 1 0 0 14.8A7.4 7.4 0 0 0 30 12Z';
@@ -15,12 +15,12 @@ const word = (s, x, y, size, ls = 0) => {
   // glifo si disegna due volte in un tracciato.
   let d = '', cx = x;
   for (const ch of s) {
-    const g = opentype.parse(readFileSync(`${fontDir}/brico-cond-800.ttf`).buffer).charToGlyph(ch);
+    const g = opentype.parse(readFileSync(`${fontDir}/overpass-900.ttf`).buffer).charToGlyph(ch);
     d += g.getPath(cx, y, size).toPathData(2); cx += g.advanceWidth * size / cond.unitsPerEm + ls;
   }
   return { d, w: cx - x };
 };
-const W = word('OpenAccessMap', 76, 52, 56, -0.4);
+const W = word('OpenAccessMap', 74, 50, 44, -0.6);
 const lockW = Math.ceil(76 + W.w + 2);
 const svg = (vb, body, title) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="${title}"><title>${title}</title>${body}</svg>\n`;
 writeFileSync('public/brand/mark.svg', svg('0 0 64 64', mark(INK, YELLOW), 'OpenAccessMap'));

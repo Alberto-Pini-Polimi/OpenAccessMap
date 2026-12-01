@@ -1,21 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Map as MLMap } from "maplibre-gl";
 import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n";
 
-type Buildings = "solid" | "ghost" | "off";
-
 /**
- * Barra dei comandi della mappa (una sola per tutte le mappe interattive): zoom, rotazione,
- * bussola, 3D/2D, edifici, posizione, inquadratura. Ogni pulsante ha icona e nome accessibile;
- * su schermi larghi mostra anche il testo dei comandi principali.
+ * Comandi della mappa, ridotti all'essenziale.
+ * Sempre visibili: avvicina, allontana, dove sono, nord (solo se la mappa è ruotata), Vista.
+ * "Vista" apre un pannello con testo per esteso: piana o 3D, ruota, edifici trasparenti,
+ * tutto il percorso.
  */
 export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
   const { t } = useI18n();
   const [bearing, setBearing] = useState(map.getBearing());
   const [pitched, setPitched] = useState(map.getPitch() > 5);
-  const [buildings, setBuildings] = useState<Buildings>("solid");
+  const [ghost, setGhost] = useState(false);
+  const [open, setOpen] = useState(false);
   const [locating, setLocating] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const on = () => {
@@ -31,12 +32,22 @@ export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
   }, [map]);
 
   useEffect(() => {
-    if (!map.getLayer("building-3d")) return;
-    map.setLayoutProperty("building-3d", "visibility", buildings === "off" ? "none" : "visible");
-    map.setPaintProperty("building-3d", "fill-extrusion-opacity", buildings === "ghost" ? 0.35 : 0.92);
-  }, [map, buildings]);
+    if (map.getLayer("building-3d")) map.setPaintProperty("building-3d", "fill-extrusion-opacity", ghost ? 0.3 : 0.92);
+  }, [map, ghost]);
 
-  const rotate = (deg: number) => map.easeTo({ bearing: map.getBearing() + deg, duration: 600 });
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
   const locate = () => {
     if (!navigator.geolocation) return;
     setLocating(true);
@@ -49,61 +60,81 @@ export function MapTools({ map, onFit }: { map: MLMap; onFit?: () => void }) {
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
-  const nextBuildings: Record<Buildings, Buildings> = { solid: "ghost", ghost: "off", off: "solid" };
+  const rotated = Math.abs(bearing) > 2;
 
   return (
-    <div className="maptools" role="toolbar" aria-label={t("map_tools")}>
-      <div className="maptools__group">
-        <button type="button" className="maptools__btn" onClick={() => map.zoomIn()} aria-label={t("map_zoom_in")}>
+    <div className="maptools" ref={box}>
+      <div className="maptools__group" role="group" aria-label={t("map_zoom")}>
+        <button type="button" className="maptools__btn" onClick={() => map.zoomIn()} aria-label={t("map_zoom_in")} title={t("map_zoom_in")}>
           <Icon name="plus" />
         </button>
-        <button type="button" className="maptools__btn" onClick={() => map.zoomOut()} aria-label={t("map_zoom_out")}>
+        <button type="button" className="maptools__btn" onClick={() => map.zoomOut()} aria-label={t("map_zoom_out")} title={t("map_zoom_out")}>
           <Icon name="minus" />
         </button>
       </div>
-      <div className="maptools__group">
-        <button type="button" className="maptools__btn" onClick={() => rotate(-45)} aria-label={t("map_rot_l")}>
-          <Icon name="rotL" />
-        </button>
-        <button type="button" className="maptools__btn maptools__compass" onClick={() => map.easeTo({ bearing: 0, duration: 600 })} aria-label={t("map_north")}>
-          <span style={{ transform: `rotate(${-bearing}deg)` }}>
-            <Icon name="compass" />
+      <button type="button" className="maptools__single" onClick={locate} aria-label={t("map_locate")} title={t("map_locate")} aria-busy={locating}>
+        {locating ? <span className="spinner" aria-hidden="true" /> : <Icon name="locate" />}
+      </button>
+      {rotated && (
+        <button type="button" className="maptools__single" onClick={() => map.easeTo({ bearing: 0, duration: 600 })} aria-label={t("map_north")} title={t("map_north")}>
+          <span className="maptools__needle" style={{ transform: `rotate(${-bearing}deg)` }} aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <path d="M12 2.5 15.5 11h-7L12 2.5Z" fill="var(--rosso)" />
+              <path d="M12 21.5 8.5 13h7L12 21.5Z" fill="currentColor" opacity=".35" />
+            </svg>
+            <b>N</b>
           </span>
         </button>
-        <button type="button" className="maptools__btn" onClick={() => rotate(45)} aria-label={t("map_rot_r")}>
-          <Icon name="rotR" />
-        </button>
-      </div>
-      <div className="maptools__group">
-        <button
-          type="button"
-          className="maptools__btn maptools__btn--text"
-          aria-pressed={pitched}
-          onClick={() => map.easeTo({ pitch: pitched ? 0 : 55, duration: 700 })}
-        >
-          <Icon name="cube" />
-          <span>{pitched ? "3D" : "2D"}</span>
-        </button>
-        <button
-          type="button"
-          className={`maptools__btn maptools__btn--text is-${buildings}`}
-          onClick={() => setBuildings(nextBuildings[buildings])}
-          aria-label={`${t("map_buildings")}: ${t(`map_b_${buildings}`)}`}
-        >
-          <Icon name="building" />
-          <span aria-hidden="true">{t(`map_b_${buildings}`)}</span>
-        </button>
-      </div>
-      <div className="maptools__group">
-        <button type="button" className="maptools__btn" onClick={locate} aria-label={t("map_locate")} aria-busy={locating}>
-          {locating ? <span className="spinner" aria-hidden="true" /> : <Icon name="locate" />}
-        </button>
-        {onFit && (
-          <button type="button" className="maptools__btn" onClick={onFit} aria-label={t("res_fit")}>
-            <Icon name="fit" />
+      )}
+      <button type="button" className={`maptools__single maptools__view${open ? " is-open" : ""}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="map-view-panel">
+        <Icon name="layers" />
+        <span>{t("map_view")}</span>
+      </button>
+
+      {open && (
+        <div id="map-view-panel" className="mapview-panel" role="group" aria-label={t("map_view")}>
+          <p className="mapview-panel__label">{t("map_view_kind")}</p>
+          <div className="seg" role="radiogroup" aria-label={t("map_view_kind")}>
+            <button type="button" role="radio" aria-checked={!pitched} className="seg__opt" onClick={() => map.easeTo({ pitch: 0, duration: 700 })}>
+              {t("map_flat")}
+            </button>
+            <button type="button" role="radio" aria-checked={pitched} className="seg__opt" onClick={() => map.easeTo({ pitch: 55, duration: 700 })}>
+              {t("map_3d")}
+            </button>
+          </div>
+          <button type="button" className="mapview-panel__row" onClick={() => map.easeTo({ bearing: map.getBearing() + 90, duration: 700 })}>
+            <Icon name="rotR" />
+            <span>
+              <strong>{t("map_rotate")}</strong>
+              <small>{t("map_rotate_hint")}</small>
+            </span>
           </button>
-        )}
-      </div>
+          <button type="button" className="mapview-panel__row" role="switch" aria-checked={ghost} onClick={() => setGhost((g) => !g)}>
+            <Icon name="building" />
+            <span>
+              <strong>{t("map_ghost")}</strong>
+              <small>{t("map_ghost_hint")}</small>
+            </span>
+            <i className="mini-switch" aria-hidden="true" />
+          </button>
+          {onFit && (
+            <button
+              type="button"
+              className="mapview-panel__row"
+              onClick={() => {
+                onFit();
+                setOpen(false);
+              }}
+            >
+              <Icon name="fit" />
+              <span>
+                <strong>{t("res_fit")}</strong>
+                <small>{t("map_fit_hint")}</small>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

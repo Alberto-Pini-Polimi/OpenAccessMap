@@ -141,6 +141,7 @@ export default function Home() {
       <section className="sect sect--examples" aria-labelledby="he">
         <div className="sect__head">
           <h2 id="he" className="sect__title">
+            <span className="hicon" aria-hidden="true"><Icon name="route" /></span>
             {t("home_examples")}
           </h2>
         </div>

@@ -9,6 +9,7 @@ import { Field, PlaceField } from "../components/Form";
 import { Icon } from "../components/Icon";
 import { Dialog } from "../components/Dialog";
 import { MapView } from "../map/MapView";
+import { useNoPageZoom } from "../lib/useNoPageZoom";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { ensureSign, signKey } from "../map/signImages";
 import { encodePoint } from "../lib/points";
@@ -27,6 +28,7 @@ export default function Places() {
   const [draft, setDraft] = useState("");
   const [toDelete, setToDelete] = useState<Place | null>(null);
   const mapRef = useRef<MLMap | null>(null);
+  useNoPageZoom();
   const [ready, setReady] = useState(false);
   const [sheet, setSheet] = useState<SheetState>("half");
 
@@ -88,7 +90,7 @@ export default function Places() {
       <Sheet state={sheet} onState={setSheet} label={t("places_h1")}>
         <div className="placespage">
           <header className="planner__head">
-            <h1 className="planner__title">{t("places_h1")}</h1>
+            <h1 className="planner__title"><span className="hicon" aria-hidden="true"><Icon name="places" /></span>{t("places_h1")}</h1>
             <p className="planner__sub">
               {t("places_p")} <span className="tag">{t("places_count", { n: places.length })}</span>
             </p>
