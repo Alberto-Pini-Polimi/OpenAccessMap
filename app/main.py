@@ -150,6 +150,50 @@ def _geocode_photon(q: str, lang: str) -> list:
     return out
 
 
+def _geocode_ors(q: str, lang: str) -> list:
+    """
+    Autocompletamento di openrouteservice (Pelias), con la stessa chiave dei percorsi a piedi.
+    Tollera parole a metà; limite del piano gratuito ~1000 richieste al giorno.
+    """
+    api_key = os.getenv("ORS_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("ORS_API_KEY non impostata")
+    w, s, e, n = GEO_BBOX
+    r = _GEO_HTTP.get(
+        "https://api.heigit.org/pelias/v1/autocomplete",
+        params={
+            "text": q,
+            "focus.point.lat": GEO_CENTER[0],
+            "focus.point.lon": GEO_CENTER[1],
+            "boundary.rect.min_lon": w,
+            "boundary.rect.min_lat": s,
+            "boundary.rect.max_lon": e,
+            "boundary.rect.max_lat": n,
+            "lang": lang,
+            "size": GEO_LIMIT * 2,
+        },
+        headers={"Authorization": api_key},
+        timeout=5,
+    )
+    r.raise_for_status()
+    out = []
+    for f in r.json().get("features", []):
+        p = f.get("properties") or {}
+        lon, lat = f["geometry"]["coordinates"][:2]
+        # "Via Torino, Milano, MI, Italia" -> "Via Torino, Milano"
+        parts = [x.strip() for x in (p.get("label") or "").split(",")]
+        parts = [x for x in parts if x and x not in ("Italia", "Italy", p.get("region_a") or "-")]
+        label = ", ".join(parts)
+        if label:
+            out.append({"label": label, "lat": float(lat), "lon": float(lon), "_key": label.lower()})
+    return out
+
+
+# Photon pubblico a volte rifiuta gli IP condivisi dei server: dopo un errore lo si salta per
+# 10 minuti, così ogni ricerca non aspetta il suo timeout.
+_PHOTON_DOWN_UNTIL = [0.0]
+
+
 def _geocode_nominatim(q: str, lang: str) -> list:
     """Nominatim, di riserva. Politica d'uso: al massimo una richiesta al secondo da questo server."""
     with _GEO_LOCK:
@@ -210,8 +254,8 @@ def api_geocode():
     """
     Suggerimenti di indirizzi e luoghi per il campo di ricerca: [{label, lat, lon}].
 
-    Fonte principale Photon (tollera parole a metà, nomi di luoghi). Nominatim solo se
-    Photon non risponde o non trova nulla. 502 solo se entrambe le fonti falliscono.
+    Fonti: Photon (tollera parole a metà, nomi di luoghi), poi l'autocompletamento di
+    openrouteservice, infine Nominatim. 502 solo se falliscono tutte.
     """
     q = request.args.get("q", "").strip()[:200]
     lang = request.args.get("lang", "en")[:2]
@@ -221,22 +265,27 @@ def api_geocode():
     if key in _GEO_CACHE:
         return jsonify(_GEO_CACHE[key])
 
-    photon, nominatim, failures = [], [], 0
-    try:
-        photon = _geocode_photon(q, lang)
-    except Exception as e:
-        failures += 1
-        print(f"Geocoding Photon non riuscito: {e}")
-    if not photon:
+    # Fonti in ordine: la prima che trova qualcosa vince. 502 solo se falliscono tutte.
+    sources = []
+    if time.monotonic() >= _PHOTON_DOWN_UNTIL[0]:
+        sources.append(("Photon", _geocode_photon))
+    sources += [("openrouteservice", _geocode_ors), ("Nominatim", _geocode_nominatim)]
+    found, failures = [], 0
+    for name, fn in sources:
         try:
-            nominatim = _geocode_nominatim(q, lang)
+            found = fn(q, lang)
         except Exception as e:
             failures += 1
-            print(f"Geocoding Nominatim non riuscito: {e}")
-    if failures == 2:
+            if fn is _geocode_photon:
+                _PHOTON_DOWN_UNTIL[0] = time.monotonic() + 600
+            print(f"Geocoding {name} non riuscito: {type(e).__name__}: {str(e)[:200]}")
+            continue
+        if found:
+            break
+    if failures == len(sources):
         return jsonify({"error": "geocoding_unavailable"}), 502
 
-    results = _merge_geo(photon, nominatim)
+    results = _merge_geo(found)
     if len(_GEO_CACHE) > 2000:
         _GEO_CACHE.clear()
     _GEO_CACHE[key] = results
