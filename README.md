@@ -76,7 +76,8 @@ follow [docs/sviluppo-locale.md](docs/sviluppo-locale.md).
 ## Built with
 
 Python and Flask, React and TypeScript, MapLibre GL, OpenTripPlanner, openrouteservice,
-Nominatim for addresses, GSAP for the scroll story.
+Photon, openrouteservice autocomplete and Nominatim for addresses (tried in that order: the
+first with results wins), GSAP for the scroll story.
 
 ## Data
 

@@ -28,13 +28,40 @@ frontend/                    interfaccia React (Vite)
   scripts/brand.mjs          kit del logo
 ```
 
-## Pattern (e perché)
-- **Registro dei segnali** (Factory): tipo e nome OSM -> forma + pittogramma; mappe, elenchi e
-  legende chiedono qui. Un nuovo tipo è una riga.
+## Pattern (e il problema che risolvono)
+- **Registro dei segnali** (Factory, `features/signs/registry.ts`): tipo e nome OSM -> forma +
+  pittogramma. Problema: senza un punto unico mappe, elenchi e legende disegnerebbero lo stesso ostacolo in
+  modi diversi.
+  Un nuovo tipo è una riga.
+- **Adapter** (`src/api/client.ts`): la UI non conosce URL né formati del backend; gli errori
+  arrivano come codici stabili. Problema: cambiare il backend non deve toccare le pagine.
+- **Observer** (`features/navigation/liveLocation.ts`, `subscribeLive`): un solo GPS, più
+  ascoltatori (pallino sulla mappa, navigatore). Problema: due `watchPosition` separati
+  darebbero due posizioni diverse e consumerebbero batteria il doppio.
+- **Facade** di fatto (`app/router.py`, `route`): una chiamata nasconde OTP, ORS, ostacoli e
+  mappa. Problema: `main.py` e `api.py` non devono sapere in che ordine si combinano.
+- **Macchina a stati** (`pages/resultState.ts`): stati e transizioni della pagina Risultato in
+  un reducer puro, con un test per transizione. Problema: "in attesa del risveglio" e
+  "navigatore acceso" potevano esistere in stati dove non hanno senso.
 - **Funzioni pure di regia** (`features/landing/`): progresso 0-1 -> camera e stato dei livelli;
   testabili senza browser, la mappa applica solo il risultato.
-- **Adapter** (`src/api/client.ts`): la UI non conosce URL né formati del backend.
 - **Miglioramento progressivo**: senza WebGL alternativa statica; senza movimento storia in elenco.
+
+Non usati di proposito (vedi ADR-007): Strategy per la fonte di posizione (basta il flag dei
+passi, con default dal profilo), Command per i luoghi (c'è il dialogo di conferma).
+
+## Backend: flusso di un percorso
+1. `router.route` apre il registro dei tempi (`app/tempi.py`): a fine calcolo una riga
+   `tempi percorso: totale=… otp=… ors=… ostacoli=…` nei log del server.
+2. OTP calcola l'itinerario. Per ogni tratto a piedi si usa il tracciato di OTP; ORS si chiama
+   solo se manca, o per aggirare le barriere (in carrozzina, fino a 3 tentativi, timeout 20 s).
+3. Ostacoli: `ORS_utility.archivioElementi` legge `data/ORS_data/*.json` una volta per processo
+   (precaricato all'avvio da `main.py`, riletto da solo se i file cambiano); ogni tratto filtra
+   per bbox e buffer in memoria.
+
+Indirizzi (`/api/v2/geocode`): Photon, poi autocompletamento di openrouteservice, poi
+Nominatim (al massimo una richiesta al secondo). Vince la prima fonte con risultati; se Photon
+dà errore lo si salta per 30 minuti (per processo). Cache in memoria per testo e lingua.
 
 ## Test di estendibilità
 - Nuova lingua: una colonna in base.json/extra.ts e un valore in `Lang`.

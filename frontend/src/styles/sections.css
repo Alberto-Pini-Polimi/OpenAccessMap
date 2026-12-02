@@ -157,7 +157,7 @@
 }
 @media (hover: hover) { .example__link:hover { background: var(--carta-scura); } }
 .example__route { display: flex; align-items: center; gap: 6px; }
-.example__route i { flex: 1; height: 6px; border-radius: 3px; background: var(--giallo); box-shadow: 0 0 0 1px var(--asfalto); }
+.example__route i { flex: 1; height: 6px; border-radius: 3px; background: var(--route); box-shadow: 0 0 0 1px var(--asfalto); }
 .example__h { font-size: var(--fs-22); line-height: 1.15; }
 .example__p { color: var(--ink-soft); }
 .example__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }

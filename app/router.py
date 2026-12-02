@@ -5,11 +5,24 @@ import ORS_routing
 import maps
 from ORS_utility import passi_da_otp
 import gtfs_coverage
+from tempi import registro, fase
 
 
 # Main Function that main.py (server) calls
 # then this calls route_OTP() and route_ORS()
 def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
+    # Una riga nei log per ogni percorso: quanto pesano OTP, ORS e la ricerca degli ostacoli.
+    with registro() as r:
+        ok = False
+        try:
+            out = _route(from_obj, to_obj, on_foot, wheelchair, walkSpeed)
+            ok = True
+            return out
+        finally:
+            print(r.riga(esito="ok" if ok else "errore", carrozzina=int(bool(wheelchair)), soloapiedi=int(bool(on_foot))))
+
+
+def _route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
 
     # creating empty folium map to return with the result
     map = maps.Map()
@@ -25,10 +38,11 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
     map.schedule = None
     moved = None if on_foot else gtfs_coverage.fallback_moment(OTP_routing.get_now_local())
 
-    otp_patterns = OTP_routing.route_OTP(
-        from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
-        walkSpeed=walkSpeed, numberOfPatterns=1, when=moved,
-    )
+    with fase("otp"):
+        otp_patterns = OTP_routing.route_OTP(
+            from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
+            walkSpeed=walkSpeed, numberOfPatterns=1, when=moved,
+        )
     if moved is not None and _has_transit(otp_patterns):
         _start, end = gtfs_coverage.coverage()
         map.schedule = {

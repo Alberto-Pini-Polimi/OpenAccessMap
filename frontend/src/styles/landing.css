@@ -177,10 +177,8 @@
   transition: opacity var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out);
 }
 @media (hover: hover) { .rail__stop.is-now .rail__name, .rail:hover .rail__name { opacity: 1; transform: none; } }
-@media (min-width: 1200px) {
-  .rail__name { opacity: 0.78; transform: none; }
-  .rail__stop.is-now .rail__name { background: var(--asfalto); color: var(--lastra); opacity: 1; }
-}
+/* un nome alla volta, quello del capitolo in corso (gli altri al passaggio del mouse) */
+.rail__stop.is-now .rail__name { background: var(--asfalto); color: var(--lastra); opacity: 1; transform: none; }
 
 .story__credit {
   position: absolute;

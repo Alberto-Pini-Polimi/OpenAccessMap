@@ -68,8 +68,8 @@
 "Il percorso giusto a Milano, per come ti muovi."
 ],
 "hero_p": [
-"For wheelchair users, people on crutches or with a pram, and anyone who walks slowly. It avoids steps and kerbs without a ramp, uses only step-free metro, tram and bus stops, and times the trip at your speed.",
-"Per chi usa la sedia a rotelle, le stampelle o il passeggino, o cammina piano. Evita gradini e marciapiedi senza scivolo, usa solo fermate di metro, tram e bus senza barriere e calcola i tempi alla tua velocità."
+"OpenAccessMap is for wheelchair users, people on crutches or with a pram, and anyone who walks slowly. It goes around steps and kerbs without a ramp where it can, shows you the ones it could not avoid, uses only step-free stops and times the trip at your speed.",
+"OpenAccessMap è per chi usa la sedia a rotelle, le stampelle o il passeggino, o cammina piano. Aggira gradini e marciapiedi senza scivolo dove può, ti mostra quelli che non è riuscito a evitare, usa solo fermate senza barriere e calcola i tempi alla tua velocità."
 ],
 "hero_try": [
 "Try a route",
@@ -84,11 +84,11 @@
 "Calcola un percorso"
 ],
 "film_alt": [
-"Map of Milan. The shortest route from Via Melchiorre Gioia to Lima metro station crosses 17 sidewalks without a ramp; Lima has no step-free access; the route is then redrawn to avoid them.",
+"Map of Milan. The shortest route from Via Melchiorre Gioia to Lima metro station crosses 17 kerbs without a ramp; Lima has no step-free access; the route is then redrawn to avoid them.",
 "Mappa di Milano. Il percorso più corto da via Melchiorre Gioia alla fermata Lima attraversa 17 marciapiedi senza rampa e la fermata Lima non è accessibile; il percorso viene poi ridisegnato per evitarli."
 ],
 "beat_usual": [
-"The shortest way from Via Melchiorre Gioia to Lima is {m} m. It crosses {k} sidewalks without a ramp.",
+"The shortest way from Via Melchiorre Gioia to Lima is {m} m. It crosses {k} kerbs without a ramp.",
 "La strada più corta da via Melchiorre Gioia a Lima è lunga {m} m. Attraversa {k} marciapiedi senza rampa."
 ],
 "beat_station": [
@@ -100,7 +100,7 @@
 "Ogni punto arancio è una barriera mappata in OpenStreetMap. A Milano sono {n}."
 ],
 "beat_access": [
-"The accessible route is {m} m: {d} m longer, with no sidewalks to climb.",
+"The accessible route is {m} m: {d} m longer, with no kerbs to climb.",
 "Il percorso accessibile è lungo {m} m: {d} m in più, senza marciapiedi da salire."
 ],
 "beat_end": [
@@ -176,7 +176,7 @@
 "barriere: {motor} per disabilità motoria e {visual} visiva"
 ],
 "data_kerbs": [
-"sidewalks without a ramp",
+"kerbs without a ramp",
 "marciapiedi senza rampa"
 ],
 "data_crossings": [
@@ -244,7 +244,7 @@
 "A piedi in centro, con ostacoli, rampe, ascensori, panchine e bagni sulla mappa."
 ],
 "ex4_t": [
-"Old streets with many high sidewalks",
+"Old streets with many high kerbs",
 "Vie del centro con molti marciapiedi alti"
 ],
 "ex4_d": [

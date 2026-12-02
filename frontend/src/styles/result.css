@@ -4,6 +4,11 @@
 .result__title { font-size: clamp(1.9rem, 3vw, 2.6rem); }
 .result__state { display: grid; justify-items: start; gap: var(--s3); padding: var(--s5) 0; }
 .result__state--err .icon { color: var(--rosso); }
+.result__acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.result__state--err .result__acts .icon { color: currentColor; }
+/* avviso sopra l'elenco degli ostacoli non evitati */
+.result__note { display: flex; gap: var(--s2); align-items: flex-start; font-weight: 700; }
+.result__note .icon { flex: none; margin-top: 2px; }
 .spinner--lg { width: 40px; height: 40px; border-width: 4px; }
 .result__meta { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-14); color: var(--ink-soft); }
 
@@ -21,10 +26,10 @@
 .chips__label { font-size: var(--fs-14); font-weight: 700; color: var(--ink-soft); }
 
 .legs { position: relative; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-.legs::before { content: ""; position: absolute; left: 14px; top: 16px; bottom: 16px; width: 5px; border-radius: 3px; background: var(--giallo); box-shadow: 0 0 0 var(--frame-line) var(--asfalto); }
+.legs::before { content: ""; position: absolute; left: 14px; top: 16px; bottom: 16px; width: 5px; border-radius: 3px; background: var(--route); box-shadow: 0 0 0 var(--frame-line) var(--asfalto); }
 .legs > li { position: relative; display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s2) 0; }
 .legs__end { align-items: center !important; font-weight: 700; }
-.legs__icon { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; margin-left: -1px; border: 3px solid var(--surface); border-radius: 50%; background: var(--giallo); color: var(--asfalto); box-shadow: 0 0 0 var(--frame-line) var(--asfalto); flex: none; }
+.legs__icon { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; margin-left: -1px; border: 3px solid var(--surface); border-radius: 50%; background: var(--route); color: var(--asfalto); box-shadow: 0 0 0 var(--frame-line) var(--asfalto); flex: none; }
 /* il tratto sul mezzo prende il colore della linea */
 .legs__leg--transit::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 5px; background: var(--leg-color, var(--asfalto)); }
 .legs__line { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; flex: none; }
@@ -80,3 +85,9 @@
 .line--lg { min-width: 60px; height: 60px; border-radius: 14px; font-size: 24px; box-shadow: none; }
 .line--tram, .line--bus { border-radius: 999px; }
 .result__slow { margin-top: var(--s2); font-size: var(--fs-14); color: var(--ink-soft); }
+
+/* riepilogo degli ostacoli prima di partire */
+.brief { display: grid; gap: var(--s2); margin: var(--s3) 0 0; padding: 0; list-style: none; max-height: 46vh; overflow: auto; }
+.brief__item { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line-soft); }
+.brief__name { flex: 1; min-width: 0; font-weight: 700; }
+.brief__d { flex: none; color: var(--ink-soft); font-variant-numeric: tabular-nums; }

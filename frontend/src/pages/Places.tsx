@@ -146,7 +146,7 @@ export default function Places() {
                   ) : (
                     <>
                       <span className="placelist__name">
-                        {p.label}
+                        <span className="placelist__label">{p.label}</span>
                         <small>
                           {n(Number(p.lat.toFixed(4)))}, {n(Number(p.lon.toFixed(4)))}
                         </small>

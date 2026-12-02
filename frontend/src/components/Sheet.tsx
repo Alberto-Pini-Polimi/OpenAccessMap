@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n";
 
 export type SheetState = "min" | "peek" | "half" | "full";
@@ -33,6 +33,9 @@ export function Sheet({
 }) {
   const { t } = useI18n();
   const ref = useRef<HTMLElement>(null);
+  // La tendina esiste solo su telefono: su computer è il pannello laterale, sempre visibile,
+  // e non deve mai diventare inerte (prima il planner, che parte "min", non accettava clic).
+  const phone = usePhone();
   const drag = useRef<{ y: number; start: number; moved: boolean; samples: { y: number; t: number }[] } | null>(null);
   const raf = useRef(0);
   const settle = useRef(0);
@@ -174,7 +177,21 @@ export function Sheet({
       >
         <i />
       </button>
-      <div className="sheet__body" inert={state === "min" ? true : undefined}>{children}</div>
+      <div className="sheet__body" inert={phone && state === "min" ? true : undefined}>{children}</div>
     </section>
   );
+}
+
+/** true con il layout da telefono (stessa soglia dei CSS: max-width 900px). */
+function usePhone(): boolean {
+  const q = "(max-width: 900px)";
+  const [on, setOn] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const f = () => setOn(m.matches);
+    f();
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  return on;
 }

@@ -72,7 +72,7 @@ const DOCS: Record<Exclude<Page, "how">, Record<"en" | "it", { h: string; icon: 
         "Aims for level AA of WCAG 2.2. Text contrast of at least 4.5:1; Atkinson Hyperlegible Next, a typeface designed for low vision.",
         "Every function works from the keyboard, with a visible focus. Ctrl K opens the search from any page.",
         "Buttons and fields are at least 44 px tall.",
-        "Obstacles differ by shape and name, not only by colour: triangle for obstacles, circle for help, square for services.",
+        "Signs differ by more than colour: obstacles are a white panel with a red border and a picture of the problem, help is a round sign, services a square one, and each has its name written.",
         "When the system asks for less motion, the cover shows a still map and the story as a list.",
       ] },
       { h: "Known limits", icon: "alert", items: [
@@ -86,7 +86,7 @@ const DOCS: Record<Exclude<Page, "how">, Record<"en" | "it", { h: string; icon: 
         "Punta al livello AA delle WCAG 2.2. Testi con contrasto di almeno 4,5:1; carattere Atkinson Hyperlegible Next, pensato per chi vede poco.",
         "Tutte le funzioni si usano da tastiera, con il focus sempre visibile. Ctrl K apre la ricerca da ogni pagina.",
         "Pulsanti e campi alti almeno 44 px.",
-        "Ostacoli distinti per forma e nome, non solo per colore: triangolo per gli ostacoli, cerchio per gli aiuti, quadrato per i servizi.",
+        "I cartelli non si distinguono solo per colore: gli ostacoli sono un pannello bianco con bordo rosso e il disegno del problema, gli aiuti un cartello rotondo, i servizi uno quadrato, e ognuno ha il nome scritto.",
         "Se il sistema chiede meno movimento, la copertina mostra la mappa ferma e la storia come elenco.",
       ] },
       { h: "Limiti noti", icon: "alert", items: [

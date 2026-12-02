@@ -14,6 +14,7 @@ import {
   usualFade,
 } from "./story";
 import { useI18n } from "../../i18n";
+import { ROUTE_COLOR } from "../map/routeLayers";
 
 const LINE = (coords: [number, number][]): GeoJSON.Feature => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } });
 
@@ -77,7 +78,7 @@ export function StoryMap({ data, progress, still = false }: { data: StoryData; p
       map.addLayer({ id: "usual-case", type: "line", source: "s-usual", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-gradient": reveal("#f3f4f1", 0), "line-width": ["interpolate", ["linear"], ["zoom"], 13, 7, 17, 18] } });
       map.addLayer({ id: "usual", type: "line", source: "s-usual", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-gradient": reveal("#3d434a", 0), "line-width": ["interpolate", ["linear"], ["zoom"], 13, 4, 17, 10] } });
       map.addLayer({ id: "access-case", type: "line", source: "s-access", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-gradient": reveal("#15181c", 0), "line-width": ["interpolate", ["linear"], ["zoom"], 13, 10, 17, 23] } });
-      map.addLayer({ id: "access", type: "line", source: "s-access", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-gradient": reveal("#f2b705", 0), "line-width": ["interpolate", ["linear"], ["zoom"], 13, 6, 17, 15] } });
+      map.addLayer({ id: "access", type: "line", source: "s-access", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-gradient": reveal(ROUTE_COLOR, 0), "line-width": ["interpolate", ["linear"], ["zoom"], 13, 6, 17, 15] } });
       map.addLayer({
         id: "kerbs",
         type: "symbol",
@@ -115,7 +116,7 @@ export function StoryMap({ data, progress, still = false }: { data: StoryData; p
         if (a !== lastA) {
           lastA = a;
           map.setPaintProperty("access-case", "line-gradient", reveal("#15181c", a));
-          map.setPaintProperty("access", "line-gradient", reveal("#f2b705", a));
+          map.setPaintProperty("access", "line-gradient", reveal(ROUTE_COLOR, a));
         }
         map.setPaintProperty("usual", "line-opacity", usualFade(p));
         map.setPaintProperty("usual-case", "line-opacity", usualFade(p));

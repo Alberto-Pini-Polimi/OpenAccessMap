@@ -63,10 +63,8 @@ def create_tables(conn: sqlite3.Connection) -> None:
     ON favourites(user_id);
     """)
 
-    cursor.execute("""
-    CREATE INDEX IF NOT EXISTS idx_favourites_coordinates
-    ON favourites(latitude, longitude);
-    """)
+    # idx_favourites_coordinates (latitude, longitude) è stato tolto: nessuna query filtra o
+    # ordina per coordinate (i luoghi si leggono sempre per user_id). Su PostgreSQL non è mai esistito.
 
     conn.commit()
 

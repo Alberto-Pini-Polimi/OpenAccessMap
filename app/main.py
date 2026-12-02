@@ -329,6 +329,19 @@ def _load_osm_stats():
 
 OSM_STATS = _load_osm_stats()
 
+
+def _preload_obstacles():
+    """Carica in memoria l'archivio degli ostacoli, così il primo percorso non aspetta la lettura."""
+    try:
+        import ORS_utility
+        n = len(ORS_utility.archivioElementi(DATA_DIR / "ORS_data"))
+        print(f"Archivio ostacoli in memoria: {n} elementi")
+    except Exception as e:
+        print(f"Archivio ostacoli non precaricato: {type(e).__name__}: {e}")
+
+
+threading.Thread(target=_preload_obstacles, name="preload-ostacoli", daemon=True).start()
+
 # Numeri della storia della copertina (calcolati una volta sullo stesso grafo OSM)
 FILM_STATS = {"usualM": 1878, "usualKerbs": 17, "accessM": 2157}
 

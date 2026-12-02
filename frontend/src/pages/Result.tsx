@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import type { Map as MLMap, LngLatBounds } from "maplibre-gl";
 import { useI18n } from "../i18n";
@@ -11,18 +11,22 @@ import { decodePoint, encodePoint } from "../lib/points";
 import { ElementCard } from "../features/route/RouteParts";
 import { Summary } from "../features/route/RouteSummary";
 import { Sheet, type SheetState } from "../components/Sheet";
-import { NavMode } from "../features/navigation/NavMode";
+import { NavMode, fmtDist } from "../features/navigation/NavMode";
+import { buildGuide } from "../features/navigation/steps";
+import { elementText } from "../features/route/elementText";
+import { Dialog } from "../components/Dialog";
+import { Sign } from "../components/Sign";
+import { signFor } from "../features/signs/registry";
+import { initialResult, resultReducer } from "./resultState";
 
 const WAKE_MAX_MS = 9 * 60_000;
 const WAKE_RETRY_MS = 10_000;
 
-type State = { status: "loading" } | { status: "error"; key: string } | { status: "done"; r: RouteResult };
-
 export default function Result() {
-  const { t } = useI18n();
+  const { t, n } = useI18n();
   const { id } = useParams();
   const [params] = useSearchParams();
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [state, dispatch] = useReducer(resultReducer, initialResult);
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<RouteElement | null>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -30,7 +34,16 @@ export default function Result() {
   const bounds = useRef<LngLatBounds | null>(null);
   const exampleId = id ? Number(id) : null;
   const [sheet, setSheet] = useState<SheetState>("peek");
-  const [nav, setNav] = useState(false);
+  const nav = state.status === "done" && state.nav;
+  const route = state.status === "done" ? state.r : null;
+  // ostacoli non evitati, in ordine lungo il percorso: si mostrano prima di partire
+  const [briefing, setBriefing] = useState(false);
+  const ahead = useMemo(() => (route ? buildGuide(route).along.filter((w) => w.el.kind === "obstacle") : []), [route]);
+  const startNav = () => {
+    setBriefing(false);
+    setPicked(null);
+    dispatch({ type: "navStart" });
+  };
 
   const req = useMemo(() => {
     const from = decodePoint(params.get("from"));
@@ -41,25 +54,25 @@ export default function Result() {
 
   // Sul piano gratuito il server dei percorsi (OTP) si spegne dopo 15 minuti senza visite e per
   // ripartire impiega circa 6 minuti: finché risponde "otp_unavailable" si riprova da soli.
-  const [waking, setWaking] = useState(false);
+  const waking = state.status === "loading" && state.waking;
+  const editHref = exampleId ? "/#examples" : `/plan${req ? `?from=${encodeURIComponent(encodePoint(req.from))}&to=${encodeURIComponent(encodePoint(req.to))}` : ""}`;
   useEffect(() => {
     let alive = true;
     let timer = 0;
     const deadline = Date.now() + WAKE_MAX_MS;
-    setState({ status: "loading" });
-    setWaking(false);
+    dispatch({ type: "start" });
     const run = () => {
       const call = exampleId ? api.example(exampleId) : req ? api.route(req) : Promise.reject(new Error("none"));
       call
-        .then((r) => alive && setState({ status: "done", r }))
+        .then((r) => alive && dispatch({ type: "loaded", r }))
         .catch((e) => {
           if (!alive) return;
           if (e instanceof ApiError && e.code === "otp_unavailable" && Date.now() < deadline) {
-            setWaking(true);
+            dispatch({ type: "waking" });
             timer = window.setTimeout(run, WAKE_RETRY_MS);
             return;
           }
-          setState({ status: "error", key: e instanceof Error && e.message === "none" ? "res_none" : errorKey(e) });
+          dispatch({ type: "failed", key: e instanceof Error && e.message === "none" ? "res_none" : errorKey(e) });
         });
     };
     run();
@@ -73,10 +86,10 @@ export default function Result() {
   const [mapReady, setMapReady] = useState(false);
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map || state.status !== "done") return;
+    if (!mapReady || !map || !route) return;
     let alive = true;
     setPicked(null);
-    drawRoute(map, state.r, setPicked)
+    drawRoute(map, route, setPicked)
       .then((b) => {
         if (!alive || !map.style) return;
         bounds.current = b;
@@ -86,7 +99,8 @@ export default function Result() {
     return () => {
       alive = false;
     };
-  }, [mapReady, state]);
+    // dipende dal percorso, non dallo stato: aprire il navigatore non ridisegna nulla
+  }, [mapReady, route]);
 
   const fit = () => bounds.current && mapRef.current && mapRef.current.fitBounds(bounds.current, { padding: routePadding(mapRef.current), pitch: mapRef.current?.getPitch() ?? 52, duration: 900, maxZoom: 17 });
   const focus = (el: RouteElement) => {
@@ -99,7 +113,7 @@ export default function Result() {
       <Sheet state={nav ? "peek" : sheet} onState={setSheet} label={t("res_h1")} snaps={["peek", "full"]}>
         <div className="result">
           <div className="result__top">
-            <Link to={exampleId ? "/#examples" : `/plan${req ? `?from=${encodeURIComponent(encodePoint(req.from))}&to=${encodeURIComponent(encodePoint(req.to))}` : ""}`} className="btn btn--ghost btn--sm">
+            <Link to={editHref} className="btn btn--ghost btn--sm">
               <Icon name="back" size={18} />
               {exampleId ? t("nav_examples") : t("res_edit")}
             </Link>
@@ -116,12 +130,25 @@ export default function Result() {
           {state.status === "error" && (
             <div className="result__state result__state--err" role="alert">
               <Icon name="alert" size={40} />
-              <h1 className="result__title">{t("err_title")}</h1>
+              <h1 className="result__title">{t(state.key === "e_no_route" ? "err_noroute_h" : "err_title")}</h1>
               <p>{t(state.key)}</p>
-              <button type="button" className="btn btn--primary" onClick={() => setAttempt((a) => a + 1)}>
-                <Icon name="route" />
-                {t("res_retry")}
-              </button>
+              {state.key === "e_no_route" && !exampleId ? (
+                // il calcolo è riuscito ma non c'è strada: ripetere non serve, servono altri punti
+                <div className="result__acts">
+                  <Link to={editHref} className="btn btn--primary">
+                    <Icon name="pin" />
+                    {t("res_change_points")}
+                  </Link>
+                  <button type="button" className="btn btn--ghost" onClick={() => setAttempt((a) => a + 1)}>
+                    {t("res_retry")}
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="btn btn--primary" onClick={() => setAttempt((a) => a + 1)}>
+                  <Icon name="route" />
+                  {t("res_retry")}
+                </button>
+              )}
             </div>
           )}
           {state.status === "done" && (
@@ -135,10 +162,7 @@ export default function Result() {
                     <button
                       type="button"
                       className="btn btn--primary btn--lg btn--block result__go"
-                      onClick={() => {
-                        setPicked(null);
-                        setNav(true);
-                      }}
+                      onClick={() => (ahead.length ? setBriefing(true) : startNav())}
                       disabled={!mapReady}
                     >
                       <Icon name="arrow" />
@@ -158,6 +182,34 @@ export default function Result() {
           )}
         </div>
       </Sheet>
+      <Dialog
+        open={briefing}
+        onClose={() => setBriefing(false)}
+        title={ahead.length === 1 ? t("brief_h_1") : t("brief_h_n", { n: ahead.length })}
+        icon="alert"
+        actions={
+          <>
+            <button type="button" className="btn btn--ghost" onClick={() => setBriefing(false)}>
+              {t("brief_back")}
+            </button>
+            <button type="button" className="btn btn--primary" onClick={startNav}>
+              <Icon name="arrow" />
+              {t("nav_go")}
+            </button>
+          </>
+        }
+      >
+        <p className="dialog__lead">{t("brief_p")}</p>
+        <ol className="brief">
+          {ahead.map((w) => (
+            <li key={w.el.id} className="brief__item">
+              <Sign sign={signFor(w.el.kind, w.el.name)} size={32} />
+              <span className="brief__name">{elementText(w.el, t).name}</span>
+              <span className="brief__d">{t("brief_at", { m: fmtDist(w.d, n) })}</span>
+            </li>
+          ))}
+        </ol>
+      </Dialog>
       <section className="split__map" aria-label={t("res_map")}>
         <MapView
           camera={{ center: [9.19, 45.4642], zoom: 13, pitch: 40 }}
@@ -175,7 +227,7 @@ export default function Result() {
               r={state.r}
               onElement={focus}
               onExit={() => {
-                setNav(false);
+                dispatch({ type: "navStop" });
                 setPicked(null);
                 fit();
               }}

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Place, type Stats, type User } from "../api/client";
+import { setProfileStepMode } from "../features/navigation/liveLocation";
 
 // ------------------------------------------------------------------ sessione
 
@@ -38,6 +39,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .then((r) => setPlaces(r.places))
       .catch(() => setPlaces([]));
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Posizione dal vivo anche fuori dal navigatore: in carrozzina non si contano i passi.
+  const wheel = !!user?.prefs.wheelchair;
+  useEffect(() => setProfileStepMode(!wheel), [wheel]);
 
   const value = useMemo(() => ({ user, ready, setUser, places, setPlaces, stats }), [user, ready, places, stats]);
   return <Session.Provider value={value}>{children}</Session.Provider>;
