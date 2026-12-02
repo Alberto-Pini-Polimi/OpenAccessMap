@@ -26,7 +26,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   ch4_p: ["In our data Lima has no step-free access. We check the lifts of {n} stations every hour, because a lift can break at any time.", "Nei nostri dati la fermata Lima non è accessibile in sedia a rotelle. Controlliamo gli ascensori di {n} stazioni ogni ora, perché un ascensore si può guastare in qualsiasi momento."],
   ch6_p: ["{m} metres, {d} more than the shortest way, with no sidewalks to climb.", "{m} metri, {d} in più della strada più corta, senza marciapiedi da salire."],
   ch5_h: ["{n} barriers in the city", "{n} barriere in città"],
-  ch5_p: ["Each triangle is an obstacle mapped in OpenStreetMap. Most map apps do not show them.", "Ogni triangolo è un ostacolo segnalato su OpenStreetMap. La maggior parte delle app di mappe non li mostra."],
+  ch5_p: ["Each red-bordered sign is an obstacle mapped in OpenStreetMap. Most map apps do not show them.", "Ogni cartello con il bordo rosso è un ostacolo segnalato su OpenStreetMap. La maggior parte delle app di mappe non li mostra."],
   ch6_h: ["The route without obstacles", "Il percorso senza ostacoli"],
   ch7_h: ["Now, your route.", "E ora, il tuo percorso."],
   ch7_p: ["Tell us where you start, where you are going and how fast you move: we find the route for you.", "Dicci da dove parti, dove vai e a che velocità ti muovi: il percorso lo troviamo noi."],
@@ -191,7 +191,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   ph_password_new: ["New password, at least 8 characters", "Nuova password, almeno 8 caratteri"],
   ph_password_repeat: ["Type it again", "Ripeti la nuova password"],
   ph_current: ["The password you use now", "La password che usi ora"],
-  ph_place_name: ["e.g. Home, Physio, Grandma's", "es. Casa, Fisioterapia, Dalla nonna"],
+  ph_place_name: ["e.g. Home, Physio", "es. Casa, Fisioterapia"],
   ph_mobility: ["e.g. electric wheelchair, I avoid slopes over 5%", "es. sedia a rotelle elettrica, evito le salite oltre il 5%"],
   ph_confirm_username: ["Your username", "Il tuo nome utente"],
 

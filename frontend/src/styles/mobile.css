@@ -134,6 +134,8 @@
   .sheet--peek .sheet__body, .sheet--min .sheet__body { overflow: hidden; }
   .sheet--min .sheet__handle { height: 44px; }
   .planner, .placespage, .result { padding-top: var(--s2); }
+  /* "Avvia la navigazione" resta sempre a portata: con la tendina a metà cadeva sotto il bordo */
+  .result__go { position: sticky; bottom: var(--s3); z-index: 2; box-shadow: var(--shadow-panel); }
   .window:has(.split) .foot { display: none; }
   /* copertina: la scena si ferma sopra le schede in basso, i capitoli non finiscono sotto */
   .story__stage { height: calc(100svh - 2 * var(--frame-gap) - var(--tabs-total)); }
