@@ -153,6 +153,8 @@ def ensure_sqlite_migrations(conn: sqlite3.Connection) -> None:
     except ImportError:
         from app.DB.init_db import create_recent_routes_sqlite
     create_recent_routes_sqlite(conn)
+    # Indice mai usato da nessuna query (i luoghi si leggono per user_id): solo costo in scrittura.
+    conn.execute("DROP INDEX IF EXISTS idx_favourites_coordinates")
     conn.commit()
 
 

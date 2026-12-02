@@ -67,9 +67,33 @@ export function subscribeLive(l: Listener): () => void {
  * Avvia GPS e bussola. Va chiamata da un tocco dell'utente: su iPhone la bussola chiede il
  * permesso solo in risposta a un gesto.
  */
-/** In carrozzina i passi non esistono: si usano i sensori solo per capire se si è fermi. */
-export function setStepMode(enabled: boolean) {
-  fusion.setStepsEnabled(enabled);
+/**
+ * In carrozzina i passi non esistono: si usano i sensori solo per capire se si è fermi.
+ * Due livelli: il profilo dell'utente (vale ovunque, anche sulla mappa fuori dal navigatore) e
+ * la scelta del navigatore per il percorso aperto, che vince finché non la si toglie con null.
+ */
+let profileSteps = true;
+let navSteps: boolean | null = null;
+
+function applySteps() {
+  fusion.setStepsEnabled(navSteps ?? profileSteps);
+}
+
+/** Dal profilo: false se l'utente si muove in carrozzina. */
+export function setProfileStepMode(enabled: boolean) {
+  profileSteps = enabled;
+  applySteps();
+}
+
+/** Dal navigatore, per il percorso aperto; null torna al profilo. */
+export function setStepMode(enabled: boolean | null) {
+  navSteps = enabled;
+  applySteps();
+}
+
+/** Se i passi spostano la posizione in questo momento (per i test). */
+export function stepsEnabled(): boolean {
+  return navSteps ?? profileSteps;
 }
 
 export function startLive() {

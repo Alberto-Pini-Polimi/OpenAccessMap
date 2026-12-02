@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import type { Map as MLMap, LngLatBounds } from "maplibre-gl";
 import { useI18n } from "../i18n";
@@ -12,17 +12,16 @@ import { ElementCard } from "../features/route/RouteParts";
 import { Summary } from "../features/route/RouteSummary";
 import { Sheet, type SheetState } from "../components/Sheet";
 import { NavMode } from "../features/navigation/NavMode";
+import { initialResult, resultReducer } from "./resultState";
 
 const WAKE_MAX_MS = 9 * 60_000;
 const WAKE_RETRY_MS = 10_000;
-
-type State = { status: "loading" } | { status: "error"; key: string } | { status: "done"; r: RouteResult };
 
 export default function Result() {
   const { t } = useI18n();
   const { id } = useParams();
   const [params] = useSearchParams();
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [state, dispatch] = useReducer(resultReducer, initialResult);
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<RouteElement | null>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -30,7 +29,8 @@ export default function Result() {
   const bounds = useRef<LngLatBounds | null>(null);
   const exampleId = id ? Number(id) : null;
   const [sheet, setSheet] = useState<SheetState>("half");
-  const [nav, setNav] = useState(false);
+  const nav = state.status === "done" && state.nav;
+  const route = state.status === "done" ? state.r : null;
 
   const req = useMemo(() => {
     const from = decodePoint(params.get("from"));
@@ -41,25 +41,24 @@ export default function Result() {
 
   // Sul piano gratuito il server dei percorsi (OTP) si spegne dopo 15 minuti senza visite e per
   // ripartire impiega circa 6 minuti: finché risponde "otp_unavailable" si riprova da soli.
-  const [waking, setWaking] = useState(false);
+  const waking = state.status === "loading" && state.waking;
   useEffect(() => {
     let alive = true;
     let timer = 0;
     const deadline = Date.now() + WAKE_MAX_MS;
-    setState({ status: "loading" });
-    setWaking(false);
+    dispatch({ type: "start" });
     const run = () => {
       const call = exampleId ? api.example(exampleId) : req ? api.route(req) : Promise.reject(new Error("none"));
       call
-        .then((r) => alive && setState({ status: "done", r }))
+        .then((r) => alive && dispatch({ type: "loaded", r }))
         .catch((e) => {
           if (!alive) return;
           if (e instanceof ApiError && e.code === "otp_unavailable" && Date.now() < deadline) {
-            setWaking(true);
+            dispatch({ type: "waking" });
             timer = window.setTimeout(run, WAKE_RETRY_MS);
             return;
           }
-          setState({ status: "error", key: e instanceof Error && e.message === "none" ? "res_none" : errorKey(e) });
+          dispatch({ type: "failed", key: e instanceof Error && e.message === "none" ? "res_none" : errorKey(e) });
         });
     };
     run();
@@ -73,10 +72,10 @@ export default function Result() {
   const [mapReady, setMapReady] = useState(false);
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map || state.status !== "done") return;
+    if (!mapReady || !map || !route) return;
     let alive = true;
     setPicked(null);
-    drawRoute(map, state.r, setPicked)
+    drawRoute(map, route, setPicked)
       .then((b) => {
         if (!alive || !map.style) return;
         bounds.current = b;
@@ -86,7 +85,8 @@ export default function Result() {
     return () => {
       alive = false;
     };
-  }, [mapReady, state]);
+    // dipende dal percorso, non dallo stato: aprire il navigatore non ridisegna nulla
+  }, [mapReady, route]);
 
   const fit = () => bounds.current && mapRef.current && mapRef.current.fitBounds(bounds.current, { padding: routePadding(mapRef.current), pitch: mapRef.current?.getPitch() ?? 52, duration: 900, maxZoom: 17 });
   const focus = (el: RouteElement) => {
@@ -137,7 +137,7 @@ export default function Result() {
                       className="btn btn--primary btn--lg btn--block result__go"
                       onClick={() => {
                         setPicked(null);
-                        setNav(true);
+                        dispatch({ type: "navStart" });
                       }}
                       disabled={!mapReady}
                     >
@@ -175,7 +175,7 @@ export default function Result() {
               r={state.r}
               onElement={focus}
               onExit={() => {
-                setNav(false);
+                dispatch({ type: "navStop" });
                 setPicked(null);
                 fit();
               }}

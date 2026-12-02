@@ -92,7 +92,7 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
     });
     return () => {
       unsub();
-      setStepMode(true);
+      setStepMode(null); // torna al profilo
       setSnap(map, null);
       setGpsAt(null);
     };
