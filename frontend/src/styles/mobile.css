@@ -205,7 +205,7 @@
 .nav__btn:disabled { opacity: 0.4; }
 .nav__btn--primary { background: var(--giallo); }
 .nav__follow.is-on { background: var(--asfalto); color: var(--giallo); border-color: var(--asfalto); }
-@media (hover: hover) { .nav__btn:not(:disabled):hover { background: var(--carta-scura); } .nav__btn--primary:not(:disabled):hover { background: var(--giallo-acceso); } }
+@media (hover: hover) { .nav__btn:not(:disabled):hover { background: var(--carta-scura); } .nav__btn--primary:not(:disabled):hover { background: var(--giallo-acceso); } .nav__follow.is-on:hover { background: var(--asfalto); } }
 .nav__metric {
   flex: 1;
   min-width: 0;

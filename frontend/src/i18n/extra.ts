@@ -296,7 +296,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   how_s1_h: ["Timetables", "Gli orari"],
   how_s1_p: [
     "We read the timetables of Milan's metro, trams and buses and find the trip. In wheelchair mode we only use stations marked step-free.",
-    "OpenTripPlanner legge gli orari dei mezzi di Milano e trova il viaggio. In sedia a rotelle usa solo le stazioni accessibili.",
+    "Leggiamo gli orari di metro, tram e bus di Milano e troviamo il viaggio. In sedia a rotelle usiamo solo le stazioni senza barriere.",
   ],
   how_s2_h: ["The lifts, every hour", "Gli ascensori, ogni ora"],
   how_s2_p: [
