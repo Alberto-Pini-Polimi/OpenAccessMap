@@ -161,6 +161,12 @@
   /* con la tendina bassa il pannello cresce verso l'alto, con la tendina a metà verso il basso */
   .split:has(.sheet--min, .sheet--peek) .maptools .mapview-panel { top: auto; bottom: 0; }
   .split:has(.sheet--full) .maptools { display: none; }
+  /* crediti della mappa (licenza OSM): a sinistra, sempre sopra il bordo della tendina */
+  .split .maplibregl-ctrl-bottom-right { right: auto; left: 0; }
+  .split:has(.sheet--min) .maplibregl-ctrl-bottom-right { bottom: 44px; }
+  .split:has(.sheet--peek) .maplibregl-ctrl-bottom-right { bottom: 132px; }
+  .split:has(.sheet--half) .maplibregl-ctrl-bottom-right { bottom: 52%; }
+  .split:has(.sheet--full) .maplibregl-ctrl-bottom-right { display: none; }
   .maptools__view span { display: none; }
   .maptools__view { padding: 0 10px; }
   .mapview-panel { width: min(268px, calc(100vw - 48px)); }

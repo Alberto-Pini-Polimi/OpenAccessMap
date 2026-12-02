@@ -120,7 +120,9 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
 
   return (
     <div className="nav" role="region" aria-label={t("nav_title")}>
-      <div className="nav__card" aria-live="polite">
+      {/* il lettore di schermo annuncia il passo quando cambia, non la distanza a ogni punto GPS */}
+      <p className="sr-only" aria-live="polite">{t(step.key, vars)}</p>
+      <div className="nav__card">
         <StepIcon s={step} />
         <div className="nav__text">
           {follow && gpsAt != null && toStep > 10 && step.kind !== "start" ? (

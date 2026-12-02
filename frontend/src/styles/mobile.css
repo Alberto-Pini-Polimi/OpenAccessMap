@@ -44,6 +44,9 @@
   /* navigatore: l'istruzione occupa la cima dello schermo, i quadrati le finirebbero sopra.
      Si esce con la X in basso; logo e lingua tornano appena chiuso il navigatore. */
   .window:has(.split.is-nav) .bar { opacity: 0; visibility: hidden; }
+  /* e niente schede in basso: un tocco sbagliato sotto la barra del navigatore lo chiuderebbe */
+  body:has(.split.is-nav) .tabs { display: none; }
+  .window:has(.split.is-nav) { padding-bottom: 0; }
   .window:has(.story) .bar { margin-bottom: calc(-1 * var(--bar-h)); }
   .story__stage { top: var(--frame-gap); }
 

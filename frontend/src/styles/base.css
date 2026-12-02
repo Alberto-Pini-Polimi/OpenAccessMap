@@ -40,6 +40,12 @@ dd {
   margin: 0;
 }
 
+/* niente parola sola sull'ultima riga di paragrafi ed elenchi */
+p,
+li {
+  text-wrap: pretty;
+}
+
 h1,
 h2,
 .poster {

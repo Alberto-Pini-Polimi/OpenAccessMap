@@ -19,7 +19,7 @@
   --giallo-chiaro: #fbe9b0;
   --rosso: #b8312f;
   --rosso-chiaro: #f4dcda;
-  --verde: #1e7a4e;
+  --verde: #1a6e46; /* 5:1 su --verde-chiaro (prima 4,3:1) */
   --verde-chiaro: #d7ebdf;
   --giallo: #f2b705;
   --lilla: #9c7bc4;
