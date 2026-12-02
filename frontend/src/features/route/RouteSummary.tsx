@@ -136,7 +136,13 @@ export function Summary({ r, onFocus, exampleId, actions }: { r: RouteResult; on
           {t("res_no_obstacles")}
         </p>
       ) : (
-        <More items={obstacles} limit={8} render={(xs) => <ElementList items={xs} onFocus={onFocus} />} />
+        <>
+          <p className="result__note">
+            <Icon name="eye" />
+            {obstacles.length === 1 ? t("res_obs_unavoided_1") : t("res_obs_unavoided_n", { n: obstacles.length })}
+          </p>
+          <More items={obstacles} limit={8} render={(xs) => <ElementList items={xs} onFocus={onFocus} />} />
+        </>
       )}
       {helpers.length > 0 && (
         <>

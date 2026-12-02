@@ -22,6 +22,8 @@
   --verde: #1a6e46; /* 5:1 su --verde-chiaro (prima 4,3:1) */
   --verde-chiaro: #d7ebdf;
   --giallo: #f2b705;
+  /* percorso accessibile: celeste, diverso da ogni linea della metro (M3 è gialla, M4 blu scuro) */
+  --celeste: #4dbbea;
   --lilla: #9c7bc4;
   --acqua: #bfd7e6;
   --parco: #d3e3cb;
@@ -36,6 +38,7 @@
   --line: var(--asfalto);
   --line-soft: rgb(21 24 28 / 0.16);
   --accent: var(--giallo);
+  --route: var(--celeste);
   --accent-ink: var(--asfalto);
   --accent-hover: var(--giallo-acceso);
   --on-dark: var(--lastra);

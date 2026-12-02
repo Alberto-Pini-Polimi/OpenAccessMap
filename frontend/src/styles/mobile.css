@@ -85,7 +85,7 @@
     border-radius: var(--r-pill);
     transition: background var(--t-fast) var(--ease-out);
   }
-  .tabs__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; line-height: 1.1; }
+  .tabs__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); font-weight: 700; line-height: 1.1; }
   .tabs__tab.is-on { color: var(--ink); }
   .tabs__tab.is-on .tabs__icon { background: var(--giallo); box-shadow: inset 0 0 0 1.5px var(--asfalto); }
   .tabs__tab:active .tabs__icon { background: var(--carta-scura); }
@@ -171,6 +171,8 @@
 .nav__in { font-family: var(--font-display); font-size: var(--fs-22); font-weight: 800; line-height: 1.1; }
 .nav__instr { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.35rem, 4.6vw, 1.85rem); line-height: 1.1; overflow-wrap: anywhere; }
 .nav__then { font-size: var(--fs-16); color: rgb(243 244 241 / 0.82); }
+.nav__off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: 4px; }
+.nav__off .nav__warn { margin-top: 0; }
 .nav__warn { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-size: var(--fs-14); font-weight: 700; color: var(--giallo); }
 .nav__bar {
   position: absolute;
@@ -221,7 +223,7 @@
 .nav__metric-text { flex: 1; min-width: 0; display: grid; line-height: 1.1; }
 .nav__metric-text strong { white-space: nowrap; }
 .nav__metric-text strong { font-family: var(--font-display); font-size: var(--fs-22); font-weight: 800; }
-.nav__metric-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.nav__metric-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); font-weight: 700; color: var(--ink-soft); }
 .nav__metric-swap { flex: none; color: var(--ink-soft); }
 .nav__step { display: flex; gap: var(--s2); }
 .nav__info { flex: 1; min-width: 0; display: flex; gap: var(--s2); }
@@ -232,7 +234,9 @@
 .mapcard--nav { top: auto !important; left: var(--s3) !important; bottom: 84px !important; z-index: 8; }
 @media (max-width: 900px) {
   .split.is-nav .sheet, .split.is-nav .maptools { display: none; }
-  .nav__btn-txt { display: none; }
+  /* su telefono le azioni con un nome lo mostrano sotto l'icona; le frecce bastano da sole */
+  .nav__ctrl .nav__btn { flex-direction: column; gap: 0; height: 56px; padding: 0 4px; }
+  .nav__btn-txt { font-size: var(--fs-14); line-height: 1.1; }
   .nav__card { width: calc(100% - 24px); }
   .nav__bar { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; }
   .nav__info { gap: 6px; }

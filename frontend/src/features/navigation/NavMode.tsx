@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { encodePoint } from "../../lib/points";
 import type { Map as MLMap } from "maplibre-gl";
 import type { RouteElement, RouteResult } from "../../api/client";
 import { useI18n } from "../../i18n";
@@ -9,6 +11,7 @@ import { setStepMode, startLive, subscribeLive } from "./liveLocation";
 import { setSnap, showUser } from "../map/userLayer";
 import { signFor, START_SIGN, END_SIGN } from "../signs/registry";
 import { LineBadge } from "../route/LineBadge";
+import { elementText } from "../route/elementText";
 import { lineInfo } from "../../lib/lines";
 
 /**
@@ -29,6 +32,15 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
   const [gpsAt, setGpsAt] = useState<number | null>(null);
   const [metric, setMetric] = useState<"end" | "next">("end");
   const lastCam = useRef(0);
+  const here = useRef<{ lat: number; lon: number } | null>(null);
+  const go = useNavigate();
+  // fuori percorso: nuovo calcolo dalla posizione attuale, stesse impostazioni
+  const recalc = () => {
+    const p = here.current;
+    if (!p) return;
+    const q = r.query;
+    go(`/route?${new URLSearchParams({ from: encodePoint({ lat: p.lat, lon: p.lon, label: t("nav_here") }), to: encodePoint(q.to), wheel: q.wheelchair ? "1" : "0", foot: q.publicTransport ? "0" : "1", speed: String(q.speed) })}`);
+  };
   const step = steps[i];
   // avanzamento: dalla posizione vera se c'è, altrimenti dal passo mostrato
   const progress = follow && gpsAt != null ? gpsAt : step.distFromStart;
@@ -71,6 +83,7 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
       }
       if (st.status !== "on" || st.lat == null || st.lon == null) return;
       const p: [number, number] = [st.lon, st.lat];
+      here.current = { lat: st.lat, lon: st.lon };
       const s = snapToTrack(guide.track, p);
       setOff(s.off);
       setGpsAt(s.d);
@@ -128,15 +141,21 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
           {follow && gpsAt != null && toStep > 10 && step.kind !== "start" ? (
             <p className="nav__in">{t("nav_in", { m: fmtDist(toStep, n) })}</p>
           ) : (
-            <p className="nav__count">{t("nav_count", { i: i + 1, n: steps.length })}</p>
+            <p className="nav__count">{last ? t("nav_last") : t("nav_left", { n: steps.length - 1 - i })}</p>
           )}
           <p className="nav__instr">{t(step.key, vars)}</p>
           {then && <p className="nav__then">{then}</p>}
           {follow && off > 80 && (
-            <p className="nav__warn">
-              <Icon name="alert" size={16} />
-              {t("nav_off_route", { m: n(Math.round(off)) })}
-            </p>
+            <div className="nav__off">
+              <p className="nav__warn">
+                <Icon name="alert" size={16} />
+                {t("nav_off_route", { m: n(Math.round(off)) })}
+              </p>
+              <button type="button" className="btn btn--primary btn--sm" onClick={recalc}>
+                <Icon name="route" size={18} />
+                {t("nav_recalc")}
+              </button>
+            </div>
           )}
           {geoErr && <p className="nav__warn">{geoErr}</p>}
         </div>
@@ -167,14 +186,14 @@ export function NavMode({ map, r, onExit, onElement }: { map: MLMap; r: RouteRes
               </span>
               <span className="nav__metric-text">
                 <strong>{fmtDist(nextEl.d - progress, n)}</strong>
-                <small>{nextEl.el.name}</small>
+                <small>{elementText(nextEl.el, t).name}</small>
               </span>
             </>
           )}
           <Icon name="swap" size={18} className="nav__metric-swap" />
         </button>
         {metric === "next" && nextEl && (
-          <button type="button" className="nav__btn" onClick={() => onElement(nextEl.el)} aria-label={t("nav_show_next", { name: nextEl.el.name })}>
+          <button type="button" className="nav__btn" onClick={() => onElement(nextEl.el)} aria-label={t("nav_show_next", { name: elementText(nextEl.el, t).name })}>
             <Icon name="eye" />
           </button>
         )}
