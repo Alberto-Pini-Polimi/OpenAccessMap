@@ -2,7 +2,7 @@
 
 .story {
   position: relative;
-  height: calc(var(--chapters) * 78vh + 100svh);
+  height: calc(var(--chapters) * 100vh + 100svh);
 }
 .story__stage {
   position: sticky;

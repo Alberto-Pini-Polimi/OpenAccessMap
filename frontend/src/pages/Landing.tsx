@@ -39,7 +39,7 @@ export default function Landing() {
       if (!alive || !story.current) return;
       gsap.registerPlugin(ScrollTrigger);
       // Ctrl+rotella e pizzico restano al browser: lo zoom della pagina non si blocca mai.
-      const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 0.9, virtualScroll: (d) => !(d.event as WheelEvent).ctrlKey });
+      const lenis = new Lenis({ lerp: 0.08, wheelMultiplier: 0.9, virtualScroll: (d) => !(d.event as WheelEvent).ctrlKey });
       lenis.on("scroll", ScrollTrigger.update);
       const raf = (time: number) => lenis.raf(time * 1000);
       gsap.ticker.add(raf);

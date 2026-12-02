@@ -35,7 +35,7 @@ export default function Planner() {
   useNoPageZoom();
   // senza arrivo la tendina parte chiusa (si vede la mappa, la maniglia la apre);
   // con l'arrivo già scelto si apre a metà per mostrare il modulo e la mappa
-  const [sheet, setSheet] = useState<SheetState>(() => (params.get("to") ? "half" : "min"));
+  const [sheet, setSheet] = useState<SheetState>(() => (params.get("to") ? "full" : "min"));
   const recent = useRecent();
   const [locating, setLocating] = useState(false);
 

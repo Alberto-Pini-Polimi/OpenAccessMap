@@ -113,13 +113,21 @@
     border-radius: 18px 18px 0 0;
     box-shadow: 0 -12px 30px -14px rgb(21 24 28 / 0.45);
     overflow: hidden;
-    transition: height 380ms var(--ease-out);
+    /* il foglio ha sempre l'altezza piena e scorre in basso con transform: il movimento non
+       ricalcola la pagina, quindi resta fluido anche sui telefoni lenti */
+    height: calc(100% - 8px);
+    transform: translateY(var(--sheet-off, 0));
+    transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
   }
   .sheet.is-dragging { transition: none; }
-  .sheet--min { height: 44px; }
-  .sheet--peek { height: 132px; }
-  .sheet--half { height: 52%; }
-  .sheet--full { height: calc(100% - 8px); }
+  .sheet--min { --sheet-off: calc(100% - 44px); }
+  .sheet--peek { --sheet-off: calc(100% - 132px); }
+  .sheet--half { --sheet-off: calc(48% - 4px); }
+  .sheet--full { --sheet-off: 0px; }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet { transition-duration: 1ms; }
+  }
   .sheet__handle {
     display: grid;
     place-items: center;

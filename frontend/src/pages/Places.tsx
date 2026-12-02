@@ -30,7 +30,7 @@ export default function Places() {
   const mapRef = useRef<MLMap | null>(null);
   useNoPageZoom();
   const [ready, setReady] = useState(false);
-  const [sheet, setSheet] = useState<SheetState>("half");
+  const [sheet, setSheet] = useState<SheetState>("full");
 
   useEffect(() => {
     const map = mapRef.current;

@@ -33,7 +33,7 @@ export default function Result() {
   useNoPageZoom();
   const bounds = useRef<LngLatBounds | null>(null);
   const exampleId = id ? Number(id) : null;
-  const [sheet, setSheet] = useState<SheetState>("half");
+  const [sheet, setSheet] = useState<SheetState>("peek");
   const nav = state.status === "done" && state.nav;
   const route = state.status === "done" ? state.r : null;
   // ostacoli non evitati, in ordine lungo il percorso: si mostrano prima di partire
@@ -110,7 +110,7 @@ export default function Result() {
 
   return (
     <div className={`split split--result${nav ? " is-nav" : ""}`}>
-      <Sheet state={nav ? "peek" : sheet} onState={setSheet} label={t("res_h1")}>
+      <Sheet state={nav ? "peek" : sheet} onState={setSheet} label={t("res_h1")} snaps={["peek", "full"]}>
         <div className="result">
           <div className="result__top">
             <Link to={editHref} className="btn btn--ghost btn--sm">
@@ -271,6 +271,8 @@ function ScheduleNotice({ s }: { s: NonNullable<RouteResult["schedule"]> }) {
 function routePadding(map: MLMap) {
   const h = map.getContainer().clientHeight;
   const sheet = document.querySelector<HTMLElement>(".sheet");
-  const covered = window.matchMedia("(max-width: 900px)").matches && sheet ? Math.min(sheet.offsetHeight, h * 0.6) : 0;
+  // il foglio ha sempre l'altezza piena e scorre con transform: conta solo la parte visibile sulla mappa
+  const visible = sheet ? Math.max(0, map.getContainer().getBoundingClientRect().bottom - sheet.getBoundingClientRect().top) : 0;
+  const covered = window.matchMedia("(max-width: 900px)").matches ? Math.min(visible, h * 0.6) : 0;
   return { top: 60, left: 50, right: 70, bottom: 50 + covered };
 }

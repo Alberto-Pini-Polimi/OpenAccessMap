@@ -13,11 +13,12 @@ export interface StoryData {
 }
 
 /** Inizio di ogni capitolo (progresso 0-1). L'ultimo valore chiude la storia. */
-export const CHAPTERS = [0, 0.1, 0.24, 0.38, 0.52, 0.65, 0.8, 0.93, 1] as const;
+// I due capitoli in cui si disegna un percorso (2: quello solito, 6: quello accessibile) hanno
+// più spazio degli altri, così la linea cresce piano mentre si scorre invece che in un colpo.
+export const CHAPTERS = [0, 0.06, 0.14, 0.33, 0.42, 0.5, 0.58, 0.9, 1] as const;
 export const CHAPTER_COUNT = CHAPTERS.length - 1;
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const range = (p: number, a: number, b: number) => clamp01((p - a) / (b - a));
 
 export function chapterAt(p: number): number {
@@ -71,6 +72,32 @@ export function sliceLine(coords: [number, number][], f: number): [number, numbe
   return out;
 }
 
+/** Frazione (0-1) della lunghezza di una linea in cui cade il punto della linea più vicino a `pt`. */
+export function fractionAlong(coords: [number, number][], pt: [number, number]): number {
+  let total = 0;
+  const lens = [0];
+  for (let i = 1; i < coords.length; i++) {
+    total += Math.hypot(coords[i][0] - coords[i - 1][0], (coords[i][1] - coords[i - 1][1]) * 1.42);
+    lens.push(total);
+  }
+  if (!total) return 0;
+  let best = Infinity;
+  let at = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const [ax, ay] = coords[i - 1];
+    const dx = coords[i][0] - ax;
+    const dy = (coords[i][1] - ay) * 1.42;
+    const len2 = dx * dx + dy * dy;
+    const u = len2 ? clamp01(((pt[0] - ax) * dx + (pt[1] - ay) * 1.42 * dy) / len2) : 0;
+    const d = Math.hypot(ax + dx * u - pt[0], (ay - pt[1]) * 1.42 + dy * u);
+    if (d < best) {
+      best = d;
+      at = lens[i - 1] + (lens[i] - lens[i - 1]) * u;
+    }
+  }
+  return at / total;
+}
+
 /** Regia: camera per ogni progresso. */
 export function cameraAt(p: number, d: StoryData): Cam {
   const mid: [number, number] = [(d.A[0] + d.B[0]) / 2, (d.A[1] + d.B[1]) / 2];
@@ -89,39 +116,53 @@ export function cameraAt(p: number, d: StoryData): Cam {
     [1, { lng: mid[0] + 0.002, lat: mid[1], zoom: 14.6, pitch: 48, bearing: -34 }],
   ];
 
-  // Capitolo 7: la camera segue la testa del percorso accessibile mentre si disegna.
-  if (p > CHAPTERS[6] + 0.02 && p < CHAPTERS[7]) {
-    const f = drawAccess(p);
-    const head = along(d.access.coordinates, f);
-    const base = interp(p, keys);
-    const w = Math.sin(Math.PI * range(p, CHAPTERS[6] + 0.02, CHAPTERS[7]));
-    return { ...base, lng: base.lng + (head[0] - base.lng) * w * 0.85, lat: base.lat + (head[1] - base.lat) * w * 0.85, zoom: base.zoom + w * 1.1 };
-  }
-  return interp(p, keys);
+  // Mentre un percorso si disegna, la camera accompagna la sua testa: entra e esce piano nel primo
+  // e nell'ultimo 15% del capitolo e in mezzo resta agganciata, così la testa non esce dallo schermo.
+  const base = interp(p, keys);
+  const follow = (line: [number, number][], f: number, from: number, to: number, pull: number, zoomIn: number): Cam => {
+    const head = along(line, f);
+    const r = range(p, from, to);
+    const smooth = (x: number) => x * x * (3 - 2 * x);
+    const w = r < 0.15 ? smooth(r / 0.15) : r > 0.85 ? smooth((1 - r) / 0.15) : 1;
+    return { ...base, lng: base.lng + (head[0] - base.lng) * w * pull, lat: base.lat + (head[1] - base.lat) * w * pull, zoom: base.zoom + w * zoomIn };
+  };
+  if (p > CHAPTERS[2] + 0.01 && p < CHAPTERS[3]) return follow(d.usual.coordinates, drawUsual(p), CHAPTERS[2] + 0.01, CHAPTERS[3], 0.8, 0.6);
+  if (p > CHAPTERS[6] + 0.01 && p < CHAPTERS[7]) return follow(d.access.coordinates, drawAccess(p), CHAPTERS[6] + 0.01, CHAPTERS[7], 0.85, 1.1);
+  return base;
 }
 
+const CAM_KEYS = ["lng", "lat", "zoom", "pitch", "bearing"] as const;
+
+/**
+ * Interpolazione di Hermite con tangenti alla Catmull-Rom (non uniformi nel tempo): la camera
+ * passa per ogni chiave senza fermarsi, mentre con un'interpolazione "ease" per tratto rallentava
+ * fino a zero su ogni chiave e poi ripartiva (il movimento a scatti durante lo scroll).
+ */
 function interp(p: number, keys: [number, Cam][]): Cam {
-  for (let i = 1; i < keys.length; i++) {
-    if (p <= keys[i][0]) {
-      const [t0, a] = keys[i - 1];
-      const [t1, b] = keys[i];
-      const u = ease(range(p, t0, t1));
-      return {
-        lng: a.lng + (b.lng - a.lng) * u,
-        lat: a.lat + (b.lat - a.lat) * u,
-        zoom: a.zoom + (b.zoom - a.zoom) * u,
-        pitch: a.pitch + (b.pitch - a.pitch) * u,
-        bearing: a.bearing + (b.bearing - a.bearing) * u,
-      };
-    }
+  const last = keys.length - 1;
+  if (p <= keys[0][0]) return keys[0][1];
+  if (p >= keys[last][0]) return keys[last][1];
+  let i = 1;
+  while (i < last && p > keys[i][0]) i++;
+  const [t0, a] = keys[i - 1];
+  const [t1, b] = keys[i];
+  const h = t1 - t0 || 1;
+  const s = clamp01((p - t0) / h);
+  const s2 = s * s;
+  const s3 = s2 * s;
+  const tangent = (k: number, c: (typeof CAM_KEYS)[number]) =>
+    k <= 0 || k >= last ? 0 : (keys[k + 1][1][c] - keys[k - 1][1][c]) / (keys[k + 1][0] - keys[k - 1][0]);
+  const out = {} as Cam;
+  for (const c of CAM_KEYS) {
+    out[c] = (2 * s3 - 3 * s2 + 1) * a[c] + (s3 - 2 * s2 + s) * h * tangent(i - 1, c) + (-2 * s3 + 3 * s2) * b[c] + (s3 - s2) * h * tangent(i, c);
   }
-  return keys[keys.length - 1][1];
+  out.pitch = Math.min(75, Math.max(0, out.pitch));
+  return out;
 }
 
 // Stato dei livelli per progresso.
-export const drawUsual = (p: number) => range(p, CHAPTERS[2] + 0.01, CHAPTERS[3] - 0.02);
-export const kerbsShown = (p: number) => range(p, CHAPTERS[3], CHAPTERS[4] - 0.03);
+export const drawUsual = (p: number) => range(p, CHAPTERS[2] + 0.01, CHAPTERS[3] - 0.015);
 export const stationOff = (p: number) => range(p, CHAPTERS[4] + 0.02, CHAPTERS[4] + 0.07);
 export const barriersShown = (p: number) => range(p, CHAPTERS[5], CHAPTERS[5] + 0.08) * (1 - range(p, CHAPTERS[7] - 0.02, CHAPTERS[7] + 0.03) * 0.4);
-export const drawAccess = (p: number) => range(p, CHAPTERS[6] + 0.02, CHAPTERS[7] - 0.01);
+export const drawAccess = (p: number) => range(p, CHAPTERS[6] + 0.01, CHAPTERS[7] - 0.015);
 export const usualFade = (p: number) => 1 - 0.55 * range(p, CHAPTERS[6], CHAPTERS[6] + 0.05);
