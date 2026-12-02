@@ -41,6 +41,9 @@
   /* tendina tirata su del tutto: in primo piano, i quadrati in alto si fanno da parte */
   .window .bar { transition: opacity var(--t-fast) var(--ease-out); }
   .window:has(.sheet--full) .bar { opacity: 0; visibility: hidden; }
+  /* navigatore: l'istruzione occupa la cima dello schermo, i quadrati le finirebbero sopra.
+     Si esce con la X in basso; logo e lingua tornano appena chiuso il navigatore. */
+  .window:has(.split.is-nav) .bar { opacity: 0; visibility: hidden; }
   .window:has(.story) .bar { margin-bottom: calc(-1 * var(--bar-h)); }
   .story__stage { top: var(--frame-gap); }
 
