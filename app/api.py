@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, Response, jsonify, request, session
 
 import stops as stops_data
+from keyed_cache import KeyedCache
 
 from DB.database import (
     IntegrityError,
@@ -554,8 +555,7 @@ def create_api(M) -> Blueprint:
         finally:
             conn.close()
 
-    _cache: dict = {}
-    _cache_lock = threading.Lock()
+    _cache = KeyedCache(max_entries=24)
 
     @bp.get("/examples/<int:ex_id>")
     def example(ex_id: int):
@@ -565,12 +565,8 @@ def create_api(M) -> Blueprint:
         a, b, on_foot, speed = M.DEBUG_INPUTS[ex_id]
         key = (ex_id, time.strftime("%Y%m%d%H"))
         # Un solo calcolo per esempio e per ora, anche con richieste simultanee.
-        with _cache_lock:
-            if key not in _cache:
-                if len(_cache) > 24:
-                    _cache.clear()
-                _cache[key] = _compute(a, b, on_foot, True, float(speed))
-        out = dict(_cache[key])
+        # Lucchetto per chiave: un esempio lento (OTP che si sveglia) non blocca gli altri.
+        out = dict(_cache.get(key, lambda: _compute(a, b, on_foot, True, float(speed))))
         out["example"] = next((e for e in M.EXAMPLES if e["id"] == ex_id), None)
         return jsonify(out)
 
