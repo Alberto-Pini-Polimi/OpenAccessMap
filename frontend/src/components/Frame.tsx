@@ -60,7 +60,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
     <header className="bar">
       <Link to={user ? "/home" : "/"} className="bar__cell bar__brand" aria-label={t("bar_home")}>
         <span className="bar__lockup">
-          <Lockup height={26} />
+          <Lockup height={26} short />
         </span>
         <span className="bar__mark">
           <Mark size={30} />
@@ -176,7 +176,7 @@ function Footer() {
   const links: [string, IconName, string, boolean][] = [
     ["/how-it-works", "book", t("nav_how"), false],
     ["/accessibility", "shield", t("nav_a11y"), false],
-    ["/privacy", "key", t("nav_privacy"), false],
+    ["/privacy", "lock", t("nav_privacy"), false],
     ["https://github.com/mchartt/OpenAccessMap", "external", t("footer_code"), true],
   ];
   return (
@@ -184,23 +184,26 @@ function Footer() {
       <nav className="foot__links" aria-label={t("footer_nav")}>
         {links.map(([to, icon, label, ext]) =>
           ext ? (
-            <a key={to} className="foot__link" href={to} rel="noopener">
+            <a key={to} className="foot__link" href={to} rel="noopener" title={label}>
               <Icon name={icon} size={18} />
-              <span>{label}</span>
+              <span className="foot__label">{label}</span>
             </a>
           ) : (
-            <Link key={to} className="foot__link" to={to}>
+            <Link key={to} className="foot__link" to={to} title={label}>
               <Icon name={icon} size={18} />
-              <span>{label}</span>
+              <span className="foot__label">{label}</span>
             </Link>
           ),
         )}
       </nav>
       <div className="foot__meta">
         <Mark size={18} />
-        <p>
+        <p className="foot__long">
           {t("footer_osm")} {t("footer_engines")}
         </p>
+        <a className="foot__short" href="https://www.openstreetmap.org/copyright" rel="noopener" title={t("footer_osm")}>
+          © OpenStreetMap
+        </a>
       </div>
     </footer>
   );

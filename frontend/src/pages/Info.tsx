@@ -126,7 +126,7 @@ function Doc({ page }: { page: Exclude<Page, "how"> }) {
   return (
     <article className="doc">
       <header className="doc__head">
-        <h1 className="doc__title"><span className="hicon" aria-hidden="true"><Icon name={page === "a11y" ? "shield" : "key"} /></span>{t(page === "a11y" ? "a11y_h1" : "privacy_h1")}</h1>
+        <h1 className="doc__title"><span className="hicon" aria-hidden="true"><Icon name={page === "a11y" ? "shield" : "lock"} /></span>{t(page === "a11y" ? "a11y_h1" : "privacy_h1")}</h1>
       </header>
       <div className="doc__grid">
         {DOCS[page][lang].map((s) => (
