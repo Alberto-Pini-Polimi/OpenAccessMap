@@ -17,10 +17,12 @@ import { elementText } from "../features/route/elementText";
 import { Dialog } from "../components/Dialog";
 import { Sign } from "../components/Sign";
 import { signFor } from "../features/signs/registry";
-import { initialResult, resultReducer } from "./resultState";
+import { initialResult, resultReducer, type WaitReason } from "./resultState";
 
 const WAKE_MAX_MS = 9 * 60_000;
 const WAKE_RETRY_MS = 10_000;
+/** Errori del backend che vogliono dire "aspetta e riprova", e cosa mostrare intanto. */
+const WAIT_REASON: Record<string, WaitReason | undefined> = { otp_unavailable: "waking", otp_busy: "busy" };
 
 export default function Result() {
   const { t, n } = useI18n();
@@ -54,7 +56,8 @@ export default function Result() {
 
   // Sul piano gratuito il server dei percorsi (OTP) si spegne dopo 15 minuti senza visite e per
   // ripartire impiega circa 6 minuti: finché risponde "otp_unavailable" si riprova da soli.
-  const waking = state.status === "loading" && state.waking;
+  // Calcola anche un percorso alla volta: "otp_busy" vuol dire acceso ma occupato, e si riprova uguale.
+  const wait = state.status === "loading" ? state.wait : null;
   const editHref = exampleId ? "/#examples" : `/plan${req ? `?from=${encodeURIComponent(encodePoint(req.from))}&to=${encodeURIComponent(encodePoint(req.to))}` : ""}`;
   useEffect(() => {
     let alive = true;
@@ -67,8 +70,9 @@ export default function Result() {
         .then((r) => alive && dispatch({ type: "loaded", r }))
         .catch((e) => {
           if (!alive) return;
-          if (e instanceof ApiError && e.code === "otp_unavailable" && Date.now() < deadline) {
-            dispatch({ type: "waking" });
+          const reason = e instanceof ApiError ? WAIT_REASON[e.code] : undefined;
+          if (reason && Date.now() < deadline) {
+            dispatch({ type: "wait", reason });
             timer = window.setTimeout(run, WAKE_RETRY_MS);
             return;
           }
@@ -122,8 +126,8 @@ export default function Result() {
           {state.status === "loading" && (
             <div className="result__state" role="status">
               <span className="spinner spinner--lg" aria-hidden="true" />
-              <h1 className="result__title">{t(waking ? "res_waking_h" : "res_loading_h")}</h1>
-              <p>{t(waking ? "res_waking_p" : "res_loading_p")}</p>
+              <h1 className="result__title">{t(wait ? `res_${wait}_h` : "res_loading_h")}</h1>
+              <p>{t(wait ? `res_${wait}_p` : "res_loading_p")}</p>
               <LoadingClock />
             </div>
           )}

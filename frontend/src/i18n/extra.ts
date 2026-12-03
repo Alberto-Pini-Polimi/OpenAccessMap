@@ -91,6 +91,8 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   res_loading_p: ["We are checking timetables, kerbs and lifts. It can take up to a minute.", "Stiamo controllando orari, marciapiedi e ascensori. Può servire fino a un minuto."],
   res_waking_h: ["Waking up the route server", "Risveglio il server dei percorsi"],
   res_waking_p: ["It was asleep after a while without visits and needs a few minutes to start (up to about 6). Keep this page open: the route appears by itself.", "Era fermo dopo un po' senza visite e gli servono alcuni minuti per ripartire (fino a circa 6). Tieni aperta la pagina: il percorso compare da solo."],
+  res_busy_h: ["Another route is being worked out", "Sto calcolando un altro percorso"],
+  res_busy_p: ["The route server works out one route at a time. Yours starts as soon as it is free: keep this page open.", "Il server dei percorsi calcola un percorso alla volta. Il tuo parte appena è libero: tieni aperta la pagina."],
   res_loading_slow: ["Still working: the route server runs on a free plan and needs a little longer. {s} s so far.", "Ancora un momento: il server dei percorsi è su un piano gratuito e ci mette un po' di più. {s} s finora."],
   res_retry: ["Try again", "Riprova"],
   brief_h_1: ["One obstacle we could not avoid", "Un ostacolo che non siamo riusciti a evitare"],
@@ -260,6 +262,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   e_confirm_username: ["The username does not match.", "Il nome utente non corrisponde."],
   e_pick_from: ["Choose a start from the list.", "Scegli una partenza dall'elenco."],
   e_pick_to: ["Choose an arrival from the list.", "Scegli un arrivo dall'elenco."],
+  e_otp_busy: ["The route server is busy with other routes. Try again in a few minutes.", "Il server dei percorsi è occupato con altri percorsi. Riprova tra qualche minuto."],
   e_otp_unavailable: ["The route calculation is not available right now. Try again in a minute.", "Il calcolo dei percorsi non è disponibile in questo momento. Riprova tra un minuto."],
   e_no_route: [
     "No route found between these points. Try points closer to a street, or allow public transport.",
