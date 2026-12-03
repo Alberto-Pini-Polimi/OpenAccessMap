@@ -2,7 +2,7 @@
 
 - **Modalità**: rapida
 - **Dove si lavora**: spazio di lavoro cloud, ambiente personale "OpenAccessMap"
-- **Repository GitHub**: mchartt/OpenAccessMap, branch `laughing-galileo-xqxec3` (v2, parte da `lucid-noether-4r7ok9`)
+- **Repository GitHub**: mchartt/OpenAccessMap, branch `main`
 - **Partito da una ricetta?**: no
 
 ## Mappa delle fasi
@@ -39,10 +39,8 @@ v2 (2026-12-01): fasi 4-7 riaperte su richiesta della persona e chiuse; 8 Verifi
    del Comune risponda (dal container di sviluppo non è raggiungibile) o impostare `OAM_GTFS_URL`.
 1. **Supabase**: impostare `DATABASE_URL` sul servizio Render `openaccessmap` (vedi
    `deploy/render/LEGGIMI.md`).
-2. Render: `openaccessmap` pubblica dal branch `laughing-galileo-xqxec3` e
-   `openaccessmap-otp` da `lucid-noether-4r7ok9`. Prima di cancellare quei branch,
-   nel pannello Render (Settings, Branch) impostare entrambi i servizi su `main`.
-3. Pulizia dei branch (comandi nel registro v2.2).
+2. Render: `openaccessmap` e `openaccessmap-otp` pubblicano da `main`.
+3. Branch: resta solo `main` (più `feature/frontend-redesign` e `preview/landing-motion`).
 4. Stack Docker su Portainer: impostare `FLASK_SECRET_KEY` (su Render è impostata).
 
 ## Registro v2.3 (2026-12-01): revisione mobile e UX

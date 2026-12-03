@@ -12,7 +12,7 @@ interfaccia basta collegare i servizi a questo branch.
 
 ## Passare a questo branch
 Per ciascuno dei due servizi: Dashboard → servizio → **Settings** → **Build & Deploy** →
-**Branch** → `lucid-noether-4r7ok9` → Save. Render ricostruisce e pubblica da solo; da quel
+**Branch** → `main` → Save. Render ricostruisce e pubblica da solo; da quel
 momento ogni push sul branch si ripubblica.
 
 ## Variabili (già impostate nel pannello, restano valide)
