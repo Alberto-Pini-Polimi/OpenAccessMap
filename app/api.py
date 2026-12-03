@@ -442,7 +442,23 @@ def create_api(M) -> Blueprint:
 
     # ------------------------------------------------------------------ percorsi
 
+    # Una ricerca OTP alla volta. Sul piano gratuito OTP ha 0,15 CPU: con più ricerche insieme
+    # ognuna dura minuti, il backend rinuncia dopo OAM_OTP_TIMEOUT ma OTP continua a calcolarle, e la
+    # coda non si svuota più. Chi trova il posto occupato riceve subito "otp_busy" e riprova dopo:
+    # nessun thread del server resta fermo ad aspettare e OTP non accumula lavoro abbandonato.
+    otp_slot = threading.BoundedSemaphore(max(1, int(os.getenv("OAM_OTP_CONCURRENCY", "1"))))
+
     def _compute(a, b, on_foot: bool, wheelchair: bool, speed_kmh: float):
+        if not otp_slot.acquire(blocking=False):
+            raise ApiError("otp_busy", 503)
+        try:
+            return _compute_one(a, b, on_foot, wheelchair, speed_kmh)
+        finally:
+            otp_slot.release()
+
+    def _compute_one(a, b, on_foot: bool, wheelchair: bool, speed_kmh: float):
+        # Il controllo avviene col posto già preso: se OTP non risponde, non è occupato da noi ma
+        # spento o in avvio.
         if not M.attendi_otp(M.OTP_URL, timeout_minuti=0):
             raise ApiError("otp_unavailable", 503)
         from_obj = {"coordinates": {"latitude": a[0], "longitude": a[1]}}
