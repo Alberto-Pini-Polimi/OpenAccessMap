@@ -88,6 +88,13 @@ export interface Stats {
   story: { usualM: number; usualKerbs: number; accessM: number };
   stations: { total: number; closed: string[] };
   examples: Example[];
+  /** Fonti aggiornate dall'app (app/refresh/): osm, lifts, gtfs. */
+  data?: Record<string, DataSource>;
+}
+export interface DataSource {
+  updatedAt?: string | null;
+  ok: boolean | null;
+  meta?: { coverageEnd?: string };
 }
 
 export class ApiError extends Error {

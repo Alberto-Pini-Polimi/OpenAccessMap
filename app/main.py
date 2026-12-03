@@ -301,7 +301,7 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def _load_osm_stats():
-    """Conteggi reali dai file del progetto (calcolati una volta all'avvio)."""
+    """Conteggi reali dal file degli ostacoli (vedi osm_stats: si ricalcolano quando cambia)."""
     stats = {"points": 0, "barriers": 0, "motor": 0, "visual": 0, "kerbs": 0, "crossings": 0, "lifts": 0}
     try:
         with open(DATA_DIR / "ORS_data" / "fromOSM.json", encoding="utf-8") as fh:
@@ -327,7 +327,21 @@ def _load_osm_stats():
     return stats
 
 
-OSM_STATS = _load_osm_stats()
+_OSM_STATS_CACHE: dict = {"mtime": None, "stats": None}
+
+
+def osm_stats():
+    """Conteggi OSM, ricalcolati solo quando l'aggiornamento automatico cambia il file."""
+    try:
+        mtime = (DATA_DIR / "ORS_data" / "fromOSM.json").stat().st_mtime_ns
+    except OSError:
+        mtime = None
+    if _OSM_STATS_CACHE["mtime"] != mtime or _OSM_STATS_CACHE["stats"] is None:
+        _OSM_STATS_CACHE.update(mtime=mtime, stats=_load_osm_stats())
+    return _OSM_STATS_CACHE["stats"]
+
+
+OSM_STATS = osm_stats()  # compatibilità: valore all'avvio
 
 
 def _preload_obstacles():
@@ -433,14 +447,12 @@ def _security_headers(resp):
     return resp
 
 
-import gtfs_watch  # noqa: E402
+import gtfs_watch  # noqa: E402,F401  (stato degli orari per /api/v2/stats)
+import refresh  # noqa: E402
 
-
-@app.before_request
-def _gtfs_watch():
-    """Controllo degli orari dei mezzi in background (vedi gtfs_watch.py)."""
-    if not request.path.startswith("/assets/"):
-        gtfs_watch.maybe_check()
+# Aggiornamento automatico dei dati (OSM, ascensori, orari): un thread nel processo web.
+# Vedi app/refresh/ e docs/manutenzione.md; OAM_REFRESH_JOBS=off lo spegne.
+refresh.start()
 
 
 from api import create_api  # noqa: E402

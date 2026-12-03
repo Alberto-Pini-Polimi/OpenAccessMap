@@ -19,13 +19,16 @@ def carica_query_da_file(nome_file):
     with open(nome_file, 'r', encoding='utf-8') as file:
         return file.read()
 
+OVERPASS_URL = os.getenv("OAM_OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+
+
 def esegui_query_overpass(query):
-    url = "https://overpass-api.de/api/interpreter"
     headers = {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'AccessibilityProject/1.0 (student project)'
+        'User-Agent': 'OpenAccessMap/2.0 (+https://github.com/mchartt/OpenAccessMap)'
     }
-    response = requests.post(url, data={'data': query}, headers=headers)
+    # timeout: connessione 20 s, risposta fino a 5 minuti (le query sui kerb sono pesanti)
+    response = requests.post(OVERPASS_URL, data={'data': query}, headers=headers, timeout=(20, 300))
     
     if response.status_code == 200:
         return response.json()
@@ -207,9 +210,7 @@ def estrai_coordinate(elementoOSM):
             latitudine = elementoOSM["center"].get("lat")
             longitudine = elementoOSM["center"].get("lon")
         else:
-            print("non si riescono a trovare le coordinate per:")
-            print(elementoOSM)
-            exit(-1)
+            raise ValueError(f"coordinate mancanti per {elementoOSM.get('type')}/{elementoOSM.get('id')}")
 
     return {
         "longitudine": longitudine,
@@ -231,7 +232,8 @@ def parsa_dati(risultatoQueryOSM):
 
         dati_parsati.append(
             {
-                "id": str(uuid.uuid4()),  # Converto direttamente UUID in stringa
+                # id stabile dall'elemento OSM: due estrazioni degli stessi dati danno lo stesso file
+                "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"osm:{elementoOSM.get('type')}/{elementoOSM.get('id')}")),
                 "barrieraPer": disabilitàPerCuiFungeDaBarriera,
                 "facilitatorePer": disabilitàPerCuiFungeDaFacilitatore,
                 "infrastrutturaPer": disabilitàPerCuiFungeDaInfrastruttura,
@@ -248,44 +250,45 @@ def parsa_dati(risultatoQueryOSM):
     return dati_parsati
 
 
-# === Main ===
-def main():
-    # Trovo le varie cartelle calcolandole dinamicamente a prescindere da dove avvio lo script
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    cartella_queries = os.path.join(script_dir, "queries")
-    
-    # La cartella dei risultati sarà la cartella superiore (ORS_data)
-    cartella_risultati = os.path.abspath(os.path.join(script_dir, ".."))
+# === Uso come libreria (aggiornamento automatico dell'app, app/refresh/osm_job.py) ===
+def cartella_queries_predefinita():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "queries")
 
-    # trova tutti i file .txt nella cartella "queries"
-    file_txt = glob.glob(os.path.join(cartella_queries, "*.txt"))
-    print(f"Trovati {len(file_txt)} file .txt nella cartella 'queries'")
 
-    # Crea una lista vuota per raccogliere tutti i risultati
-    tutti_risultati = []
-
-    # per ogni file trovato...
+def estrai(cartella_queries=None, log=print):
+    """
+    Esegue tutte le query (in ordine di nome, sempre lo stesso) e restituisce
+    (elementi, conteggi per query). Alla prima query non riuscita solleva un'eccezione:
+    un'estrazione a metà non deve mai sostituire i dati buoni.
+    """
+    cartella_queries = cartella_queries or cartella_queries_predefinita()
+    file_txt = sorted(glob.glob(os.path.join(cartella_queries, "*.txt")))
+    if not file_txt:
+        raise FileNotFoundError(f"nessuna query in {cartella_queries}")
+    tutti, conteggi = [], {}
     for path_file in file_txt:
         nome_file = os.path.basename(path_file)
-        
-        try:
-            print(f"\nEseguo query da: {nome_file}")
-            query = carica_query_da_file(path_file)  # carico query dai file
-            risultato_query_in_json = esegui_query_overpass(query) # eseguo la query
-            risultati_parziali = parsa_dati(risultato_query_in_json) # parso i dati
-            
-            # Aggiungo i risultati parziali all'array principale
-            tutti_risultati.extend(risultati_parziali)
-            
-            print(f"✅ Elaborato: {nome_file} - Aggiunti {len(risultati_parziali)} elementi")
-        except Exception as e:
-            print(f"❌ Errore con {nome_file}: {e}")
-            exit(-1)
-    
-    # Alla fine, salvo un unico file JSON con tutti i risultati
+        risultato = esegui_query_overpass(carica_query_da_file(path_file))
+        parziali = parsa_dati(risultato)
+        conteggi[nome_file] = len(parziali)
+        tutti.extend(parziali)
+        log(f"  {nome_file}: {len(parziali)} elementi")
+    return tutti, conteggi
+
+
+def serializza(elementi):
+    """Stesso formato del file storico fromOSM.json."""
+    return json.dumps(elementi, default=convert_to_json, ensure_ascii=False, indent=4).encode("utf-8")
+
+
+# === Main ===
+def main():
+    cartella_risultati = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    tutti_risultati, _ = estrai()
     output_path = os.path.join(cartella_risultati, "fromOSM.json")
     salva_json(output_path, tutti_risultati)
     print(f"\n\n✅ Salvato file unico: {output_path} con {len(tutti_risultati)} elementi totali")
+
 
 if __name__ == "__main__":
     main()

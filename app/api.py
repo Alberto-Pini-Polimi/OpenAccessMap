@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 
 from flask import Blueprint, Response, jsonify, request, session
 
+import refresh
 import stops as stops_data
 from keyed_cache import KeyedCache
 
@@ -196,16 +197,21 @@ def create_api(M) -> Blueprint:
 
     @bp.get("/health")
     def health():
-        return jsonify({"api": 2, "ok": True})
+        data = refresh.status()
+        stale = sorted(n for n, d in data.items() if d.get("ok") is False)
+        # Sempre 200: dati vecchi non sono un motivo per riavviare il servizio (il percorso funziona
+        # comunque); "stale" dice quali fonti non si aggiornano da troppo.
+        return jsonify({"api": 2, "ok": True, "stale": stale})
 
     @bp.get("/stats")
     def stats():
         closed, total = M.load_station_baseline()
         return jsonify({
-            "osm": M.OSM_STATS, "story": M.FILM_STATS,
+            "osm": M.osm_stats(), "story": M.FILM_STATS,
             "stations": {"total": total, "closed": closed},
             "examples": M.EXAMPLES,
             "timetableCheck": M.gtfs_watch.status(),
+            "data": refresh.status(),
         })
 
     @bp.get("/stops")
