@@ -1,0 +1,244 @@
+/* Copertina: la mappa 3D incollata, il titolo-poster, i capitoli come finestre, la linea dei capitoli. */
+
+.story {
+  position: relative;
+  height: calc(var(--chapters) * 100vh + 100svh);
+}
+.story__stage {
+  position: sticky;
+  top: calc(var(--frame-gap) + var(--bar-h));
+  height: calc(100svh - 2 * var(--frame-gap) - var(--bar-h));
+  overflow: hidden;
+  /* foto della prima vista della mappa, visibile subito mentre la mappa si carica */
+  background: var(--carta) url("/data/poster-wide.webp") center / cover no-repeat;
+}
+@media (max-aspect-ratio: 1/1) {
+  .story__stage { background-image: url("/data/poster-tall.webp"); }
+}
+.mapview { position: absolute; inset: 0; }
+.mapview__canvas { width: 100%; height: 100%; opacity: 0; transition: opacity 400ms var(--ease-out); }
+.mapview.is-shown .mapview__canvas { opacity: 1; }
+.mapview__credit { position: absolute; z-index: 2; right: 6px; bottom: 6px; margin: 0; padding: 1px 6px; background: var(--lastra); font-size: 11px; color: var(--ink-soft); }
+.story-map__poster { width: 100%; height: 100%; object-fit: cover; }
+.story__veil { display: none; }
+
+/* ---------------------------------------------------------------- titolo */
+/* contenitore di titolo e indicatore: sul computer copre la scena, sul telefono sta in basso */
+.hero-dock { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.hero-dock > * { pointer-events: auto; }
+.hero {
+  position: absolute;
+  inset: clamp(20px, 4vw, 56px) auto auto clamp(20px, 4vw, 56px);
+  z-index: 5;
+  max-width: min(760px, calc(100% - 40px));
+  padding: clamp(20px, 3vw, 36px);
+  background: var(--lastra);
+  border: var(--frame-line) solid var(--line);
+  box-shadow: var(--shadow-panel);
+  transition: opacity 600ms var(--ease-out), transform 700ms var(--ease-out), visibility 0s 700ms;
+}
+.hero:not(.is-on) { opacity: 0; transform: translateY(-36px); visibility: hidden; }
+.hero.is-on { transition-delay: 0s; }
+.hero__title {
+  font-size: clamp(2.5rem, 5.6vw, 4.4rem);
+  line-height: 0.92;
+}
+.hero__line { display: block; }
+.hero__lead {
+  max-width: 52ch;
+  margin-top: var(--s4);
+  font-size: var(--fs-18);
+}
+.hero__acts { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
+/* indicatore "scorri": pillola chiara in basso al centro con la freccia. Niente backdrop-filter:
+   sopra la mappa WebGL costringe a risfocare lo sfondo a ogni fotogramma e rallenta lo scroll */
+.scroll-cue {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: clamp(16px, 3vh, 32px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 6px 6px 18px;
+  border: 1px solid color-mix(in srgb, var(--asfalto) 14%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--lastra) 94%, transparent);
+  box-shadow: 0 6px 24px -10px rgb(0 0 0 / 0.35);
+  color: var(--asfalto);
+  font-size: var(--fs-14);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-out), visibility 0s 500ms;
+}
+.scroll-cue:not(.is-on) { opacity: 0; transform: translate(-50%, 12px); visibility: hidden; }
+.scroll-cue.is-on { transition-delay: 0s; }
+.scroll-cue:hover { background: var(--lastra); }
+.scroll-cue:focus-visible { outline: 3px solid var(--asfalto); outline-offset: 3px; }
+.scroll-cue__arrow {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--giallo);
+  color: var(--asfalto);
+  box-shadow: inset 0 0 0 1.5px var(--asfalto);
+}
+.scroll-cue__arrow svg { animation: cue 1.6s var(--ease-out) infinite; }
+@keyframes cue {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue__arrow svg { animation: none; }
+}
+
+/* ---------------------------------------------------------------- capitoli */
+.beat {
+  position: absolute;
+  z-index: 6;
+  left: clamp(16px, 3vw, 40px);
+  bottom: clamp(16px, 3vw, 40px);
+  width: min(460px, calc(100% - 32px));
+  background: var(--lastra);
+  border: var(--frame-line) solid var(--line);
+  box-shadow: var(--shadow-panel);
+  transition: opacity 380ms ease, transform 480ms var(--ease-out), visibility 0s 480ms;
+}
+.beat:not(.is-on) { opacity: 0; transform: translateY(8px); visibility: hidden; }
+.beat.is-on { transition-delay: 0s; }
+.beat__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 42px;
+  padding: 0 var(--s4) 0 var(--s3);
+  border-bottom: var(--frame-line) solid var(--line);
+  background: var(--bg);
+  font-size: var(--fs-14);
+  font-weight: 700;
+}
+.beat__pict { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--asfalto); color: var(--lastra); }
+.beat__h { padding: var(--s4) var(--s4) 0; font-size: clamp(1.8rem, 2.8vw, 2.5rem); }
+.beat__p { padding: var(--s3) var(--s4) var(--s4); font-size: var(--fs-18); }
+.beat__acts { display: flex; flex-wrap: wrap; gap: var(--s2); padding: 0 var(--s4) var(--s4); }
+.beat--end { width: min(520px, calc(100% - 32px)); }
+
+/* ---------------------------------------------------------------- linea dei capitoli */
+.rail {
+  position: absolute;
+  z-index: 5;
+  right: clamp(16px, 2.4vw, 32px);
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: var(--s3) var(--s3) var(--s3) 0;
+  list-style: none;
+}
+.rail::before {
+  content: "";
+  position: absolute;
+  right: calc(var(--s3) + 6px);
+  top: 20px;
+  bottom: 20px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--asfalto);
+}
+.rail__stop { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); min-height: 16px; }
+.rail__dot {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--asfalto);
+  border-radius: 50%;
+  background: var(--lastra);
+  transition: transform var(--t-med) var(--ease-out), background var(--t-med);
+}
+.rail__stop.is-past .rail__dot { background: var(--asfalto); }
+.rail__stop.is-now .rail__dot { background: var(--giallo); border-color: var(--asfalto); transform: scale(1.45); }
+.rail__name {
+  order: -1;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--lastra);
+  font-size: var(--fs-14);
+  font-weight: 700;
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out);
+}
+@media (hover: hover) { .rail__stop.is-now .rail__name, .rail:hover .rail__name { opacity: 1; transform: none; } }
+/* un nome alla volta, quello del capitolo in corso (gli altri al passaggio del mouse) */
+.rail__stop.is-now .rail__name { background: var(--asfalto); color: var(--lastra); opacity: 1; transform: none; }
+
+.story__credit {
+  position: absolute;
+  z-index: 4;
+  right: var(--s3);
+  bottom: 30px;
+  max-width: 420px;
+  padding: 2px 8px;
+  background: var(--lastra);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* senza movimento: storia letta come elenco sotto la mappa ferma */
+.story--still { height: auto; }
+.story--still .story__stage { position: relative; top: 0; height: min(86svh, 820px); }
+.beats-still {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--frame-line) solid var(--line);
+}
+.beats-still .beat { position: static; width: auto; box-shadow: none; border-width: 0 var(--frame-line) var(--frame-line) 0; }
+
+@media (max-width: 720px) {
+  .rail { display: none; }
+  .beat { left: 8px; right: 8px; bottom: 8px; width: auto; }
+  /* card del titolo compatta e in basso sul telefono: la mappa resta libera in alto */
+  .hero-dock {
+    inset: auto 10px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: none;
+    padding: 16px 16px 14px;
+  }
+  .hero:not(.is-on) { transform: translateY(36px); }
+  .hero__title { font-size: clamp(1.7rem, 8vw, 2.2rem); line-height: 0.98; text-wrap: balance; }
+  .hero__line { display: inline; }
+  .hero__line:first-child::after { content: " "; }
+  .hero__lead { margin-top: 10px; font-size: 15px; line-height: 1.45; }
+  .hero__acts { gap: 8px; margin-top: 14px; }
+  .hero__acts .btn {
+    flex: 1 1 auto;
+    min-height: 46px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .scroll-cue { position: relative; left: auto; bottom: auto; order: -1; padding: 5px 5px 5px 14px; font-size: 13px; transform: none; }
+  .scroll-cue:not(.is-on) { transform: translateY(12px); }
+  .story__credit { display: none; }
+}
+

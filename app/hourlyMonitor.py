@@ -10,12 +10,12 @@ BASELINE_FILE = OTP_DATA_FOLDER / "daily_accessibility_baseline.json"
 OUTPUT_FILE = OTP_DATA_FOLDER / "inaccessible_stations_till_last_GTFSzip_file_update.txt"
 
 def check_new_breakdowns():
+    """Aggiorna il file dei guasti e restituisce le stazioni guaste; solleva se i dati mancano."""
     print("🔍 Controllo orario guasti ascensori/scale mobili...")
     
     # 1. Controlliamo se esiste la baseline delle 24H
     if not BASELINE_FILE.exists():
-        print("⚠️ Nessun file baseline trovato. Fai girare prima GTFSzipUpdater.py!")
-        return
+        raise FileNotFoundError("nessuna baseline delle stazioni: fai girare prima dailyGTFSzipUpdater.py")
         
     with open(BASELINE_FILE, 'r') as f:
         daily_baseline = json.load(f)
@@ -23,8 +23,7 @@ def check_new_breakdowns():
     # 2. Scarichiamo i dati live dallo scraper
     live_data = getData(DATA_URL)
     if not live_data:
-        print("❌ Errore nel recupero dati live.")
-        return
+        raise RuntimeError("dati live dello scraper non disponibili")
         
     # 3. Creiamo gli oggetti per valutare l'accessibilità live
     live_stations = {s["station_name"].upper(): Station(s) for s in live_data}
@@ -44,13 +43,11 @@ def check_new_breakdowns():
 
     # 5. Scriviamo/Aggiorniamo il file di output
     # Sovrascriviamo il file ('w') ad ogni esecuzione. (per garantire che le riparazioni di stazioni siano considerati di nuovo come funzionanti)
-    try:
-        with open(OUTPUT_FILE, 'w', encoding='utf-8') as out_f:
-            for station in broken_stations:
-                out_f.write(f"{station}\n")
-        print(f"📝 File '{OUTPUT_FILE.name}' aggiornato con successo.")
-    except Exception as e:
-        print(f"❌ Errore durante la scrittura del file di output: {e}")
+    # scrittura atomica: chi legge (stops.py, maps.py) non vede mai un file a metà
+    tmp = OUTPUT_FILE.with_suffix(".tmp")
+    tmp.write_text("".join(f"{station}\n" for station in sorted(broken_stations)), encoding="utf-8")
+    tmp.replace(OUTPUT_FILE)
+    print(f"📝 File '{OUTPUT_FILE.name}' aggiornato con successo.")
 
     # 6. Risultati a schermo
     if broken_stations:
@@ -59,6 +56,7 @@ def check_new_breakdowns():
             print(f"   ❌ {station}")
     else:
         print("✅ Nessun nuovo guasto rilevante. Tutte le stazioni accessibili prima lo sono ancora.")
+    return broken_stations
 
 if __name__ == "__main__":
     check_new_breakdowns()

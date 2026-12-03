@@ -1,0 +1,252 @@
+import type { StyleSpecification } from "maplibre-gl";
+
+// Stile della mappa di OpenAccessMap: tile vettoriali OpenFreeMap (dati OpenStreetMap, schema
+// OpenMapTiles) con i colori della "carta mappa" di giorno ed edifici estrusi in 3D.
+// Nessuna chiave, nessun costo. Testi delle vie in grigio d'asfalto, mai sopra i segnali.
+
+const C = {
+  land: "#e7e8e3",
+  landSoft: "#dfe1da",
+  park: "#c6e2b5",
+  grass: "#c4e2ae",
+  wood: "#a9d18e",
+  canopy: "#6fae5a",
+  water: "#9fcbe8",
+  waterEdge: "#79b2d8",
+  road: "#fbfbf9",
+  roadCase: "#cfd1cb",
+  major: "#ffffff",
+  rail: "#b4b8bc",
+  building: "#d6d6cf",
+  label: "#4a525b",
+};
+
+export function baseStyle(): StyleSpecification {
+  return {
+    version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {
+      omt: { type: "vector", url: "https://tiles.openfreemap.org/planet", attribution: "© OpenStreetMap contributors · OpenFreeMap" },
+    },
+    light: { anchor: "viewport", color: "#ffffff", intensity: 0.32, position: [1.3, 200, 40] },
+    layers: [
+      { id: "bg", type: "background", paint: { "background-color": C.land } },
+      {
+        id: "landuse",
+        type: "fill",
+        source: "omt",
+        "source-layer": "landuse",
+        filter: ["in", ["get", "class"], ["literal", ["residential", "commercial", "industrial", "retail"]]],
+        paint: { "fill-color": C.landSoft, "fill-opacity": 0.6 },
+      },
+      {
+        id: "park",
+        type: "fill",
+        source: "omt",
+        "source-layer": "park",
+        paint: { "fill-color": C.park },
+      },
+      {
+        id: "landcover",
+        type: "fill",
+        source: "omt",
+        "source-layer": "landcover",
+        filter: ["in", ["get", "class"], ["literal", ["grass", "wood", "farmland", "wetland"]]],
+        paint: {
+          "fill-color": ["match", ["get", "class"], "wood", C.wood, "wetland", "#cfe6d6", C.grass],
+          "fill-opacity": 0.9,
+        },
+      },
+      {
+        id: "water",
+        type: "fill",
+        source: "omt",
+        "source-layer": "water",
+        paint: { "fill-color": C.water, "fill-outline-color": C.waterEdge },
+      },
+      {
+        id: "waterway",
+        type: "line",
+        source: "omt",
+        "source-layer": "waterway",
+        minzoom: 12,
+        paint: { "line-color": C.water, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 17, 6] },
+      },
+      {
+        id: "road-case",
+        type: "line",
+        source: "omt",
+        "source-layer": "transportation",
+        filter: ["in", ["get", "class"], ["literal", ["primary", "secondary", "tertiary", "trunk", "motorway"]]],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": C.roadCase, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 2, 16, 18, 18, 40] },
+      },
+      {
+        id: "road-minor",
+        type: "line",
+        source: "omt",
+        "source-layer": "transportation",
+        filter: ["in", ["get", "class"], ["literal", ["minor", "service", "track", "path", "pedestrian"]]],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": C.road, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 13, 0.6, 16, 5, 18, 16] },
+      },
+      {
+        id: "road-major",
+        type: "line",
+        source: "omt",
+        "source-layer": "transportation",
+        filter: ["in", ["get", "class"], ["literal", ["primary", "secondary", "tertiary", "trunk", "motorway"]]],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": C.major, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 1, 16, 14, 18, 34] },
+      },
+      {
+        id: "rail",
+        type: "line",
+        source: "omt",
+        "source-layer": "transportation",
+        filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]],
+        paint: { "line-color": C.rail, "line-width": 1.2, "line-dasharray": [3, 2] },
+      },
+      {
+        id: "building-flat",
+        type: "fill",
+        source: "omt",
+        "source-layer": "building",
+        maxzoom: 14.5,
+        paint: { "fill-color": C.building },
+      },
+      // In 3D: prati appena rialzati e chiome degli alberi (boschi e parchi alberati) in rilievo,
+      // così il verde si distingue dagli edifici anche con la mappa inclinata.
+      {
+        id: "park-3d",
+        type: "fill-extrusion",
+        source: "omt",
+        "source-layer": "park",
+        minzoom: 13,
+        paint: {
+          "fill-extrusion-color": C.park,
+          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13, 0, 14.5, 1.5],
+          "fill-extrusion-opacity": 0.95,
+        },
+      },
+      {
+        id: "grass-3d",
+        type: "fill-extrusion",
+        source: "omt",
+        "source-layer": "landcover",
+        minzoom: 13,
+        filter: ["==", ["get", "class"], "grass"],
+        paint: {
+          "fill-extrusion-color": C.grass,
+          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13, 0, 14.5, 1],
+          "fill-extrusion-opacity": 0.95,
+        },
+      },
+      {
+        id: "trees-3d",
+        type: "fill-extrusion",
+        source: "omt",
+        "source-layer": "landcover",
+        minzoom: 13.5,
+        filter: ["==", ["get", "class"], "wood"],
+        paint: {
+          "fill-extrusion-color": C.canopy,
+          "fill-extrusion-base": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, 3],
+          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, 11],
+          "fill-extrusion-opacity": 0.72,
+          "fill-extrusion-vertical-gradient": true,
+        },
+      },
+      {
+        id: "building-3d",
+        type: "fill-extrusion",
+        source: "omt",
+        "source-layer": "building",
+        minzoom: 14,
+        filter: ["!", ["has", "hide_3d"]],
+        paint: {
+          "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 10], 0, "#dcdcd5", 40, "#cdcdc5", 120, "#c2c3bb"],
+          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, ["coalesce", ["get", "render_height"], 10]],
+          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+          "fill-extrusion-opacity": 0.92,
+          "fill-extrusion-vertical-gradient": true,
+        },
+      },
+      {
+        id: "street-names",
+        type: "symbol",
+        source: "omt",
+        "source-layer": "transportation_name",
+        minzoom: 13.5,
+        layout: {
+          "symbol-placement": "line",
+          "symbol-spacing": 280,
+          "text-field": ["coalesce", ["get", "name:it"], ["get", "name"]],
+          "text-font": ["Noto Sans Bold"],
+          // vie principali più grandi; in 3D il testo resta dritto verso chi guarda
+          "text-size": [
+            "interpolate", ["linear"], ["zoom"],
+            13.5, ["match", ["get", "class"], ["primary", "secondary", "trunk"], 11, 9.5],
+            16, ["match", ["get", "class"], ["primary", "secondary", "trunk"], 14, 12.5],
+            18.5, ["match", ["get", "class"], ["primary", "secondary", "trunk"], 17, 15],
+          ],
+          "text-letter-spacing": 0.03,
+          "text-max-angle": 28,
+          "text-pitch-alignment": "viewport",
+          "text-rotation-alignment": "map",
+          "text-padding": 4,
+        },
+        paint: { "text-color": "#2c333a", "text-halo-color": "rgba(255,255,255,0.96)", "text-halo-width": 2.2, "text-halo-blur": 0.4 },
+      },
+      {
+        id: "park-names",
+        type: "symbol",
+        source: "omt",
+        "source-layer": "park",
+        minzoom: 14,
+        layout: {
+          "text-field": ["coalesce", ["get", "name:it"], ["get", "name"]],
+          "text-font": ["Noto Sans Italic"],
+          "text-size": 12,
+          "text-max-width": 8,
+        },
+        paint: { "text-color": "#2f6b2a", "text-halo-color": "rgba(255,255,255,0.9)", "text-halo-width": 1.6 },
+      },
+      {
+        id: "water-names",
+        type: "symbol",
+        source: "omt",
+        "source-layer": "water_name",
+        minzoom: 13,
+        layout: {
+          "text-field": ["coalesce", ["get", "name:it"], ["get", "name"]],
+          "text-font": ["Noto Sans Italic"],
+          "text-size": 12,
+        },
+        paint: { "text-color": "#2a6b98", "text-halo-color": "rgba(255,255,255,0.9)", "text-halo-width": 1.6 },
+      },
+      {
+        id: "place-names",
+        type: "symbol",
+        source: "omt",
+        "source-layer": "place",
+        filter: ["in", ["get", "class"], ["literal", ["suburb", "quarter", "neighbourhood"]]],
+        maxzoom: 15,
+        layout: {
+          "text-field": ["coalesce", ["get", "name:it"], ["get", "name"]],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 12,
+          "text-transform": "uppercase",
+          "text-letter-spacing": 0.08,
+        },
+        paint: { "text-color": "#6b7178", "text-halo-color": "#f3f4f1", "text-halo-width": 1.2 },
+      },
+    ],
+  };
+}
+
+export const MILAN_CENTER: [number, number] = [9.19, 45.4642];
+export const MILAN_BOUNDS: [[number, number], [number, number]] = [
+  [9.04, 45.39],
+  [9.28, 45.54],
+];

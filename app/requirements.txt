@@ -3,6 +3,7 @@ polyline
 folium
 shapely
 pyproj
-bcrypt
+bcrypt==5.0.0
 flask
 jinja2
+psycopg[binary]==3.2.3

@@ -8,6 +8,10 @@ from pathlib import Path
 from maps import Map # classe contenente tutte le funzioni necessarie per renderizzare la mappa finale
 from ORS_utility import *
 import polyline
+from tempi import fase
+
+# Senza limite una risposta che non arriva terrebbe occupata la richiesta per sempre.
+ORS_TIMEOUT_S = 20
 
 # base directory per sapere dove andare a pescare i dati ORS
 base_directory = Path(__file__).resolve().parent.parent # this corresponds to the base directory of the repo
@@ -42,7 +46,7 @@ def callToORS(inizio, fine, elementi_da_evitare=None, waypoints=None, preferenza
 
     body = {
         "coordinates": coordinates,
-        "instructions": False,
+        "instructions": True,  # indicazioni svolta per svolta (via, rotonde) per il navigatore
         "preference": preferenza
     }
     
@@ -72,7 +76,8 @@ def callToORS(inizio, fine, elementi_da_evitare=None, waypoints=None, preferenza
     # Faccio la call a ORS
     try:
         # faccio la chiamata
-        call = requests.post('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/json', json=body, headers=headers)
+        with fase("ors"):
+            call = requests.post('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/json', json=body, headers=headers, timeout=ORS_TIMEOUT_S)
         call.raise_for_status()
         route_data = json.loads(call.text) # e parso la risposta JSON
         
@@ -132,7 +137,7 @@ def callToORS(inizio, fine, elementi_da_evitare=None, waypoints=None, preferenza
 
 
 
-def calculateWalkingLegAndAddResultToMap(coordinateInizio, coordinateFine, percorsoPolyline, mappaSuCuiAggiungereLaWalkLegDaCalcolare, wheelchair=False):
+def calculateWalkingLegAndAddResultToMap(coordinateInizio, coordinateFine, percorsoPolyline, mappaSuCuiAggiungereLaWalkLegDaCalcolare, wheelchair=False, passiOTP=None):
     """ritorna l'oggetto mappa aggiornato con percorso, barriere, infrastrutture e facilitatori a seconda che l'utente ha richiesto wheelchair"""
 
     # se il percorso è già stato calcolato da OTP allora skippo la call a ORS:
@@ -146,6 +151,7 @@ def calculateWalkingLegAndAddResultToMap(coordinateInizio, coordinateFine, perco
             "bbox": computeBbox(percorsoPolyline),
             "geometry": percorsoPolyline # to be decoded
         })
+        percorso.passi = passiOTP or []  # indicazioni di OTP per lo stesso tracciato
         #print("calcolato percorso con OTP")
     else: 
         # ------------ CALCOLO PERCORSO STANDARD ------------
@@ -161,19 +167,20 @@ def calculateWalkingLegAndAddResultToMap(coordinateInizio, coordinateFine, perco
 
     # il percorso STANDARD mi è utile per caricare gli elementi dal DB in modo efficiente
     # non avrebbe senso caricare elementi in memoria che sono da tutt'altra parte del percorso calcolato
-    elementi_osm_personalizzati_caricati_dal_db = caricaElementiDaJSON(
-        directoryDatiORS=base_directory / "data" / "ORS_data", 
-        bbox=percorso.bbox, 
-        wheelchair=wheelchair
-    )
+    with fase("ostacoli"):
+        elementi_osm_personalizzati_caricati_dal_db = caricaElementiDaJSON(
+            directoryDatiORS=base_directory / "data" / "ORS_data", 
+            bbox=percorso.bbox, 
+            wheelchair=wheelchair
+        )
 
-    # ------------ TROVO GLI ELEMENTI VICINI AL PERCORSO ------------
+        # ------------ TROVO GLI ELEMENTI VICINI AL PERCORSO ------------
 
-    # dagli elementi estratti trovo quelli rientranti nei buffer del percorso separandoli fra barriere, facilitatori ed infrastrutture
-    barriere, facilitatori, infrastrutture = percorso.trovaElementiSulPercorso(
-        elementi_osm_personalizzati_caricati_dal_db, 
-        wheelchair=wheelchair
-    )
+        # dagli elementi estratti trovo quelli rientranti nei buffer del percorso separandoli fra barriere, facilitatori ed infrastrutture
+        barriere, facilitatori, infrastrutture = percorso.trovaElementiSulPercorso(
+            elementi_osm_personalizzati_caricati_dal_db, 
+            wheelchair=wheelchair
+        )
 
     # se la mappa non ha alcuna barriera allora ho finito
     if len(barriere) == 0:
@@ -224,13 +231,14 @@ def calculateWalkingLegAndAddResultToMap(coordinateInizio, coordinateFine, perco
             
         percorso = Percorso(routes[0])
         # ricarico gli elementi dato che sarà cambiata la bbox
-        elementi_osm_personalizzati_caricati_dal_db = caricaElementiDaJSON(
-            directoryDatiORS=base_directory / "data" / "ORS_data", 
-            bbox=percorso.bbox, 
-            wheelchair=wheelchair
-        )
-        # dal percorso calcolato trovo tutte le barriere
-        barriere, facilitatori, infrastrutture = percorso.trovaElementiSulPercorso(elementi_osm_personalizzati_caricati_dal_db, wheelchair=wheelchair)
+        with fase("ostacoli"):
+            elementi_osm_personalizzati_caricati_dal_db = caricaElementiDaJSON(
+                directoryDatiORS=base_directory / "data" / "ORS_data", 
+                bbox=percorso.bbox, 
+                wheelchair=wheelchair
+            )
+            # dal percorso calcolato trovo tutte le barriere
+            barriere, facilitatori, infrastrutture = percorso.trovaElementiSulPercorso(elementi_osm_personalizzati_caricati_dal_db, wheelchair=wheelchair)
         # le nuove barriere trovate le aggiungo per evitarle alla prossima iterazione
         
         # se ci sono state barriere in più nel nuovo percorso allora prendo quello vecchio

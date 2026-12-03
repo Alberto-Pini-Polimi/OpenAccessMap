@@ -2,7 +2,7 @@
   "otpFeatures": {
     "FlexRouting": true,
     "GtfsGraphQlApi": true,
-    "ParallelRouting": true,
+    "ParallelRouting": false,
     "DebugUi": true,
     "DebugRasterTiles": true
   }

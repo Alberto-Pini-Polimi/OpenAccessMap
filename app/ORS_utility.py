@@ -5,6 +5,7 @@ from shapely.geometry import Point, LineString, Polygon, MultiPolygon
 import polyline
 import os
 import json
+import threading
 
 base_directory = Path(__file__).resolve().parent.parent # this corresponds to the base directory of the repo
 
@@ -127,6 +128,8 @@ class Percorso():
 
         # prendo i dati del summary
         self.distanza = percorso["summary"]["distance"]
+        # indicazioni svolta per svolta (solo se ORS le ha restituite)
+        self.passi = passi_da_ors(percorso.get("segments") or [], percorso.get("geometry"))
         self.durata = percorso["summary"]["duration"]
         # prendo il bbox (bounding box per acere un rang in cui cercare)
         self.bbox = percorso["bbox"] # lo userò per cercare barriere e facilitatori nel DB
@@ -232,56 +235,143 @@ class Percorso():
 
 
 
+# Archivio degli elementi in memoria, letto una volta per processo.
+# Prima ogni tratto a piedi (e ogni tentativo di aggiramento delle barriere) rileggeva e
+# riparsava i ~13 MB di data/ORS_data: ~120 ms a lettura, fino a 4 letture per tratto.
+# Il controllo dei buffer invece costa 0,2-2 ms: è la lettura il collo di bottiglia.
+# Gli oggetti Elemento sono condivisi tra le richieste: vanno trattati in sola lettura.
+# Se un file cambia (data e dimensione diverse) l'archivio si ricarica da solo.
+_ARCHIVIO_LOCK = threading.Lock()
+_ARCHIVIO = {}  # directory -> (firma dei file, [(lon, lat, Elemento), ...])
+
+
+def _firmaFile(directoryDatiORS):
+    firma = []
+    for file_name in sorted(os.listdir(directoryDatiORS)):
+        if file_name.endswith('.json'):
+            st = os.stat(os.path.join(directoryDatiORS, file_name))
+            firma.append((file_name, st.st_mtime_ns, st.st_size))
+    return tuple(firma)
+
+
+def _leggiArchivio(directoryDatiORS):
+    """Legge tutti i file .json della directory e crea gli Elemento una volta sola."""
+    elementi = []
+    for file_name in sorted(os.listdir(directoryDatiORS)):
+        if not file_name.endswith('.json'):
+            continue
+        file_path = os.path.join(directoryDatiORS, file_name)
+        with open(file_path, 'r', encoding='utf-8') as file:
+            contenuto = file.read()
+        if not contenuto.strip():  # file vuoto: si passa al successivo
+            continue
+        elemento = None
+        try:
+            for elemento in json.loads(contenuto):
+                c = elemento["coordinateCentroide"]
+                elementi.append((c["longitudine"], c["latitudine"], Elemento(elemento)))
+        except json.JSONDecodeError:
+            print(f"Errore nel parsing del file JSON: {file_path}")
+        except Exception as e:
+            # come prima: gli elementi letti fino all'errore restano
+            print(f"Errore durante l'elaborazione del file {file_path}: {e}")
+            if isinstance(elemento, dict):
+                print(f"Id elemento: {elemento.get('id')}")
+    return elementi
+
+
+def archivioElementi(directoryDatiORS):
+    """Tutti gli elementi della directory, dalla memoria; si rilegge solo se i file cambiano."""
+    key = str(directoryDatiORS)
+    firma = _firmaFile(directoryDatiORS)
+    cached = _ARCHIVIO.get(key)
+    if cached is not None and cached[0] == firma:
+        return cached[1]
+    with _ARCHIVIO_LOCK:
+        cached = _ARCHIVIO.get(key)
+        if cached is None or cached[0] != firma:
+            cached = (firma, _leggiArchivio(directoryDatiORS))
+            _ARCHIVIO[key] = cached
+    return cached[1]
+
+
 def caricaElementiDaJSON(directoryDatiORS, bbox, wheelchair=False):
     """
-        Carica tutti gli elementi dai file JSON che trova nella directory "data" che:
+        Restituisce gli elementi dei file JSON nella directory "data" che:
             - abbiano il centroide all'interno della bbox specificata
             - che siano di interesse per l'utente specificato
+        Il file si legge una volta sola (vedi archivioElementi); qui si filtra soltanto.
     """
-
-    # itero tutti i file .json contenenti i potenziali elementi da caricare in memoria
+    min_lon, min_lat, max_lon, max_lat = bbox[0], bbox[1], bbox[2], bbox[3]
     elementi = []
-    for file_name in os.listdir(directoryDatiORS):
-
-        #print(f"Trovato file: {file_name}")
-
-        if file_name.endswith('.json'):
-            file_path = os.path.join(directoryDatiORS, file_name)
-            
-            with open(file_path, 'r', encoding='utf-8') as file:
-
-                contenuto = file.read()
-                if not contenuto.strip():  # Verifica se il contenuto (dopo aver rimosso spazi bianchi) è vuoto
-                    #print("Vuoto, skipppo\n")
-                    continue  # Passa al file successivo
-
-                # Carico il contenuto del file
-                try:
-                    data = json.loads(contenuto)
-                    # Processa i dati JSON
-                    aggiunti = 0
-                    for elemento in data:
-                        # controllo se rientra nella bounding box
-                        if bbox[0] <= elemento["coordinateCentroide"]["longitudine"] <= bbox[2] and bbox[1] <= elemento["coordinateCentroide"]["latitudine"] <= bbox[3]:
-                            elemento_osm = Elemento(elemento)  # Crea l'elemento OSM
-                            # includo tutte le infrastrutture (purché siano per qualcuno) e, se voglio wheelchair anche tutte le barriere e i facilitatori per una problematica motoria
-                            if elemento_osm.infrastruttura_per != [] or wheelchair and ("Motoria" in elemento_osm.barriera_per or "Motoria" in elemento_osm.facilitatore_per):
-                                elementi.append(elemento_osm)  # E lo aggiunge agli altri
-                                aggiunti += 1
-
-                    
-                    #print(f"{aggiunti} elementi aggiunti!\n")
-
-                except json.JSONDecodeError:
-                    print(f"Errore nel parsing del file JSON: {file_path}")
-                except Exception as e:
-                    print(f"Errore durante l'elaborazione del file {file_path}: {e}")
-                    print(f"Errore: bbox: {bbox}")
-                    print(f"Errore: elemento: {elemento['coordinateCentroide']}")
-                    print(f"Id elemento: {elemento['id']}")
+    for lon, lat, elemento_osm in archivioElementi(directoryDatiORS):
+        if min_lon <= lon <= max_lon and min_lat <= lat <= max_lat:
+            # includo tutte le infrastrutture (purché siano per qualcuno) e, se voglio wheelchair anche tutte le barriere e i facilitatori per una problematica motoria
+            if elemento_osm.infrastruttura_per != [] or wheelchair and ("Motoria" in elemento_osm.barriera_per or "Motoria" in elemento_osm.facilitatore_per):
+                elementi.append(elemento_osm)
+    return elementi
 
 
-    
-    #print(f"{len(elementi)} in totale trovati!")
 
-    return elementi # Ritorna quindi tutti gli elementi parsati
+# =========================
+# Indicazioni per il navigatore
+# =========================
+# Formato comune per OTP e ORS:
+# {"dir": depart|continue|left|right|slightlyLeft|slightlyRight|hardLeft|hardRight|uturn|
+#         keepLeft|keepRight|roundabout|exitRoundabout|elevator|enterStation|exitStation|
+#         followSigns|arrive,
+#  "name": nome della via o None, "area": True se piazza o area pedonale, "exit": uscita della
+#  rotonda, "distance": metri fino al passo successivo, "lat", "lon"}
+
+_ORS_TIPI = {0: "left", 1: "right", 2: "hardLeft", 3: "hardRight", 4: "slightlyLeft", 5: "slightlyRight",
+             6: "continue", 7: "roundabout", 8: "exitRoundabout", 9: "uturn", 10: "arrive", 11: "depart",
+             12: "keepLeft", 13: "keepRight"}
+_OTP_DIR = {"uturnLeft": "uturn", "uturnRight": "uturn", "circleClockwise": "roundabout",
+            "circleCounterclockwise": "roundabout"}
+
+
+def _nome(n):
+    n = (n or "").strip()
+    return None if n in ("", "-") else n
+
+
+def passi_da_ors(segmenti, geometria):
+    try:
+        coords = polyline.decode(geometria) if geometria else []
+    except Exception:
+        coords = []
+    out = []
+    for seg in segmenti:
+        for st in seg.get("steps") or []:
+            wp = (st.get("way_points") or [0])[0]
+            if not coords or wp >= len(coords):
+                continue
+            lat, lon = coords[wp]
+            out.append({
+                "dir": _ORS_TIPI.get(st.get("type"), "continue"),
+                "name": _nome(st.get("name")),
+                "area": False,
+                "exit": str(st["exit_number"]) if st.get("exit_number") else None,
+                "distance": round(st.get("distance") or 0),
+                "lat": round(lat, 6), "lon": round(lon, 6),
+            })
+    return out
+
+
+def passi_da_otp(steps):
+    out = []
+    for st in steps:
+        if st.get("latitude") is None or st.get("longitude") is None:
+            continue
+        d = st.get("relativeDirection") or "continue"
+        out.append({
+            "dir": _OTP_DIR.get(d, d),
+            "name": None if st.get("bogusName") else _nome(st.get("streetName")),
+            # tratti senza nome: OTP indica il tipo (sidewalk, crosswalk, path, steps...)
+            "generic": (st.get("streetName") or "").strip().lower() if st.get("bogusName") else None,
+            "area": bool(st.get("area")),
+            "exit": st.get("exit"),
+            "distance": round(st.get("distance") or 0),
+            "lat": round(st["latitude"], 6), "lon": round(st["longitude"], 6),
+        })
+    return out

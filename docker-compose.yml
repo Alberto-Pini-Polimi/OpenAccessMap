@@ -7,8 +7,10 @@ services:
       - ORS_API_KEY=${ORS_API_KEY}
       - OTP_URL=http://otp:8080/otp/transmodel/v3
       - PYTHONUNBUFFERED=1
-      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY:-supersecretkey-openaccessmap}
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY}
       - DATABASE_PATH=data/database.db
+      # ascensori e ricostruzione di OTP li fa ofelia (sotto); l'app aggiorna OSM e il periodo degli orari
+      - OAM_REFRESH_JOBS=osm,gtfs
     volumes:
       - /opt/openaccessmap/data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock

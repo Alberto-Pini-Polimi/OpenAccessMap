@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#E7E8E3" />
+    <meta name="description" content="Step-free routes in Milan for wheelchair users, people on crutches or with a pram, and anyone who walks slowly." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="OAMap" />
+    <!-- mappa della copertina: collegamento anticipato al server delle mappe e dati della storia -->
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+    <link rel="preload" href="/data/story.json" as="fetch" crossorigin />
+    <meta property="og:title" content="OpenAccessMap" />
+    <meta property="og:description" content="Routes in Milan you can actually take." />
+    <meta property="og:image" content="/brand/og.png" />
+    <title>OpenAccessMap</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>OpenAccessMap needs JavaScript to draw the map and plan routes.</noscript>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

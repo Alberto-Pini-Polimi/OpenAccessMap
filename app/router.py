@@ -3,11 +3,26 @@ from typing import Dict
 import OTP_routing
 import ORS_routing
 import maps
+from ORS_utility import passi_da_otp
+import gtfs_coverage
+from tempi import registro, fase
 
 
 # Main Function that main.py (server) calls
 # then this calls route_OTP() and route_ORS()
 def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
+    # Una riga nei log per ogni percorso: quanto pesano OTP, ORS e la ricerca degli ostacoli.
+    with registro() as r:
+        ok = False
+        try:
+            out = _route(from_obj, to_obj, on_foot, wheelchair, walkSpeed)
+            ok = True
+            return out
+        finally:
+            print(r.riga(esito="ok" if ok else "errore", carrozzina=int(bool(wheelchair)), soloapiedi=int(bool(on_foot))))
+
+
+def _route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
 
     # creating empty folium map to return with the result
     map = maps.Map()
@@ -16,15 +31,25 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
     # |  OTP part   |
     # ===============
 
-    # first I call OTP with all the variables
-    otp_patterns = OTP_routing.route_OTP(
-        from_obj         = from_obj,
-        to_obj           = to_obj,
-        on_foot          = on_foot,
-        wheelchair       = wheelchair,
-        walkSpeed        = walkSpeed,
-        numberOfPatterns = 1
-    )
+    # Giorni non coperti dagli orari (il Comune non ha ancora pubblicato il file nuovo): si calcola
+    # con gli orari dello stesso giorno della settimana nell'ultima settimana coperta, segnato come
+    # "orari stimati". Se oggi è già fuori dal GTFS si va diretti alla data di ripiego: una sola
+    # chiamata a OTP invece di due (sul piano gratuito ognuna può richiedere decine di secondi).
+    map.schedule = None
+    moved = None if on_foot else gtfs_coverage.fallback_moment(OTP_routing.get_now_local())
+
+    with fase("otp"):
+        otp_patterns = OTP_routing.route_OTP(
+            from_obj=from_obj, to_obj=to_obj, on_foot=on_foot, wheelchair=wheelchair,
+            walkSpeed=walkSpeed, numberOfPatterns=1, when=moved,
+        )
+    if moved is not None and _has_transit(otp_patterns):
+        _start, end = gtfs_coverage.coverage()
+        map.schedule = {
+            "estimated": True,
+            "basedOn": moved.date().isoformat(),
+            "coverageEnd": end.isoformat() if end else None,
+        }
 
     # check if no error occured
     if otp_patterns is None:
@@ -81,6 +106,7 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
             coordinateInizio=leg.get("start_coordinates"), # Coordinate di inizio del segmento pedonale
             coordinateFine=leg.get("end_coordinates"),     # Coordinate di fine del segmento pedonale
             percorsoPolyline=leg.get("track"),
+            passiOTP=leg.get("steps"),
             mappaSuCuiAggiungereLaWalkLegDaCalcolare=map,  # Oggetto mappa da aggiornare
             wheelchair=wheelchair
         )
@@ -123,6 +149,14 @@ def route(from_obj, to_obj, on_foot, wheelchair, walkSpeed):
 
 
 
+def _has_transit(patterns) -> bool:
+    for p in patterns or []:
+        for leg in p.get("legs") or []:
+            if str(leg.get("mode", "")).upper() != "FOOT":
+                return True
+    return False
+
+
 # ==== LEG DATA EXTRACTORS ====
 
 def extractWalkLegData(leg) -> Dict:
@@ -136,6 +170,8 @@ def extractWalkLegData(leg) -> Dict:
     start_name  = start.get("name") or "?"
     end_name    = end.get("name") or "?"
     foot_polyline = leg.get("pointsOnLink").get("points")
+    # indicazioni di OTP (via, svolta, piazza, ascensore...) nel formato comune di ORS_utility
+    passi = passi_da_otp(leg.get("steps") or [])
 
     return {
         "start_coordinates": start_coord,
@@ -145,7 +181,8 @@ def extractWalkLegData(leg) -> Dict:
         "duration": duration,
         "start_name": start_name,
         "end_name": end_name,
-        "track": foot_polyline
+        "track": foot_polyline,
+        "steps": passi,
     }
 
 def extractTransitLegData(leg) -> Dict:
@@ -286,7 +323,9 @@ def generateOutputDataForThePathSummary(patterns, wheelchair):
                     "line_name": linea_completa,
                     "start_time": start_time,
                     "end_time": end_time,
-                    "duration": duration
+                    "duration": duration,
+                    # passaggio stimato con la frequenza della linea (il primo previsto si perde)
+                    "estimated": bool(leg.get("estimatedDeparture")),
                 })
     
     # print output string
