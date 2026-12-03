@@ -9,6 +9,7 @@ app/                         backend Python (OTP, ORS, SQLite/Supabase, monitor)
   api.py                     /api/v2 JSON: sessione, account, profilo, luoghi, percorso, esempi, statistiche
   maps.py                    mappa folium + copia geografica (getGeoData) per React
   gtfs_watch.py              controllo degli orari dei mezzi fatto dall'app (deploy hook)
+  refresh/                   aggiornamento automatico dei dati: Job, Scheduler, Store (ADR-008)
 frontend/                    interfaccia React (Vite)
   src/app/                   main.tsx (avvio), App.tsx (rotte), state.tsx (sessione, luoghi, avvisi)
   src/api/client.ts          client tipizzato dell'API, errori come codici
@@ -63,7 +64,13 @@ Indirizzi (`/api/v2/geocode`): Photon, poi autocompletamento di openrouteservice
 Nominatim (al massimo una richiesta al secondo). Vince la prima fonte con risultati; se Photon
 dà errore lo si salta per 30 minuti (per processo). Cache in memoria per testo e lingua.
 
+- **Job + Scheduler + Store** (`app/refresh/`, ADR-008): ogni fonte di dati sa come rinnovarsi
+  (Job); quando, con quali attese dopo un errore e senza doppioni lo decide lo Scheduler; lo Store
+  ricorda stato e ultima versione buona nel database. Problema: OSM non si aggiornava mai, ogni
+  fonte aveva un meccanismo diverso e Render cancella il disco a ogni riavvio.
+
 ## Test di estendibilità
+- Nuova fonte di dati: una sottoclasse di `Job` + una riga in `refresh.jobs()` (`docs/manutenzione.md`).
 - Nuova lingua: una colonna in base.json/extra.ts e un valore in `Lang`.
 - Nuovo tipo di ostacolo: una regola nel registro dei segnali + un simbolo nello sprite.
 - Nuovo capitolo della copertina: un valore in `CHAPTERS`, una chiave di camera, un testo.

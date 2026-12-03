@@ -12,7 +12,8 @@ if [ -z "${FLASK_SECRET_KEY:-}" ]; then
 fi
 
 # Sveglia OpenTripPlanner (servizio separato che dorme dopo 15 minuti) e lo tiene sveglio
-# finché questo servizio è sveglio; controllo orario delle stazioni come lo scheduler del team.
+# finché questo servizio è sveglio. Ascensori, ostacoli OSM e orari li aggiorna l'app stessa
+# (app/refresh/, docs/manutenzione.md).
 OTP_BASE="$(printf '%s' "${OTP_URL:-}" | sed 's#/otp/.*#/otp/#')"
 ( while true; do [ -n "$OTP_BASE" ] && python - "$OTP_BASE" <<'PY' || true
 import sys, urllib.request
@@ -20,7 +21,6 @@ try: urllib.request.urlopen(sys.argv[1], timeout=90)
 except Exception as e: print("[start] OTP non ancora pronto:", e)
 PY
   sleep 600; done ) &
-( while true; do sleep 3600; python app/hourlyMonitor.py || LOG "controllo orario non riuscito"; done ) &
 
 APP="waitress-serve --listen=0.0.0.0:${PORT} --threads=8 --channel-timeout=240 --call main:create_app"
 if [ -n "${DATABASE_URL:-}" ]; then

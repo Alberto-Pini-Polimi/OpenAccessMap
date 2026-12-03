@@ -1,5 +1,5 @@
-import { Link } from "react-router";
-import { useI18n } from "../i18n";
+import { useI18n, type TFn } from "../i18n";
+import type { Stats } from "../api/client";
 import { useSession } from "../app/state";
 import { Icon, type IconName } from "../components/Icon";
 import { Pict } from "../components/Sign";
@@ -13,9 +13,32 @@ export default function Info({ page }: { page: Page }) {
   return <Doc page={page} />;
 }
 
+/** "Si aggiorna da solo. OpenStreetMap: 3 dic · ascensori: 09:24 · orari fino al 4 gen". */
+function freshness(stats: Stats | null, t: TFn, lang: string): string | null {
+  const d = stats?.data;
+  if (!d) return null;
+  const loc = lang === "it" ? "it-IT" : "en-GB";
+  const day = (iso: string) => new Date(iso).toLocaleDateString(loc, { day: "numeric", month: "short" });
+  const time = (iso: string) => {
+    const v = new Date(iso);
+    return v.toDateString() === new Date().toDateString()
+      ? v.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" })
+      : day(iso);
+  };
+  const parts = [
+    d.osm?.updatedAt && t("data_osm", { d: day(d.osm.updatedAt) }),
+    d.lifts?.updatedAt && t("data_lifts", { d: time(d.lifts.updatedAt) }),
+    d.gtfs?.meta?.coverageEnd && t("data_gtfs", { d: day(d.gtfs.meta.coverageEnd) }),
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  const list = parts.join(" · ");
+  return t("data_note", { list: list.charAt(0).toUpperCase() + list.slice(1) });
+}
+
 function How() {
-  const { t, n } = useI18n();
+  const { t, n, lang } = useI18n();
   const { stats } = useSession();
+  const fresh = freshness(stats, t, lang);
   const steps: { p: Pictogram; h: string; d: string }[] = [
     { p: "p-metro", h: t("how_s1_h"), d: t("how_s1_p") },
     { p: "p-elevator", h: t("how_s2_h"), d: t("how_s2_p") },
@@ -55,12 +78,7 @@ function How() {
           ))}
         </dl>
       )}
-      <p className="doc__cta">
-        <Link to="/plan" className="btn btn--primary btn--lg">
-          <Icon name="route" />
-          {t("start_now")}
-        </Link>
-      </p>
+      {fresh && <p className="facts__note">{fresh}</p>}
     </article>
   );
 }
@@ -133,7 +151,7 @@ function Doc({ page }: { page: Exclude<Page, "how"> }) {
   return (
     <article className="doc">
       <header className="doc__head">
-        <h1 className="doc__title"><span className="hicon" aria-hidden="true"><Icon name={page === "a11y" ? "shield" : "key"} /></span>{t(page === "a11y" ? "a11y_h1" : "privacy_h1")}</h1>
+        <h1 className="doc__title"><span className="hicon" aria-hidden="true"><Icon name={page === "a11y" ? "shield" : "lock"} /></span>{t(page === "a11y" ? "a11y_h1" : "privacy_h1")}</h1>
       </header>
       <div className="doc__grid">
         {DOCS[page][lang].map((s) => (

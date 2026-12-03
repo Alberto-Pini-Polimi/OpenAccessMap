@@ -20,12 +20,11 @@ FILE_STOPS = OTP_DATA_FOLDER / "Milano-gtfs" / "stops.txt"
 def getData(URL):
     # provo a richiedere 
     try:
-        response = requests.get(URL)
+        response = requests.get(URL, timeout=30)
         response.raise_for_status()
         data = response.json()
     except Exception as e:
         print(f"Error: {e}")
-        print(f"response: {response.text}")
         return None
     # ritorno quindi i dati come oggetto python
     return data
