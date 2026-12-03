@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { useI18n } from "../i18n";
 import { useSession } from "../app/state";
 import { Icon, type IconName } from "../components/Icon";
@@ -55,12 +54,6 @@ function How() {
           ))}
         </dl>
       )}
-      <p className="doc__cta">
-        <Link to="/plan" className="btn btn--primary btn--lg">
-          <Icon name="route" />
-          {t("start_now")}
-        </Link>
-      </p>
     </article>
   );
 }

@@ -183,55 +183,52 @@ main > * { flex: none; }
 /* ---------------------------------------------------------------- piè di pagina compatto */
 
 .foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+  padding: var(--s1) var(--s4);
   border-top: var(--frame-line) solid var(--line);
   background: var(--surface);
 }
 .foot__links {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border-bottom: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  order: 2;
+  margin-right: calc(var(--s2) * -1);
 }
 .foot__link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--s2);
-  min-height: 48px;
-  padding: var(--s2) var(--s3);
-  border-right: 1px solid var(--line-soft);
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-control);
   text-decoration: none;
   font-weight: 700;
   font-size: var(--fs-14);
-  text-align: center;
+  white-space: nowrap;
 }
-.foot__link:last-child { border-right: 0; }
-@media (hover: hover) { .foot__link:hover { background: var(--carta-scura); } }
+.foot__link .icon { color: var(--ink-soft); }
+@media (hover: hover) {
+  .foot__link:hover { background: var(--carta-scura); }
+  .foot__link:hover .icon { color: currentColor; }
+}
 .foot__meta {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--s2);
-  padding: var(--s2) var(--s4);
+  order: 1;
+  min-width: 0;
   font-size: 12px;
   line-height: 1.4;
   color: var(--ink-soft);
-  text-align: center;
 }
 .foot__meta > svg { flex: none; }
 @media (max-width: 640px) {
-  .foot { padding: var(--s3) var(--s3) var(--s2); }
-  .foot__links { grid-template-columns: 1fr 1fr; gap: var(--s2); border-bottom: 0; }
-  .foot__link {
-    justify-content: flex-start;
-    min-height: 44px;
-    padding: 0 var(--s3);
-    border: 1px solid var(--line-soft);
-    border-radius: var(--r-control);
-    background: var(--bg);
-    white-space: nowrap;
-  }
-  .foot__link:last-child { border-right: 1px solid var(--line-soft); }
-  .foot__link .icon { color: var(--ink-soft); }
-  .foot__meta { padding: var(--s3) 0 0; }
+  .foot { padding: var(--s1) var(--s3) var(--s2); }
+  .foot__links { display: grid; grid-template-columns: 1fr 1fr; order: 1; width: calc(100% + var(--s2) * 2); margin: 0 calc(var(--s2) * -1); }
+  .foot__meta { order: 2; }
 }
 .bar__account .bar__label { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }

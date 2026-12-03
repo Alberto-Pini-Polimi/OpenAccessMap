@@ -276,7 +276,6 @@
 .doc__cell { padding: var(--s5); border-right: var(--frame-line) solid var(--line); border-bottom: var(--frame-line) solid var(--line); background: var(--surface); }
 .doc__h { display: flex; gap: var(--s2); align-items: center; margin-bottom: var(--s3); font-family: var(--font-text); font-size: var(--fs-22); letter-spacing: 0; line-height: 1.2; }
 .doc__list { display: grid; gap: var(--s2); padding-left: 1.2em; max-width: 62ch; }
-.doc__cta { margin-top: var(--s7); }
 .howline--four { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 1100px) { .howline--four { grid-template-columns: repeat(2, 1fr); } .howline--four::before { display: none; } }
 @media (max-width: 860px) { .howline--four { grid-template-columns: 1fr; } .howline--four::before { display: block; } }

@@ -185,12 +185,12 @@ function Footer() {
         {links.map(([to, icon, label, ext]) =>
           ext ? (
             <a key={to} className="foot__link" href={to} rel="noopener">
-              <Icon name={icon} size={20} />
+              <Icon name={icon} size={18} />
               <span>{label}</span>
             </a>
           ) : (
             <Link key={to} className="foot__link" to={to}>
-              <Icon name={icon} size={20} />
+              <Icon name={icon} size={18} />
               <span>{label}</span>
             </Link>
           ),
